@@ -42,65 +42,11 @@ not need distributed system complexity.
 
 ## Tech Stack (summary)
 Java 21, Spring Boot, MySQL 8.4 + Flyway, React (plain JS) + Vite, CSS Modules.
-Full detail in `docs/tech-stack.md` (optional — or keep in handbook reference).
-
-
-
-# ADR 0001: Modular Monolith Architecture
-
-## Status
-Accepted
-
-## Context
-PlacementDesk handles tightly coupled, transactional workflows (apply, publish
-results, schedule interviews, issue offers) for a single college. Distributed
-systems (microservices, Kafka, Redis) would add operational complexity without
-proportional benefit at this scale.
-
-## Decision
-Build PlacementDesk as a single Spring Boot application using Spring Modulith
-style package boundaries — each module (identity, student-profile, resume,
-company-drive, eligibility-application, round-results, scheduling,
-placement-day, offers, notifications, dashboard-reporting, shared-kernel) owns
-its own package, with explicit boundaries but no network hop between modules.
-
-## Consequences
-- Transactions stay ACID within a single DB — no distributed transaction/saga complexity.
-- Deployment stays simple: one backend service, one frontend, one MySQL DB.
-- Module boundaries must be enforced by discipline/conventions and code review, since
-  there's no network isolation.
-- Background/async work (CSV import, email, reminders) uses durable DB-backed job
-  tables + Spring Scheduler instead of a message broker.
-
-
-
-
-  # Current State
-
-## Today completed
-- Repo scaffolded, scope frozen (T01), backend/frontend bootstrap done (T02).
-
-## Verified
-- Command/test:
-- Manual flow:
-- Responsive widths checked:
-
-## Known issue / carry forward
-- None yet.
-
-## Next day start here
-- Day 2: T03 (DB foundation + Flyway) + T04 (Responsive UI shell).
-
-## Latest good commit
-- (fill after first push)
-
 
 ## Branching
 - `main` — always deployable/tested state.
-- `dev` — integration branch (optional if working solo, can skip and use main+feature).
+- `dev` — integration branch (optional if working solo).
 - `feature/day-XX-short-name` — one branch per day's feature work.
-
-
 
 ## Resume Narrative
 PlacementDesk — a modular monolith for college placement operations with
@@ -108,4 +54,3 @@ explainable eligibility, atomic applications, round result publishing, CSV
 staging, conflict-safe interview scheduling, live placement-day board, offer
 workflows, durable background jobs, responsive UI, and deployed
 production-style infrastructure.
-
