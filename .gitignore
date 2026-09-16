@@ -1,6 +1,7 @@
 # IDE
 .idea/
 *.iml
+.vscode/
 backend/target/
 
 # Compiled class file

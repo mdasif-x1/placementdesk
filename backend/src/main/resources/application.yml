@@ -3,9 +3,3 @@ spring:
     name: placementdesk-backend
   profiles:
     active: local
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-# NOTE: DataSource/JPA autoconfig temporarily excluded because MySQL is wired
-# on Day 2 (T03). Remove this exclusion once real datasource config is added.

@@ -1,6 +1,12 @@
 spring:
   application:
     name: placementdesk-backend
+  datasource:
+    url: jdbc:mysql://localhost:3307/placementdesk
+    username: placementdesk
+    password: ${DB_PASSWORD:placementdesk_local}
+  flyway:
+    enabled: true
 management:
   endpoint:
     health:

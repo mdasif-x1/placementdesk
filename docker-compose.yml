@@ -1,0 +1,17 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: placementdesk-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_local_only
+      MYSQL_DATABASE: placementdesk
+      MYSQL_USER: placementdesk
+      MYSQL_PASSWORD: placementdesk_local
+    ports:
+      - "3307:3306"
+    volumes:
+      - placementdesk_mysql_data:/var/lib/mysql
+
+volumes:
+  placementdesk_mysql_data:
