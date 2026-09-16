@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: placementdesk-backend
+management:
+  endpoint:
+    health:
+      show-details: always

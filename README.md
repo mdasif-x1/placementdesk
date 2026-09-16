@@ -43,6 +43,15 @@ not need distributed system complexity.
 ## Tech Stack (summary)
 Java 21, Spring Boot, MySQL 8.4 + Flyway, React (plain JS) + Vite, CSS Modules.
 
+## Formatting
+- Java: IntelliJ default formatter, 4-space indent, no external plugin for now.
+- Frontend: Prettier (see `frontend/.prettierrc`), 2-space indent.
+
+## Local Development
+Backend: `cd backend` then run `PlacementdeskBackendApplication` from IntelliJ, or `.\mvnw.cmd spring-boot:run`
+Frontend: `cd frontend && npm install && npm run dev`
+DB: `docker compose up -d db` (available from Day 2)
+
 ## Branching
 - `main` — always deployable/tested state.
 - `dev` — integration branch (optional if working solo).
