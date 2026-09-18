@@ -52,6 +52,12 @@ Backend: `cd backend` then run `PlacementdeskBackendApplication` from IntelliJ, 
 Frontend: `cd frontend && npm install && npm run dev`
 DB: `docker compose up -d db` (available from Day 2)
 
+## Environment Variables
+- Backend: `DB_PASSWORD` (see `.env.example` at repo root)
+- Frontend: `VITE_API_BASE_URL` (see `frontend/.env.example`) — points to the
+  backend's base URL, different for local (`http://localhost:8081`) vs
+  production (set at deploy time, Day 28+).
+
 ## Branching
 - `main` — always deployable/tested state.
 - `dev` — integration branch (optional if working solo).

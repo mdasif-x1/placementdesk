@@ -12,6 +12,11 @@ services:
       - "3307:3306"
     volumes:
       - placementdesk_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_local_only"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   placementdesk_mysql_data:

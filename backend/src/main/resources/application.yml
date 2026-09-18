@@ -1,5 +1,16 @@
+server:
+  port: 8081
 spring:
   application:
     name: placementdesk-backend
   profiles:
     active: local
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info
