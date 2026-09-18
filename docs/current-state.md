@@ -14,6 +14,11 @@
 - Responsive widths checked: 375px (mobile, hamburger nav), 768-1023px
   (tablet, icon-only sidebar), 1024px+ (desktop, full sidebar with labels).
 
+## CI Status
+- GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push/PR to `main`:
+  backend `mvnw clean verify` (includes context-load test) + frontend `npm ci && npm run build`.
+- Check status at: https://github.com/mdasif-x1/placementdesk/actions
+
 ## Known issue / carry forward
 - Local MySQL service on this machine occupies port 3306; Docker MySQL
   runs on host port 3307 instead (see docs/db-conventions.md).
