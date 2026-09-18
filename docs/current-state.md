@@ -6,27 +6,27 @@
 - Day 2 (T03+T04): MySQL Docker Compose + Flyway migration foundation
   (users, roles tables) wired and verified; responsive AppShell with design
   tokens built and tested at mobile/tablet/desktop widths.
+- Day 3 (T05+T06): GitHub Actions CI (backend test + frontend build) added
+  and passing; Docker healthcheck, Actuator readiness/liveness probes,
+  Swagger UI, and env variable documentation added.
 
 ## Verified
-- Command/test: `docker compose up -d db`, backend run via IntelliJ,
-  `GET /actuator/health` → UP, `SHOW TABLES` confirms roles/users/flyway_schema_history.
-- Manual flow: Frontend AppShell renders correctly, nav responds to viewport.
-- Responsive widths checked: 375px (mobile, hamburger nav), 768-1023px
-  (tablet, icon-only sidebar), 1024px+ (desktop, full sidebar with labels).
-
-## CI Status
-- GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push/PR to `main`:
-  backend `mvnw clean verify` (includes context-load test) + frontend `npm ci && npm run build`.
-- Check status at: https://github.com/mdasif-x1/placementdesk/actions
+- Command/test: CI green on GitHub Actions (backend `mvnw clean verify`,
+  frontend `npm run build`). Backend runs on port 8081 (8080 reserved by
+  another local project) with MySQL healthcheck passing.
+- Manual flow: Swagger UI reachable at `/swagger-ui/index.html`.
+- Responsive widths checked: Day 2 (carried forward, no UI change today).
 
 ## Known issue / carry forward
 - Local MySQL service on this machine occupies port 3306; Docker MySQL
   runs on host port 3307 instead (see docs/db-conventions.md).
 - Spring Boot 4.x requires explicit `spring-boot-starter-flyway` dependency
-  alongside flyway-core/flyway-mysql for Flyway autoconfiguration to trigger.
+  for Flyway autoconfiguration to trigger (see docs/db-conventions.md).
+- Backend runs on port **8081** locally (not default 8080) due to a port
+  conflict with another local project.
 
 ## Next day start here
-- Day 3: T05 + T06 (check handbook for exact scope).
+- Day 4: check handbook for exact scope.
 
 ## Latest good commit
-- feat(ui): add responsive app shell and design tokens
+- chore: add docker and deploy readiness skeleton
