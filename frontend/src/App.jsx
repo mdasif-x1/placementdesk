@@ -1,11 +1,11 @@
 import AppShell from './components/AppShell/AppShell';
+import RegisterForm from './components/RegisterForm/RegisterForm';
 import './styles/tokens.css';
 
 function App() {
   return (
     <AppShell>
-      <h1>Dashboard</h1>
-      <p>PlacementDesk shell is working.</p>
+      <RegisterForm />
     </AppShell>
   );
 }
