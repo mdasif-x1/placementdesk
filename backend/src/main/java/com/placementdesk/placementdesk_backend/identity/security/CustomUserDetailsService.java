@@ -1,0 +1,35 @@
+package com.placementdesk.placementdesk_backend.identity.security;
+
+import com.placementdesk.placementdesk_backend.identity.entity.User;
+import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class CustomUserDetailsService implements UserDetailsService {
+
+    private final UserRepository userRepository;
+
+    public CustomUserDetailsService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    @Override
+    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new UsernameNotFoundException("No account found for this email"));
+
+        return org.springframework.security.core.userdetails.User
+            .withUsername(user.getEmail())
+            .password(user.getPasswordHash())
+            .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().getName())))
+            .accountLocked(!"APPROVED".equals(user.getAccountState()) && !"PENDING_APPROVAL".equals(user.getAccountState()))
+            .disabled(false)
+            .build();
+    }
+}
