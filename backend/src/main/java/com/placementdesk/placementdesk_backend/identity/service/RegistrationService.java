@@ -1,5 +1,8 @@
 package com.placementdesk.placementdesk_backend.identity.service;
 
+import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
+import com.placementdesk.placementdesk_backend.shared.constant.RoleName;
+
 import com.placementdesk.placementdesk_backend.identity.dto.RegisterRequest;
 import com.placementdesk.placementdesk_backend.identity.entity.Role;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
@@ -38,14 +41,14 @@ public class RegistrationService {
             throw new IllegalArgumentException("Roll number is already registered");
         }
 
-        Role studentRole = roleRepository.findByName("STUDENT")
+        Role studentRole = roleRepository.findByName(RoleName.STUDENT)
             .orElseThrow(() -> new IllegalStateException("STUDENT role not found"));
 
         User user = new User();
         user.setEmail(request.getEmail());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setRole(studentRole);
-        user.setAccountState("PENDING_APPROVAL");
+        user.setAccountState(AccountState.PENDING_APPROVAL);
         User savedUser = userRepository.save(user);
 
         StudentProfile profile = new StudentProfile();

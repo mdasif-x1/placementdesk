@@ -31,3 +31,7 @@ replay_pid*
 
 # Build artifacts
 frontend/dist/
+
+# Local environment files
+frontend/.env
+backend/.env

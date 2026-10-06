@@ -1,4 +1,18 @@
-const API_BASE = 'http://localhost:8081';
+const API_BASE = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '');
+
+if (!API_BASE) {
+  throw new Error('VITE_API_BASE_URL is not configured');
+}
+
+async function readResponse(response, fallbackMessage) {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || data.message || fallbackMessage);
+  }
+
+  return data;
+}
 
 export async function registerStudent(formData) {
   const response = await fetch(`${API_BASE}/api/auth/register`, {
@@ -7,13 +21,7 @@ export async function registerStudent(formData) {
     body: JSON.stringify(formData),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Registration failed');
-  }
-
-  return data;
+  return readResponse(response, 'Registration failed');
 }
 
 export async function loginUser(credentials) {
@@ -24,13 +32,7 @@ export async function loginUser(credentials) {
     body: JSON.stringify(credentials),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Login failed');
-  }
-
-  return data;
+  return readResponse(response, 'Login failed');
 }
 
 export async function logoutUser() {
@@ -50,4 +52,74 @@ export async function fetchCurrentUser() {
   }
 
   return response.json();
+}
+
+export async function fetchStudentAccounts({
+  state = 'all',
+  page = 0,
+  size = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  if (state !== 'all') {
+    params.set('state', state);
+  }
+
+  const response = await fetch(
+    `${API_BASE}/api/admin/students?${params.toString()}`,
+    {
+      credentials: 'include',
+    },
+  );
+
+  return readResponse(response, 'Unable to load student accounts');
+}
+
+export async function approveStudent(studentId, reason) {
+  return changeStudentState(
+    studentId,
+    'approve',
+    reason,
+    'Unable to approve student',
+  );
+}
+
+export async function deactivateStudent(studentId, reason) {
+  return changeStudentState(
+    studentId,
+    'deactivate',
+    reason,
+    'Unable to deactivate student',
+  );
+}
+
+export async function reactivateStudent(studentId, reason) {
+  return changeStudentState(
+    studentId,
+    'reactivate',
+    reason,
+    'Unable to reactivate student',
+  );
+}
+
+async function changeStudentState(
+  studentId,
+  action,
+  reason,
+  fallbackMessage,
+) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/students/${studentId}/${action}`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    },
+  );
+
+  return readResponse(response, fallbackMessage);
 }

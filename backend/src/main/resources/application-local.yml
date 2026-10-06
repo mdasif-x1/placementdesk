@@ -11,3 +11,9 @@ management:
   endpoint:
     health:
       show-details: always
+
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.web.FilterChainProxy: TRACE

@@ -1,51 +1,83 @@
 import { useState } from 'react';
-import { Menu, X, LayoutDashboard, Users, Building2, Calendar, Bell } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Menu,
+  X,
+  LayoutDashboard,
+  Users,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import './AppShell.css';
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', icon: LayoutDashboard },
-  { label: 'Students', icon: Users },
-  { label: 'Drives', icon: Building2 },
-  { label: 'Schedule', icon: Calendar },
-  { label: 'Notifications', icon: Bell },
+  {
+    label: 'Dashboard',
+    path: '/dashboard',
+    icon: LayoutDashboard,
+    roles: ['STUDENT'],
+  },
+  {
+    label: 'Students',
+    path: '/admin/students',
+    icon: Users,
+    roles: ['TPO'],
+  },
 ];
 
 export default function AppShell({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const visibleNavItems = NAV_ITEMS.filter((item) =>
+    item.roles.includes(user?.role),
+  );
+
+  function handleNavigation(path) {
+    navigate(path);
+    setMobileNavOpen(false);
+  }
+
+  function renderNavigation() {
+    return visibleNavItems.map(({ label, path, icon: Icon }) => (
+      <button
+        key={label}
+        type="button"
+        className="app-shell__nav-item"
+        onClick={() => handleNavigation(path)}
+      >
+        <Icon size={20} strokeWidth={1.75} />
+        <span>{label}</span>
+      </button>
+    ));
+  }
 
   return (
     <div className="app-shell">
       <aside className="app-shell__sidebar">
         <div className="app-shell__brand">PlacementDesk</div>
-        <nav className="app-shell__nav">
-          {NAV_ITEMS.map(({ label, icon: Icon }) => (
-            <button key={label} className="app-shell__nav-item">
-              <Icon size={20} strokeWidth={1.75} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
+        <nav className="app-shell__nav">{renderNavigation()}</nav>
       </aside>
 
       <header className="app-shell__topbar">
         <button
+          type="button"
           className="app-shell__menu-btn"
-          onClick={() => setMobileNavOpen(!mobileNavOpen)}
+          onClick={() => setMobileNavOpen((open) => !open)}
           aria-label="Toggle menu"
+          aria-expanded={mobileNavOpen}
         >
           {mobileNavOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
-        <div className="app-shell__brand app-shell__brand--mobile">PlacementDesk</div>
+
+        <div className="app-shell__brand app-shell__brand--mobile">
+          PlacementDesk
+        </div>
       </header>
 
       {mobileNavOpen && (
         <nav className="app-shell__mobile-nav">
-          {NAV_ITEMS.map(({ label, icon: Icon }) => (
-            <button key={label} className="app-shell__nav-item">
-              <Icon size={20} strokeWidth={1.75} />
-              <span>{label}</span>
-            </button>
-          ))}
+          {renderNavigation()}
         </nav>
       )}
 

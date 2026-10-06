@@ -2,6 +2,7 @@ package com.placementdesk.placementdesk_backend.identity.security;
 
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -28,7 +29,7 @@ public class CustomUserDetailsService implements UserDetailsService {
             .withUsername(user.getEmail())
             .password(user.getPasswordHash())
             .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().getName())))
-            .accountLocked(!"APPROVED".equals(user.getAccountState()) && !"PENDING_APPROVAL".equals(user.getAccountState()))
+            .accountLocked(AccountState.DEACTIVATED.equals(user.getAccountState()))
             .disabled(false)
             .build();
     }
