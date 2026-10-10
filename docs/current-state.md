@@ -81,3 +81,40 @@
 cd backend
 .\mvnw.cmd test
 .\mvnw.cmd spring-boot:run
+
+
+## Day 5: T09 + T10 completed
+
+### T09: TPO account administration
+
+- Added out-of-band TPO bootstrap using environment variables.
+- Added account states: `PENDING_APPROVAL`, `APPROVED`, `DEACTIVATED`.
+- Added TPO student list API with state filters.
+- Added approve, deactivate and reactivate operations.
+- Added account audit logs with actor, reason and timestamp.
+- Added session revocation for deactivated students.
+- Added TPO frontend student administration table with state badges and actions.
+- Verified pending, approved, deactivated and reactivated flows manually.
+
+### T10: Password reset and session revocation
+
+- Added password reset request endpoint with identical response for known and unknown emails.
+- Added secure random reset token generation.
+- Only SHA-256 token hash is stored in the database.
+- Added token expiry and single-use protection.
+- Added durable `email_jobs` table and encrypted email payload storage.
+- Added scheduled email job processing with retry support.
+- Added local Mailpit SMTP testing through Docker Compose.
+- Added reset email link delivery and verified it manually.
+- Added reset confirmation endpoint.
+- Password change revokes the user's existing sessions.
+- Added React reset password page at `/reset-password?token=...`.
+- Verified successful reset and second-use rejection with HTTP 400.
+
+### Verification commands
+
+Backend:
+
+```powershell
+cd backend
+.\mvnw.cmd clean test

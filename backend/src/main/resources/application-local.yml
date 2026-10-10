@@ -1,17 +1,31 @@
 spring:
   application:
     name: placementdesk-backend
+
   datasource:
     url: jdbc:mysql://localhost:3307/placementdesk
     username: placementdesk
     password: ${DB_PASSWORD:placementdesk_local}
+
   flyway:
     enabled: true
+
+  mail:
+    host: ${PLACEMENTDESK_SMTP_HOST:localhost}
+    port: ${PLACEMENTDESK_SMTP_PORT:1025}
+    username: ${PLACEMENTDESK_SMTP_USERNAME:}
+    password: ${PLACEMENTDESK_SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${PLACEMENTDESK_SMTP_AUTH:false}
+          starttls:
+            enable: ${PLACEMENTDESK_SMTP_STARTTLS:false}
+
 management:
   endpoint:
     health:
       show-details: always
-
 
 logging:
   level:

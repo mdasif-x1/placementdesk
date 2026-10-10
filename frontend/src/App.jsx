@@ -6,6 +6,7 @@ import LoginForm from './components/LoginForm/LoginForm';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 import Dashboard from './routes/Dashboard';
 import TpoStudentAdminPage from './routes/TpoStudentAdminPage';
+import ResetPasswordPage from './routes/ResetPasswordPage';
 import './styles/tokens.css';
 
 function LoginPage() {
@@ -33,6 +34,11 @@ function App() {
         <AppShell>
           <Routes>
             <Route path="/register" element={<RegisterForm />} />
+
+            <Route
+              path="/reset-password"
+              element={<ResetPasswordPage />}
+            />
 
             <Route path="/login" element={<LoginPage />} />
 

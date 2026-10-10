@@ -10,10 +10,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession;
+
 import java.util.List;
 
 @Configuration
@@ -71,7 +72,13 @@ public class SecurityConfig {
                     "/api/auth/logout"
                 ).permitAll()
 
-                // Spring error response should not become a misleading 403
+                // Password reset must be public because
+                // the user may not be logged in.
+                .requestMatchers(
+                    "/api/auth/password-reset/**"
+                ).permitAll()
+
+                // Prevent misleading 403 on Spring error dispatch
                 .requestMatchers("/error").permitAll()
 
                 // TPO-only administration APIs
@@ -79,13 +86,15 @@ public class SecurityConfig {
                 .hasRole("TPO")
 
                 // Public operational endpoints
-                .requestMatchers("/actuator/**").permitAll()
+                .requestMatchers("/actuator/**")
+                .permitAll()
+
                 .requestMatchers(
                     "/swagger-ui/**",
                     "/v3/api-docs/**"
                 ).permitAll()
 
-                // Everything else requires login
+                // This must always be the final matcher
                 .anyRequest().authenticated()
             );
 
@@ -101,7 +110,13 @@ public class SecurityConfig {
         );
 
         configuration.setAllowedMethods(
-            List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+            List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "OPTIONS"
+            )
         );
 
         configuration.setAllowedHeaders(

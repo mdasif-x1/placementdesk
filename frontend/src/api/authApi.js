@@ -123,3 +123,27 @@ async function changeStudentState(
 
   return readResponse(response, fallbackMessage);
 }
+export async function confirmPasswordReset(resetData) {
+  const response = await fetch(
+    `${API_BASE}/api/auth/password-reset/confirm`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(resetData),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message ||
+        data.error ||
+        'Password reset failed. The link may be expired or already used.'
+    );
+  }
+
+  return data;
+}
