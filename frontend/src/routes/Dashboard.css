@@ -1,0 +1,247 @@
+.student-dashboard {
+  width: min(100%, 1120px);
+  min-width: 0;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-6);
+}
+
+.student-dashboard__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.student-dashboard__header > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.student-dashboard__header h1 {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  overflow-wrap: anywhere;
+}
+
+.student-dashboard__header > div > p:last-child {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.student-dashboard__eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.student-dashboard__logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.student-dashboard__logout:hover {
+  background: var(--color-bg);
+}
+
+.student-dashboard__logout:focus-visible,
+.student-dashboard__link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.student-dashboard__card,
+.student-dashboard__account {
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.student-dashboard__card--error {
+  border-color: var(--color-danger);
+}
+
+.student-dashboard__card--error h2 {
+  margin-top: 0;
+}
+
+.student-dashboard__card--error p {
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.student-dashboard__card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.student-dashboard__card-heading > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.student-dashboard__card-heading h2 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  overflow-wrap: anywhere;
+}
+
+.student-dashboard__percentage {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.student-dashboard__progress {
+  height: 10px;
+  margin: var(--space-4) 0;
+  overflow: hidden;
+  background: var(--color-primary-light);
+  border-radius: 999px;
+}
+
+.student-dashboard__progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+.student-dashboard__checklist {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-dashboard__checklist li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.student-dashboard__checklist li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.student-dashboard__checklist li svg {
+  color: var(--color-success);
+}
+
+.student-dashboard__checklist li small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.student-dashboard__card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.student-dashboard__card-footer p {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.student-dashboard__link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.student-dashboard__link:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+.student-dashboard__account {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.student-dashboard__account strong {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .student-dashboard__header {
+    flex-direction: column;
+  }
+
+  .student-dashboard__logout {
+    align-self: flex-start;
+  }
+
+  .student-dashboard__card,
+  .student-dashboard__account {
+    padding: var(--space-4);
+  }
+
+  .student-dashboard__card-heading {
+    flex-direction: column;
+  }
+
+  .student-dashboard__percentage {
+    align-self: flex-start;
+  }
+
+  .student-dashboard__card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-dashboard__progress span {
+    transition: none;
+  }
+}

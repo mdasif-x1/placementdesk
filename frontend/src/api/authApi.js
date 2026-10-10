@@ -123,27 +123,46 @@ async function changeStudentState(
 
   return readResponse(response, fallbackMessage);
 }
+
 export async function confirmPasswordReset(resetData) {
   const response = await fetch(
     `${API_BASE}/api/auth/password-reset/confirm`,
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(resetData),
-    }
+    },
   );
 
-  const data = await response.json();
+  return readResponse(response, 'Password reset failed');
+}
 
-  if (!response.ok) {
-    throw new Error(
-      data.message ||
-        data.error ||
-        'Password reset failed. The link may be expired or already used.'
-    );
-  }
+export async function fetchStudentProfile() {
+  const response = await fetch(`${API_BASE}/api/student/profile`, {
+    credentials: 'include',
+  });
 
-  return data;
+  return readResponse(response, 'Unable to load your profile');
+}
+
+export async function saveStudentProfileDraft(profile) {
+  const response = await fetch(`${API_BASE}/api/student/profile/draft`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(profile),
+  });
+
+  return readResponse(response, 'Unable to save your profile');
+}
+
+export async function submitStudentProfile(profile) {
+  const response = await fetch(`${API_BASE}/api/student/profile/submit`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(profile),
+  });
+
+  return readResponse(response, 'Unable to submit your profile');
 }

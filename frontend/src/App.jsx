@@ -1,10 +1,12 @@
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { UnsavedChangesProvider } from './context/UnsavedChangesContext';
 import AppShell from './components/AppShell/AppShell';
 import RegisterForm from './components/RegisterForm/RegisterForm';
 import LoginForm from './components/LoginForm/LoginForm';
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute';
 import Dashboard from './routes/Dashboard';
+import StudentProfilePage from './routes/StudentProfilePage';
 import TpoStudentAdminPage from './routes/TpoStudentAdminPage';
 import ResetPasswordPage from './routes/ResetPasswordPage';
 import './styles/tokens.css';
@@ -31,38 +33,49 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppShell>
-          <Routes>
-            <Route path="/register" element={<RegisterForm />} />
+        <UnsavedChangesProvider>
+          <AppShell>
+            <Routes>
+              <Route path="/register" element={<RegisterForm />} />
 
-            <Route
-              path="/reset-password"
-              element={<ResetPasswordPage />}
-            />
+              <Route
+                path="/reset-password"
+                element={<ResetPasswordPage />}
+              />
 
-            <Route path="/login" element={<LoginPage />} />
+              <Route path="/login" element={<LoginPage />} />
 
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute allowedRole="STUDENT">
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute allowedRole="STUDENT">
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route
-              path="/admin/students"
-              element={
-                <ProtectedRoute allowedRole="TPO">
-                  <TpoStudentAdminPage />
-                </ProtectedRoute>
-              }
-            />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute allowedRole="STUDENT">
+                    <StudentProfilePage />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route path="/" element={<LoginPage />} />
-          </Routes>
-        </AppShell>
+              <Route
+                path="/admin/students"
+                element={
+                  <ProtectedRoute allowedRole="TPO">
+                    <TpoStudentAdminPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route path="/" element={<LoginPage />} />
+            </Routes>
+          </AppShell>
+        </UnsavedChangesProvider>
       </AuthProvider>
     </BrowserRouter>
   );

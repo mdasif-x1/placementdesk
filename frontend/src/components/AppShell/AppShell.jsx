@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
   X,
   LayoutDashboard,
   Users,
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
 import './AppShell.css';
 
 const NAV_ITEMS = [
@@ -14,6 +16,12 @@ const NAV_ITEMS = [
     label: 'Dashboard',
     path: '/dashboard',
     icon: LayoutDashboard,
+    roles: ['STUDENT'],
+  },
+  {
+    label: 'My profile',
+    path: '/profile',
+    icon: UserRound,
     roles: ['STUDENT'],
   },
   {
@@ -27,13 +35,25 @@ const NAV_ITEMS = [
 export default function AppShell({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  const { hasUnsavedChanges } = useUnsavedChanges();
 
   const visibleNavItems = NAV_ITEMS.filter((item) =>
     item.roles.includes(user?.role),
   );
 
   function handleNavigation(path) {
+    const changingPage = location.pathname !== path;
+
+    if (
+      changingPage &&
+      hasUnsavedChanges &&
+      !window.confirm('You have unsaved profile changes. Leave this page?')
+    ) {
+      return;
+    }
+
     navigate(path);
     setMobileNavOpen(false);
   }
