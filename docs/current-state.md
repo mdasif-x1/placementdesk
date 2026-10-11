@@ -212,3 +212,52 @@ Verified.
 ### Known limitation
 
 Placement application workflow abhi implement nahi hai. `requireVerifiedAcademicForEligibility(email)` read method available hai; application eligibility flow banne par usse call karna hoga.
+
+## Day 7 — T13 Academic corrections + T14 Private resume storage
+
+### Implementation status
+
+Implemented; final review and Git checkpoint pending.
+
+### T13: Academic correction requests
+
+- Student verified academic record ke liye proposed values aur correction reason submit kar sakta hai.
+- TPO pending correction ko approve ya reason ke saath reject kar sakta hai.
+- Approval par proposed academic values ka naya verified version/snapshot activate hota hai.
+- Rejection par existing verified academic values active rehte hain; rejection reason student ko visible hota hai.
+- Student correction history aur TPO review queue add ki gayi.
+
+### T14: Private resume storage
+
+- Resumes Supabase ke private `student-resumes` bucket mein upload hote hain.
+- MySQL mein resume version, storage key, checksum, size aur uploader metadata store hota hai.
+- Naya upload purane resume version ko overwrite nahi karta.
+- Student apna active resume version select kar sakta hai.
+- Download ownership check ke baad short-lived signed URL se hota hai.
+- Orphaned database/storage entries ke reconciliation ke liye plan document add kiya gaya hai.
+- Placement application workflow abhi nahi bana hai, isliye application snapshot mein active resume version store karna future integration hai.
+
+### Verification results
+
+- Backend: `.\mvnw.cmd clean test` — **BUILD SUCCESS**.
+- Frontend: `npm run build` — **successful**.
+- Frontend: `npm run lint` — **0 errors; 6 warnings**. Warnings existing context exports aur async loading effects se related hain.
+- TPO ne V3 correction reject ki; student page par rejected status aur reason visible tha.
+- Rejection ke baad pehle se verified academic values unchanged rahe.
+- Resume upload se Version 1 aur Version 2 create hue; purana version retained raha.
+- Active resume selection aur signed download manually verified.
+- Doosre student ke account se resume download request par HTTP 403 mila; ownership protection verified.
+- Involved pages ko 390px, 768px aur 1280px widths par manually check kiya; layout usable tha.
+
+### Known limitations
+
+- Placement application workflow nahi hai; application snapshot mein active resume version abhi record nahi hota.
+- Storage reconciliation plan documented hai; automated reconciliation job implementation pending hai.
+
+### Commands
+
+Backend, repository root se:
+
+```powershell
+Set-Location .\backend
+.\mvnw.cmd clean test
