@@ -59,15 +59,22 @@ public class AcademicVerificationService {
             .findByStudentProfile_User_Email(studentEmail)
             .orElseGet(() -> newAcademicRecord(profile));
 
-        if (record.getId() != null
-            && record.getStatus()
-            == AcademicVerificationStatus.PENDING_VERIFICATION) {
-            throw new IllegalStateException(
-                "Academic record is already awaiting TPO verification"
-            );
-        }
-
         if (record.getId() != null) {
+            if (record.getStatus()
+                == AcademicVerificationStatus.PENDING_VERIFICATION) {
+                throw new IllegalStateException(
+                    "Academic record is already awaiting TPO verification"
+                );
+            }
+
+            if (record.getStatus()
+                == AcademicVerificationStatus.VERIFIED) {
+                throw new IllegalStateException(
+                    "Verified academic records must be changed through a correction request"
+                );
+            }
+
+            // A rejected submission can be corrected and submitted again.
             record.setSubmissionVersion(record.getSubmissionVersion() + 1);
         }
 

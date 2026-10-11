@@ -7,6 +7,8 @@ import {
   Users,
   UserRound,
   GraduationCap,
+  FileText,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -25,6 +27,12 @@ const NAV_ITEMS = [
     icon: UserRound,
     roles: ['STUDENT'],
   },
+   {
+      label: 'My resumes',
+      path: '/resumes',
+      icon: FileText,
+      roles: ['STUDENT'],
+    },
   {
     label: 'Students',
     path: '/admin/students',
@@ -38,11 +46,24 @@ const NAV_ITEMS = [
     roles: ['STUDENT'],
   },
   {
+    label: 'Academic corrections',
+    path: '/academic-corrections',
+    icon: FileText,
+    roles: ['STUDENT'],
+  },
+  {
     label: 'Academic review',
     path: '/admin/academics',
     icon: GraduationCap,
     roles: ['TPO'],
   },
+  {
+    label: 'Academic corrections',
+    path: '/admin/academic-corrections',
+    icon: ClipboardCheck,
+    roles: ['TPO'],
+  },
+
 ];
 
 export default function AppShell({ children }) {
@@ -74,7 +95,7 @@ export default function AppShell({ children }) {
   function renderNavigation() {
     return visibleNavItems.map(({ label, path, icon: Icon }) => (
       <button
-        key={label}
+        key={path}
         type="button"
         className="app-shell__nav-item"
         onClick={() => handleNavigation(path)}

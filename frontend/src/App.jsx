@@ -12,7 +12,9 @@ import ResetPasswordPage from './routes/ResetPasswordPage';
 import './styles/tokens.css';
 import TpoAcademicVerificationPage from './routes/TpoAcademicVerificationPage';
 import StudentAcademicPage from './routes/StudentAcademicPage';
-
+import StudentAcademicCorrectionPage from './routes/StudentAcademicCorrectionPage';
+import TpoAcademicCorrectionPage from './routes/TpoAcademicCorrectionPage';
+import StudentResumesPage from './routes/StudentResumesPage';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -76,6 +78,25 @@ function App() {
               />
 
               <Route
+                path="/resumes"
+                element={
+                  <ProtectedRoute allowedRole="STUDENT">
+                    <StudentResumesPage />
+                  </ProtectedRoute>
+                }
+              />
+
+
+              <Route
+                path="/academic-corrections"
+                element={
+                  <ProtectedRoute allowedRole="STUDENT">
+                    <StudentAcademicCorrectionPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
                 path="/admin/students"
                 element={
                   <ProtectedRoute allowedRole="TPO">
@@ -89,6 +110,15 @@ function App() {
                 element={
                   <ProtectedRoute allowedRole="TPO">
                     <TpoAcademicVerificationPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/admin/academic-corrections"
+                element={
+                  <ProtectedRoute allowedRole="TPO">
+                    <TpoAcademicCorrectionPage />
                   </ProtectedRoute>
                 }
               />

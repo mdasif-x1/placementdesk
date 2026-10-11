@@ -241,3 +241,137 @@ export async function rejectAcademicRecord(
 
   return readResponse(response, 'Unable to reject academic record');
 }
+
+export async function requestAcademicCorrection(correctionData) {
+  const response = await fetch(
+    `${API_BASE}/api/student/academics/corrections`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(correctionData),
+    },
+  );
+
+  return readResponse(response, 'Unable to submit academic correction');
+}
+
+export async function fetchMyAcademicCorrectionHistory({
+  page = 0,
+  size = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  const response = await fetch(
+    `${API_BASE}/api/student/academics/corrections/history?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load correction history');
+}
+
+export async function fetchPendingAcademicCorrections({
+  page = 0,
+  size = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  const response = await fetch(
+    `${API_BASE}/api/admin/academics/corrections/pending?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load academic correction queue');
+}
+
+export async function approveAcademicCorrection(
+  correctionRequestId,
+  expectedLockVersion,
+) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/academics/corrections/${correctionRequestId}/approve`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedLockVersion }),
+    },
+  );
+
+  return readResponse(response, 'Unable to approve academic correction');
+}
+
+export async function rejectAcademicCorrection(
+  correctionRequestId,
+  expectedLockVersion,
+  decisionReason,
+) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/academics/corrections/${correctionRequestId}/reject`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedLockVersion, decisionReason }),
+    },
+  );
+
+  return readResponse(response, 'Unable to reject academic correction');
+}
+
+export async function fetchStudentResumes({
+  page = 0,
+  size = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  const response = await fetch(
+    `${API_BASE}/api/student/resumes?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load your resumes');
+}
+
+export async function uploadStudentResume(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch(`${API_BASE}/api/student/resumes`, {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  });
+
+  return readResponse(response, 'Unable to upload your resume');
+}
+
+export async function selectActiveStudentResume(resumeVersionId) {
+  const response = await fetch(
+    `${API_BASE}/api/student/resumes/${resumeVersionId}/active`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+    },
+  );
+
+  return readResponse(response, 'Unable to select the active resume');
+}
+
+export async function fetchStudentResumeDownloadUrl(resumeVersionId) {
+  const response = await fetch(
+    `${API_BASE}/api/student/resumes/${resumeVersionId}/download`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to create a resume download link');
+}
