@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Users,
   UserRound,
+  GraduationCap,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -28,6 +29,18 @@ const NAV_ITEMS = [
     label: 'Students',
     path: '/admin/students',
     icon: Users,
+    roles: ['TPO'],
+  },
+  {
+    label: 'Academic record',
+    path: '/academics',
+    icon: GraduationCap,
+    roles: ['STUDENT'],
+  },
+  {
+    label: 'Academic review',
+    path: '/admin/academics',
+    icon: GraduationCap,
     roles: ['TPO'],
   },
 ];

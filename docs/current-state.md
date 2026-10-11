@@ -159,3 +159,56 @@ npm run dev
 ## Git checkpoint
 
 `feat(profile): add student profile onboarding`
+
+
+## Day 6 — T12 Academic record verification
+
+### Implementation status
+
+Implemented; final verification pending.
+
+### Completed implementation
+
+- Academic submission ke liye `academic_records` current-state table add ki.
+- Approved submissions ke liye immutable `verified_academic_snapshots` history add ki.
+- Student academic submission par percentage, CGPA, backlog aur gap-year ranges validate hote hain.
+- TPO ke liye paginated pending-review API aur approve/reject actions add kiye.
+- Reject karne par reason mandatory hai; student ko dashboard aur academic page par dikhaya jaata hai.
+- Har submission ka `submission_version` hai; JPA `@Version` concurrent record updates detect karta hai.
+- Approval current submission version ka verified snapshot transaction mein create karta hai.
+- Eligibility read model sirf current `VERIFIED` record ke matching snapshot ko return karta hai.
+- Student academic page, TPO review page, protected routes aur role-based navigation add ki.
+
+### API routes
+
+- `GET /api/student/academics`
+- `POST /api/student/academics`
+- `GET /api/admin/academics/pending`
+- `POST /api/admin/academics/{recordId}/approve`
+- `POST /api/admin/academics/{recordId}/reject`
+
+### Verification status
+
+Verified.
+
+### Automated verification
+
+- Backend `.\mvnw.cmd clean test`: BUILD SUCCESS; 6 tests, 0 failures and 0 errors.
+- Frontend `npm run lint`: 0 errors; 4 warnings remain.
+- Frontend `npm run build`: successful.
+- Pending academic record ko eligibility read se block karne wala service test pass.
+
+### Manual verification
+
+- Student submission TPO review queue mein dikhi.
+- TPO rejection ke baad reason student dashboard par visible tha.
+- Blank rejection reason submit karne par validation error aaya.
+- CGPA `10.5` submit karne par validation error aaya.
+- Rejected record resubmit karne par status `PENDING_VERIFICATION` hua.
+- TPO approval ke baad status `VERIFIED` dikha.
+- MySQL mein `academic_record_id = 1` ke snapshots `submission_version` 2 aur 3 mile; previous snapshot preserved raha.
+- Student academic page aur TPO review page 390px, 768px aur 1280px widths par check kiye.
+
+### Known limitation
+
+Placement application workflow abhi implement nahi hai. `requireVerifiedAcademicForEligibility(email)` read method available hai; application eligibility flow banne par usse call karna hoga.

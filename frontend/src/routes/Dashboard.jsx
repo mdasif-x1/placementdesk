@@ -7,14 +7,20 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { fetchStudentProfile } from '../api/authApi';
+import {
+  fetchMyAcademicRecord,
+  fetchStudentProfile,
+} from '../api/authApi';
 import './Dashboard.css';
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const [profile, setProfile] = useState(null);
+  const [academicRecord, setAcademicRecord] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [academicLoading, setAcademicLoading] = useState(true);
   const [error, setError] = useState('');
+  const [academicError, setAcademicError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -30,6 +36,17 @@ export default function Dashboard() {
         if (active) setLoading(false);
       });
 
+    fetchMyAcademicRecord()
+      .then((data) => {
+        if (active) setAcademicRecord(data);
+      })
+      .catch((loadError) => {
+        if (active) setAcademicError(loadError.message);
+      })
+      .finally(() => {
+        if (active) setAcademicLoading(false);
+      });
+
     return () => {
       active = false;
     };
@@ -38,6 +55,10 @@ export default function Dashboard() {
   const nextAction = profile?.completenessChecklist?.find(
     (item) => item.required && !item.complete,
   );
+
+  const academicStatusLabel = academicRecord?.status
+    ?.replaceAll('_', ' ')
+    .toLowerCase();
 
   return (
     <div className="student-dashboard">
@@ -138,6 +159,73 @@ export default function Dashboard() {
               <ArrowRight size={17} />
             </Link>
           </div>
+        </section>
+      )}
+
+      {academicLoading && (
+        <section className="student-dashboard__card" aria-live="polite">
+          Loading academic verification status…
+        </section>
+      )}
+
+      {!academicLoading && academicError && (
+        <section
+          className="student-dashboard__card student-dashboard__card--error"
+          role="alert"
+        >
+          <h2>Academic status could not load</h2>
+          <p>{academicError}</p>
+        </section>
+      )}
+
+      {!academicLoading && !academicError && !academicRecord && (
+        <section className="student-dashboard__card">
+          <p className="student-dashboard__eyebrow">ACADEMIC RECORD</p>
+          <h2>Not submitted</h2>
+          <p>Submit your academic details for TPO verification.</p>
+          <Link to="/academics" className="student-dashboard__link">
+            Submit academic record <ArrowRight size={17} />
+          </Link>
+        </section>
+      )}
+
+      {!academicLoading && !academicError && academicRecord && (
+        <section
+          className={`student-dashboard__card ${
+            academicRecord.status === 'REJECTED'
+              ? 'student-dashboard__card--error'
+              : ''
+          }`}
+        >
+          <p className="student-dashboard__eyebrow">
+            ACADEMIC VERIFICATION
+          </p>
+          <h2>{academicStatusLabel}</h2>
+
+          {academicRecord.status === 'PENDING_VERIFICATION' && (
+            <p>Your submitted academic record is awaiting TPO review.</p>
+          )}
+
+          {academicRecord.status === 'VERIFIED' && (
+            <p>Your current academic submission is verified.</p>
+          )}
+
+          {academicRecord.status === 'REJECTED' && (
+            <>
+              <p>
+                <strong>Reason from TPO:</strong>
+              </p>
+              <p>{academicRecord.rejectionReason}</p>
+              <p>Update the details and submit the corrected record again.</p>
+            </>
+          )}
+
+          <Link to="/academics" className="student-dashboard__link">
+            {academicRecord.status === 'REJECTED'
+              ? 'Update academic record'
+              : 'View academic record'}
+            <ArrowRight size={17} />
+          </Link>
         </section>
       )}
 

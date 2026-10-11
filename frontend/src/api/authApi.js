@@ -166,3 +166,78 @@ export async function submitStudentProfile(profile) {
 
   return readResponse(response, 'Unable to submit your profile');
 }
+
+export async function fetchMyAcademicRecord() {
+  const response = await fetch(`${API_BASE}/api/student/academics`, {
+    credentials: 'include',
+  });
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  return readResponse(response, 'Unable to load academic record');
+}
+
+export async function submitAcademicRecord(formData) {
+  const response = await fetch(`${API_BASE}/api/student/academics`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(formData),
+  });
+
+  return readResponse(response, 'Unable to submit academic record');
+}
+
+export async function fetchPendingAcademicRecords({
+  page = 0,
+  size = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  const response = await fetch(
+    `${API_BASE}/api/admin/academics/pending?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load academic review queue');
+}
+
+export async function approveAcademicRecord(
+  recordId,
+  expectedSubmissionVersion,
+) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/academics/${recordId}/approve`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedSubmissionVersion }),
+    },
+  );
+
+  return readResponse(response, 'Unable to approve academic record');
+}
+
+export async function rejectAcademicRecord(
+  recordId,
+  expectedSubmissionVersion,
+  reason,
+) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/academics/${recordId}/reject`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedSubmissionVersion, reason }),
+    },
+  );
+
+  return readResponse(response, 'Unable to reject academic record');
+}
