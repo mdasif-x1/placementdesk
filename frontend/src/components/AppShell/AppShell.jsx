@@ -5,6 +5,7 @@ import {
   X,
   LayoutDashboard,
   Users,
+  Building2,
   UserRound,
   GraduationCap,
   FileText,
@@ -37,6 +38,12 @@ const NAV_ITEMS = [
     label: 'Students',
     path: '/admin/students',
     icon: Users,
+    roles: ['TPO'],
+  },
+  {
+    label: 'Companies',
+    path: '/tpo/companies',
+    icon: Building2,
     roles: ['TPO'],
   },
   {

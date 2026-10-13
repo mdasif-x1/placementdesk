@@ -15,6 +15,9 @@ import StudentAcademicPage from './routes/StudentAcademicPage';
 import StudentAcademicCorrectionPage from './routes/StudentAcademicCorrectionPage';
 import TpoAcademicCorrectionPage from './routes/TpoAcademicCorrectionPage';
 import StudentResumesPage from './routes/StudentResumesPage';
+import TpoCompanyAdminPage from './routes/TpoCompanyAdminPage';
+import TpoDriveDraftsPage from './routes/TpoDriveDraftsPage';
+
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -119,6 +122,24 @@ function App() {
                 element={
                   <ProtectedRoute allowedRole="TPO">
                     <TpoAcademicCorrectionPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/tpo/companies"
+                element={
+                  <ProtectedRoute allowedRole="TPO">
+                    <TpoCompanyAdminPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/tpo/drive-drafts"
+                element={
+                  <ProtectedRoute allowedRole="TPO">
+                    <TpoDriveDraftsPage />
                   </ProtectedRoute>
                 }
               />

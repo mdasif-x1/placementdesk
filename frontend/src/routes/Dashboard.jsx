@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   fetchMyAcademicRecord,
   fetchStudentProfile,
+  fetchStudentResumes,
 } from '../api/authApi';
 import './Dashboard.css';
 
@@ -17,10 +18,13 @@ export default function Dashboard() {
   const { user, logout } = useAuth();
   const [profile, setProfile] = useState(null);
   const [academicRecord, setAcademicRecord] = useState(null);
+  const [activeResume, setActiveResume] = useState(null);
   const [loading, setLoading] = useState(true);
   const [academicLoading, setAcademicLoading] = useState(true);
+  const [resumeLoading, setResumeLoading] = useState(true);
   const [error, setError] = useState('');
   const [academicError, setAcademicError] = useState('');
+  const [resumeError, setResumeError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -47,6 +51,21 @@ export default function Dashboard() {
         if (active) setAcademicLoading(false);
       });
 
+    fetchStudentResumes({ page: 0, size: 100 })
+      .then((data) => {
+        if (active) {
+          setActiveResume(
+            data.content?.find((resume) => resume.active) ?? null,
+          );
+        }
+      })
+      .catch((loadError) => {
+        if (active) setResumeError(loadError.message);
+      })
+      .finally(() => {
+        if (active) setResumeLoading(false);
+      });
+
     return () => {
       active = false;
     };
@@ -59,6 +78,52 @@ export default function Dashboard() {
   const academicStatusLabel = academicRecord?.status
     ?.replaceAll('_', ' ')
     .toLowerCase();
+
+  const requiredProfileItems =
+    profile?.completenessChecklist?.filter((item) => item.required) ?? [];
+
+  const requiredProfileComplete =
+    requiredProfileItems.length > 0 &&
+    requiredProfileItems.every((item) => item.complete);
+
+  const placementReadinessItems = [
+    {
+      key: 'profile',
+      label: 'Profile submitted with required details',
+      complete: profile?.state === 'SUBMITTED' && requiredProfileComplete,
+      to: '/profile',
+      action: 'Review profile',
+    },
+    {
+      key: 'academics',
+      label: 'Academic record verified by TPO',
+      complete: academicRecord?.status === 'VERIFIED',
+      to: '/academics',
+      action: 'Open academic record',
+    },
+    {
+      key: 'resume',
+      label: 'Active resume selected',
+      complete: Boolean(activeResume),
+      to: '/resumes',
+      action: 'Manage resumes',
+    },
+  ];
+
+  const readinessCompleteCount = placementReadinessItems.filter(
+    (item) => item.complete,
+  ).length;
+
+  const readinessPercentage = Math.round(
+    (readinessCompleteCount / placementReadinessItems.length) * 100,
+  );
+
+  const nextReadinessAction = placementReadinessItems.find(
+    (item) => !item.complete,
+  );
+
+  const readinessLoading =
+    loading || academicLoading || resumeLoading;
 
   return (
     <div className="student-dashboard">
@@ -80,6 +145,77 @@ export default function Dashboard() {
           <span>Log out</span>
         </button>
       </header>
+
+      {readinessLoading && (
+        <section className="student-dashboard__card" aria-live="polite">
+          Loading placement readiness…
+        </section>
+      )}
+
+      {!readinessLoading && (
+        <section className="student-dashboard__card">
+          <div className="student-dashboard__card-heading">
+            <div>
+              <p className="student-dashboard__eyebrow">
+                PLACEMENT READINESS
+              </p>
+              <h2>
+                {readinessCompleteCount === placementReadinessItems.length
+                  ? 'Readiness checklist complete'
+                  : nextReadinessAction
+                    ? nextReadinessAction.action
+                    : 'Complete the checklist'}
+              </h2>
+            </div>
+
+            <span className="student-dashboard__percentage">
+              {readinessPercentage}%
+            </span>
+          </div>
+
+          <div
+            className="student-dashboard__progress"
+            role="progressbar"
+            aria-label="Placement readiness"
+            aria-valuenow={readinessPercentage}
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span style={{ width: `${readinessPercentage}%` }} />
+          </div>
+
+          <ul className="student-dashboard__checklist">
+            {placementReadinessItems.map((item) => (
+              <li key={item.key}>
+                {item.complete ? (
+                  <CheckCircle2 size={18} aria-hidden="true" />
+                ) : (
+                  <Circle size={18} aria-hidden="true" />
+                )}
+
+                <span>{item.label}</span>
+
+                <Link to={item.to} className="student-dashboard__link">
+                  {item.action}
+                  <ArrowRight size={17} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          {(error || academicError || resumeError) && (
+            <p className="student-dashboard__readiness-note" role="alert">
+              Some readiness information could not be loaded. Refresh the
+              dashboard and check your profile, academics, and resumes.
+            </p>
+          )}
+
+          <p className="student-dashboard__readiness-note">
+            This checklist covers general placement prerequisites. Eligibility
+            for a specific drive depends on that drive’s criteria.
+          </p>
+        </section>
+      )}
 
       {loading && (
         <section className="student-dashboard__card" aria-live="polite">
@@ -105,7 +241,7 @@ export default function Dashboard() {
           <div className="student-dashboard__card-heading">
             <div>
               <p className="student-dashboard__eyebrow">
-                NEXT INCOMPLETE ACTION
+                PROFILE COMPLETENESS
               </p>
               <h2>
                 {nextAction
@@ -225,6 +361,41 @@ export default function Dashboard() {
               ? 'Update academic record'
               : 'View academic record'}
             <ArrowRight size={17} />
+          </Link>
+        </section>
+      )}
+
+      {!resumeLoading && resumeError && (
+        <section
+          className="student-dashboard__card student-dashboard__card--error"
+          role="alert"
+        >
+          <h2>Resume status could not load</h2>
+          <p>{resumeError}</p>
+          <Link to="/resumes" className="student-dashboard__link">
+            Manage resumes <ArrowRight size={17} />
+          </Link>
+        </section>
+      )}
+
+      {!resumeLoading && !resumeError && (
+        <section className="student-dashboard__card">
+          <p className="student-dashboard__eyebrow">ACTIVE RESUME</p>
+
+          {activeResume ? (
+            <>
+              <h2>{activeResume.originalFileName}</h2>
+              <p>Version {activeResume.versionNumber} is selected for applications.</p>
+            </>
+          ) : (
+            <>
+              <h2>No active resume selected</h2>
+              <p>Upload a resume and select one to use for applications.</p>
+            </>
+          )}
+
+          <Link to="/resumes" className="student-dashboard__link">
+            Manage resumes <ArrowRight size={17} />
           </Link>
         </section>
       )}

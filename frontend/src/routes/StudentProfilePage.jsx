@@ -17,6 +17,32 @@ const EMPTY_FORM = {
   githubUrl: '',
   linkedinUrl: '',
   portfolioUrl: '',
+  projects: [],
+  internships: [],
+  certifications: [],
+};
+
+const NEW_PROJECT = {
+  projectName: '',
+  description: '',
+  technologies: '',
+  repositoryUrl: '',
+  liveUrl: '',
+};
+
+const NEW_INTERNSHIP = {
+  organizationName: '',
+  role: '',
+  startDate: '',
+  endDate: '',
+  description: '',
+};
+
+const NEW_CERTIFICATION = {
+  certificationName: '',
+  issuingOrganization: '',
+  issueDate: '',
+  credentialUrl: '',
 };
 
 function toForm(profile) {
@@ -30,6 +56,26 @@ function toForm(profile) {
     githubUrl: profile.githubUrl ?? '',
     linkedinUrl: profile.linkedinUrl ?? '',
     portfolioUrl: profile.portfolioUrl ?? '',
+    projects: (profile.projects ?? []).map((project) => ({
+      projectName: project.projectName ?? '',
+      description: project.description ?? '',
+      technologies: project.technologies ?? '',
+      repositoryUrl: project.repositoryUrl ?? '',
+      liveUrl: project.liveUrl ?? '',
+    })),
+    internships: (profile.internships ?? []).map((internship) => ({
+      organizationName: internship.organizationName ?? '',
+      role: internship.role ?? '',
+      startDate: internship.startDate ?? '',
+      endDate: internship.endDate ?? '',
+      description: internship.description ?? '',
+    })),
+    certifications: (profile.certifications ?? []).map((certification) => ({
+      certificationName: certification.certificationName ?? '',
+      issuingOrganization: certification.issuingOrganization ?? '',
+      issueDate: certification.issueDate ?? '',
+      credentialUrl: certification.credentialUrl ?? '',
+    })),
   };
 }
 
@@ -50,7 +96,48 @@ function toPayload(form) {
     githubUrl: form.githubUrl,
     linkedinUrl: form.linkedinUrl,
     portfolioUrl: form.portfolioUrl,
+    projects: form.projects,
+    internships: form.internships.map((internship) => ({
+      ...internship,
+      endDate: internship.endDate || null,
+      description: internship.description || null,
+    })),
+    certifications: form.certifications.map((certification) => ({
+      ...certification,
+      issueDate: certification.issueDate || null,
+      credentialUrl: certification.credentialUrl || null,
+    })),
   };
+}
+
+function EntryField({
+  label,
+  name,
+  value,
+  onChange,
+  type = 'text',
+  maxLength,
+  placeholder,
+  multiline = false,
+}) {
+  const commonProps = {
+    name,
+    value,
+    onChange,
+    maxLength,
+    placeholder,
+  };
+
+  return (
+    <label>
+      {label}
+      {multiline ? (
+        <textarea {...commonProps} rows="3" />
+      ) : (
+        <input {...commonProps} type={type} />
+      )}
+    </label>
+  );
 }
 
 export default function StudentProfilePage() {
@@ -125,6 +212,42 @@ export default function StudentProfilePage() {
     setNotice('');
   }
 
+  function handleEntryChange(section, index, event) {
+    const { name, value } = event.target;
+
+    setForm((current) => ({
+      ...current,
+      [section]: current[section].map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, [name]: value } : entry,
+      ),
+    }));
+
+    setError('');
+    setNotice('');
+  }
+
+  function addEntry(section, emptyEntry) {
+    setForm((current) => ({
+      ...current,
+      [section]: [...current[section], { ...emptyEntry }],
+    }));
+
+    setError('');
+    setNotice('');
+  }
+
+  function removeEntry(section, index) {
+    setForm((current) => ({
+      ...current,
+      [section]: current[section].filter(
+        (_, entryIndex) => entryIndex !== index,
+      ),
+    }));
+
+    setError('');
+    setNotice('');
+  }
+
   async function saveProfile(saveAction) {
     setSaving(true);
     setError('');
@@ -162,7 +285,10 @@ export default function StudentProfilePage() {
 
     if (!confirmed) return;
 
-    return saveProfile(submitStudentProfile);
+    return saveProfile(async (payload) => {
+      await saveStudentProfileDraft(payload);
+      return submitStudentProfile();
+    });
   }
 
   if (loading) {
@@ -302,6 +428,239 @@ export default function StudentProfilePage() {
               maxLength="500"
             />
           </label>
+        </section>
+
+        <section className="profile-form__section">
+          <div className="profile-form__section-heading">
+            <h2>Projects</h2>
+            <button
+              type="button"
+              onClick={() => addEntry('projects', NEW_PROJECT)}
+              disabled={form.projects.length >= 20}
+            >
+              Add project
+            </button>
+          </div>
+
+          {form.projects.map((project, index) => (
+            <fieldset className="profile-form__entry" key={`project-${index}`}>
+              <legend>Project {index + 1}</legend>
+
+              <EntryField
+                label="Project name"
+                name="projectName"
+                value={project.projectName}
+                onChange={(event) =>
+                  handleEntryChange('projects', index, event)
+                }
+                maxLength="150"
+              />
+
+              <EntryField
+                label="Description"
+                name="description"
+                value={project.description}
+                onChange={(event) =>
+                  handleEntryChange('projects', index, event)
+                }
+                maxLength="1000"
+                multiline
+              />
+
+              <EntryField
+                label="Technologies"
+                name="technologies"
+                value={project.technologies}
+                onChange={(event) =>
+                  handleEntryChange('projects', index, event)
+                }
+                placeholder="Java, Spring Boot, MySQL"
+                maxLength="500"
+              />
+
+              <EntryField
+                label="Repository URL"
+                name="repositoryUrl"
+                type="url"
+                value={project.repositoryUrl}
+                onChange={(event) =>
+                  handleEntryChange('projects', index, event)
+                }
+                placeholder="https://github.com/username/project"
+                maxLength="500"
+              />
+
+              <EntryField
+                label="Live / demo URL"
+                name="liveUrl"
+                type="url"
+                value={project.liveUrl}
+                onChange={(event) =>
+                  handleEntryChange('projects', index, event)
+                }
+                placeholder="https://your-project.example"
+                maxLength="500"
+              />
+
+              <button
+                type="button"
+                onClick={() => removeEntry('projects', index)}
+              >
+                Remove project
+              </button>
+            </fieldset>
+          ))}
+        </section>
+
+        <section className="profile-form__section">
+          <div className="profile-form__section-heading">
+            <h2>Internships</h2>
+            <button
+              type="button"
+              onClick={() => addEntry('internships', NEW_INTERNSHIP)}
+              disabled={form.internships.length >= 20}
+            >
+              Add internship
+            </button>
+          </div>
+
+          {form.internships.map((internship, index) => (
+            <fieldset
+              className="profile-form__entry"
+              key={`internship-${index}`}
+            >
+              <legend>Internship {index + 1}</legend>
+
+              <EntryField
+                label="Organization"
+                name="organizationName"
+                value={internship.organizationName}
+                onChange={(event) =>
+                  handleEntryChange('internships', index, event)
+                }
+                maxLength="200"
+              />
+
+              <EntryField
+                label="Role"
+                name="role"
+                value={internship.role}
+                onChange={(event) =>
+                  handleEntryChange('internships', index, event)
+                }
+                maxLength="150"
+              />
+
+              <EntryField
+                label="Start date"
+                name="startDate"
+                type="date"
+                value={internship.startDate}
+                onChange={(event) =>
+                  handleEntryChange('internships', index, event)
+                }
+              />
+
+              <EntryField
+                label="End date (leave blank if ongoing)"
+                name="endDate"
+                type="date"
+                value={internship.endDate}
+                onChange={(event) =>
+                  handleEntryChange('internships', index, event)
+                }
+              />
+
+              <EntryField
+                label="Description"
+                name="description"
+                value={internship.description}
+                onChange={(event) =>
+                  handleEntryChange('internships', index, event)
+                }
+                maxLength="1000"
+                multiline
+              />
+
+              <button
+                type="button"
+                onClick={() => removeEntry('internships', index)}
+              >
+                Remove internship
+              </button>
+            </fieldset>
+          ))}
+        </section>
+
+        <section className="profile-form__section">
+          <div className="profile-form__section-heading">
+            <h2>Certifications</h2>
+            <button
+              type="button"
+              onClick={() => addEntry('certifications', NEW_CERTIFICATION)}
+              disabled={form.certifications.length >= 20}
+            >
+              Add certification
+            </button>
+          </div>
+
+          {form.certifications.map((certification, index) => (
+            <fieldset
+              className="profile-form__entry"
+              key={`certification-${index}`}
+            >
+              <legend>Certification {index + 1}</legend>
+
+              <EntryField
+                label="Certification name"
+                name="certificationName"
+                value={certification.certificationName}
+                onChange={(event) =>
+                  handleEntryChange('certifications', index, event)
+                }
+                maxLength="200"
+              />
+
+              <EntryField
+                label="Issuing organization"
+                name="issuingOrganization"
+                value={certification.issuingOrganization}
+                onChange={(event) =>
+                  handleEntryChange('certifications', index, event)
+                }
+                maxLength="200"
+              />
+
+              <EntryField
+                label="Issue date"
+                name="issueDate"
+                type="date"
+                value={certification.issueDate}
+                onChange={(event) =>
+                  handleEntryChange('certifications', index, event)
+                }
+              />
+
+              <EntryField
+                label="Credential URL"
+                name="credentialUrl"
+                type="url"
+                value={certification.credentialUrl}
+                onChange={(event) =>
+                  handleEntryChange('certifications', index, event)
+                }
+                placeholder="https://certificate.example"
+                maxLength="500"
+              />
+
+              <button
+                type="button"
+                onClick={() => removeEntry('certifications', index)}
+              >
+                Remove certification
+              </button>
+            </fieldset>
+          ))}
         </section>
 
         {error && (

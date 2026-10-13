@@ -78,6 +78,23 @@ export async function fetchStudentAccounts({
   return readResponse(response, 'Unable to load student accounts');
 }
 
+export async function fetchTpoStudentDetails(
+  studentId,
+  { resumePage = 0, resumeSize = 20 } = {},
+) {
+  const params = new URLSearchParams({
+    resumePage: String(resumePage),
+    resumeSize: String(resumeSize),
+  });
+
+  const response = await fetch(
+    `${API_BASE}/api/admin/students/${studentId}/profile?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load student details');
+}
+
 export async function approveStudent(studentId, reason) {
   return changeStudentState(
     studentId,
@@ -156,12 +173,10 @@ export async function saveStudentProfileDraft(profile) {
   return readResponse(response, 'Unable to save your profile');
 }
 
-export async function submitStudentProfile(profile) {
+export async function submitStudentProfile() {
   const response = await fetch(`${API_BASE}/api/student/profile/submit`, {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(profile),
   });
 
   return readResponse(response, 'Unable to submit your profile');
@@ -374,4 +389,107 @@ export async function fetchStudentResumeDownloadUrl(resumeVersionId) {
   );
 
   return readResponse(response, 'Unable to create a resume download link');
+}
+
+export async function fetchTpoCompanies({
+  page = 0,
+  size = 100,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  const response = await fetch(
+    `${API_BASE}/api/tpo/companies?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load companies');
+}
+
+export async function createTpoCompany(company) {
+  const response = await fetch(`${API_BASE}/api/tpo/companies`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(company),
+  });
+
+  return readResponse(response, 'Unable to create company');
+}
+
+export async function updateTpoCompany(companyId, company) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/companies/${companyId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(company),
+    },
+  );
+
+  return readResponse(response, 'Unable to update company');
+}
+
+export async function fetchTpoDriveDrafts({
+  companyId,
+  search = '',
+  page = 0,
+  size = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  if (companyId != null) {
+    params.set('companyId', String(companyId));
+  }
+
+  if (search.trim()) {
+    params.set('search', search.trim());
+  }
+
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drive-drafts?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load drive drafts');
+}
+
+export async function fetchTpoDriveDraft(draftId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drive-drafts/${draftId}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load drive draft');
+}
+
+export async function createTpoDriveDraft(draft) {
+  const response = await fetch(`${API_BASE}/api/tpo/drive-drafts`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft),
+  });
+
+  return readResponse(response, 'Unable to save drive draft');
+}
+
+export async function updateTpoDriveDraft(draftId, draft) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drive-drafts/${draftId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft),
+    },
+  );
+
+  return readResponse(response, 'Unable to update drive draft');
 }

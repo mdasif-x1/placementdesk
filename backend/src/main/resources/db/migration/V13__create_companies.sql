@@ -1,0 +1,15 @@
+CREATE TABLE companies (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(200) NOT NULL,
+    website VARCHAR(500) NULL,
+    sector VARCHAR(120) NULL,
+    location VARCHAR(200) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    created_by VARCHAR(255) NULL,
+    updated_by VARCHAR(255) NULL,
+
+    CONSTRAINT pk_companies PRIMARY KEY (id),
+    CONSTRAINT uk_companies_name UNIQUE (name)
+);

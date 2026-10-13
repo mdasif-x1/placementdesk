@@ -3,6 +3,7 @@ import {
   approveStudent,
   deactivateStudent,
   fetchStudentAccounts,
+  fetchTpoStudentDetails,
   reactivateStudent,
 } from '../api/authApi';
 import './TpoStudentAdminPage.css';
@@ -40,6 +41,10 @@ export default function TpoStudentAdminPage() {
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [studentDetails, setStudentDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState('');
+
   const loadStudents = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -62,6 +67,41 @@ export default function TpoStudentAdminPage() {
   useEffect(() => {
     loadStudents();
   }, [loadStudents]);
+
+  async function loadStudentDetails(studentId, resumePage = 0) {
+    setDetailsLoading(true);
+    setDetailsError('');
+
+    try {
+      const details = await fetchTpoStudentDetails(studentId, {
+        resumePage,
+        resumeSize: 20,
+      });
+
+      setStudentDetails(details);
+    } catch (err) {
+      setDetailsError(err.message || 'Unable to load student details');
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
+
+  function openStudentDetails(student) {
+    setDetailsError('');
+    setStudentDetails({
+      account: student,
+      profile: null,
+      academicRecord: null,
+      resumes: null,
+    });
+
+    loadStudentDetails(student.id);
+  }
+
+  function closeStudentDetails() {
+    setStudentDetails(null);
+    setDetailsError('');
+  }
 
   function openActionModal(student, action) {
     setSelectedAction({ student, action });
@@ -113,6 +153,16 @@ export default function TpoStudentAdminPage() {
     }
   }
 
+  function renderProjectLink(url, label) {
+    if (!url) return null;
+
+    return (
+      <a href={url} target="_blank" rel="noreferrer">
+        {label}
+      </a>
+    );
+  }
+
   return (
     <section className="student-admin">
       <div className="student-admin__header">
@@ -134,7 +184,10 @@ export default function TpoStudentAdminPage() {
         </button>
       </div>
 
-      <div className="student-admin__filters" aria-label="Student account filters">
+      <div
+        className="student-admin__filters"
+        aria-label="Student account filters"
+      >
         {FILTERS.map((filter) => (
           <button
             key={filter.value}
@@ -151,11 +204,17 @@ export default function TpoStudentAdminPage() {
         ))}
       </div>
 
-      {error && <div className="student-admin__error">{error}</div>}
+      {error && (
+        <div className="student-admin__error" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="student-admin__table-wrapper">
         {loading ? (
-          <p className="student-admin__message">Loading student accounts...</p>
+          <p className="student-admin__message" role="status">
+            Loading student accounts...
+          </p>
         ) : students.length === 0 ? (
           <p className="student-admin__message">
             No student accounts found for this filter.
@@ -196,35 +255,49 @@ export default function TpoStudentAdminPage() {
                   </td>
 
                   <td data-label="Action">
-                    {student.accountState === 'PENDING_APPROVAL' && (
-                      <button
-                        type="button"
-                        className="student-admin__action student-admin__action--approve"
-                        onClick={() => openActionModal(student, 'approve')}
-                      >
-                        Approve
-                      </button>
-                    )}
+                    <div className="student-admin__row-actions">
+                      {student.accountState === 'PENDING_APPROVAL' && (
+                        <button
+                          type="button"
+                          className="student-admin__action student-admin__action--approve"
+                          onClick={() => openActionModal(student, 'approve')}
+                        >
+                          Approve
+                        </button>
+                      )}
 
-                    {student.accountState === 'APPROVED' && (
-                      <button
-                        type="button"
-                        className="student-admin__action student-admin__action--danger"
-                        onClick={() => openActionModal(student, 'deactivate')}
-                      >
-                        Deactivate
-                      </button>
-                    )}
+                      {student.accountState === 'APPROVED' && (
+                        <button
+                          type="button"
+                          className="student-admin__action student-admin__action--danger"
+                          onClick={() =>
+                            openActionModal(student, 'deactivate')
+                          }
+                        >
+                          Deactivate
+                        </button>
+                      )}
 
-                    {student.accountState === 'DEACTIVATED' && (
+                      {student.accountState === 'DEACTIVATED' && (
+                        <button
+                          type="button"
+                          className="student-admin__action student-admin__action--reactivate"
+                          onClick={() =>
+                            openActionModal(student, 'reactivate')
+                          }
+                        >
+                          Reactivate
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        className="student-admin__action student-admin__action--reactivate"
-                        onClick={() => openActionModal(student, 'reactivate')}
+                        className="student-admin__action student-admin__action--details"
+                        onClick={() => openStudentDetails(student)}
                       >
-                        Reactivate
+                        View details
                       </button>
-                    )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -232,6 +305,252 @@ export default function TpoStudentAdminPage() {
           </table>
         )}
       </div>
+
+      {studentDetails && (
+        <section className="student-admin__details" aria-labelledby="student-details-title">
+          <div className="student-admin__details-header">
+            <div>
+              <p className="student-admin__eyebrow">Student record</p>
+              <h2 id="student-details-title">
+                {studentDetails.account.fullName}
+              </h2>
+              <p>{studentDetails.account.email}</p>
+            </div>
+
+            <button
+              type="button"
+              className="student-admin__refresh"
+              onClick={closeStudentDetails}
+            >
+              Close details
+            </button>
+          </div>
+
+          {detailsLoading && (
+            <p className="student-admin__message" role="status">
+              Loading student details...
+            </p>
+          )}
+
+          {detailsError && (
+            <div className="student-admin__error" role="alert">
+              {detailsError}
+            </div>
+          )}
+
+          {!detailsLoading && studentDetails.profile && (
+            <>
+              <div className="student-admin__detail-grid">
+                <section className="student-admin__detail-card">
+                  <h3>Profile</h3>
+                  <p>
+                    <strong>Roll number:</strong>{' '}
+                    {studentDetails.profile.rollNumber || 'Not provided'}
+                  </p>
+                  <p>
+                    <strong>Branch:</strong>{' '}
+                    {studentDetails.profile.branch || 'Not provided'}
+                  </p>
+                  <p>
+                    <strong>Batch:</strong>{' '}
+                    {studentDetails.profile.batch || 'Not provided'}
+                  </p>
+                  <p>
+                    <strong>Phone:</strong>{' '}
+                    {studentDetails.profile.phoneNumber || 'Not provided'}
+                  </p>
+                  <p>
+                    <strong>Completeness:</strong>{' '}
+                    {studentDetails.profile.completenessPercentage}%
+                  </p>
+                  <p>
+                    <strong>Skills:</strong>{' '}
+                    {studentDetails.profile.skills?.join(', ') || 'None listed'}
+                  </p>
+                  <p>
+                    <strong>Profile state:</strong>{' '}
+                    {studentDetails.profile.state}
+                  </p>
+                </section>
+
+                <section className="student-admin__detail-card">
+                  <h3>Academics</h3>
+                  {studentDetails.academicRecord ? (
+                    <>
+                      <p>
+                        <strong>10th:</strong>{' '}
+                        {studentDetails.academicRecord.tenthPercentage}%
+                      </p>
+                      <p>
+                        <strong>12th:</strong>{' '}
+                        {studentDetails.academicRecord.twelfthPercentage}%
+                      </p>
+                      {studentDetails.academicRecord.diplomaPercentage !=
+                        null && (
+                        <p>
+                          <strong>Diploma:</strong>{' '}
+                          {studentDetails.academicRecord.diplomaPercentage}%
+                        </p>
+                      )}
+                      <p>
+                        <strong>CGPA:</strong>{' '}
+                        {studentDetails.academicRecord.cgpa}
+                      </p>
+                      <p>
+                        <strong>Backlogs:</strong>{' '}
+                        {studentDetails.academicRecord.backlogCount}
+                      </p>
+                      <p>
+                        <strong>Gap years:</strong>{' '}
+                        {studentDetails.academicRecord.gapYears}
+                      </p>
+                      <p>
+                        <strong>Verification:</strong>{' '}
+                        {studentDetails.academicRecord.status}
+                      </p>
+                    </>
+                  ) : (
+                    <p>No academic record submitted.</p>
+                  )}
+                </section>
+              </div>
+
+              <section className="student-admin__detail-section">
+                <h3>Projects</h3>
+                {studentDetails.profile.projects?.length ? (
+                  studentDetails.profile.projects.map((project) => (
+                    <article key={project.id}>
+                      <h4>{project.projectName}</h4>
+                      <p>{project.description}</p>
+                      <p>
+                        <strong>Technologies:</strong> {project.technologies}
+                      </p>
+                      <div className="student-admin__detail-links">
+                        {renderProjectLink(
+                          project.repositoryUrl,
+                          'Repository',
+                        )}
+                        {renderProjectLink(project.liveUrl, 'Live demo')}
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <p>No projects added.</p>
+                )}
+              </section>
+
+              <section className="student-admin__detail-section">
+                <h3>Internships</h3>
+                {studentDetails.profile.internships?.length ? (
+                  studentDetails.profile.internships.map((internship) => (
+                    <article key={internship.id}>
+                      <h4>
+                        {internship.role} · {internship.organizationName}
+                      </h4>
+                      <p>
+                        {internship.startDate} –{' '}
+                        {internship.endDate || 'Present'}
+                      </p>
+                      {internship.description && (
+                        <p>{internship.description}</p>
+                      )}
+                    </article>
+                  ))
+                ) : (
+                  <p>No internships added.</p>
+                )}
+              </section>
+
+              <section className="student-admin__detail-section">
+                <h3>Certifications</h3>
+                {studentDetails.profile.certifications?.length ? (
+                  studentDetails.profile.certifications.map(
+                    (certification) => (
+                      <article key={certification.id}>
+                        <h4>{certification.certificationName}</h4>
+                        <p>{certification.issuingOrganization}</p>
+                        {certification.issueDate && (
+                          <p>Issued: {certification.issueDate}</p>
+                        )}
+                        {renderProjectLink(
+                          certification.credentialUrl,
+                          'View credential',
+                        )}
+                      </article>
+                    ),
+                  )
+                ) : (
+                  <p>No certifications added.</p>
+                )}
+              </section>
+
+              <section className="student-admin__detail-section">
+                <h3>Resume versions</h3>
+                {studentDetails.resumes?.content?.length ? (
+                  <>
+                    <ul className="student-admin__resume-list">
+                      {studentDetails.resumes.content.map((resume) => (
+                        <li key={resume.id}>
+                          <strong>v{resume.versionNumber}</strong>
+                          {' · '}
+                          {resume.originalFileName}
+                          {' · '}
+                          {resume.active ? 'Active' : 'Previous'}
+                          {' · Uploaded '}
+                          {resume.uploadedAt}
+                        </li>
+                      ))}
+                    </ul>
+
+                    {studentDetails.resumes.totalPages > 1 && (
+                      <div className="student-admin__pagination">
+                        <button
+                          type="button"
+                          className="student-admin__refresh"
+                          disabled={
+                            studentDetails.resumes.first || detailsLoading
+                          }
+                          onClick={() =>
+                            loadStudentDetails(
+                              studentDetails.account.id,
+                              studentDetails.resumes.number - 1,
+                            )
+                          }
+                        >
+                          Previous
+                        </button>
+
+                        <span>
+                          Page {studentDetails.resumes.number + 1} of{' '}
+                          {studentDetails.resumes.totalPages}
+                        </span>
+
+                        <button
+                          type="button"
+                          className="student-admin__refresh"
+                          disabled={
+                            studentDetails.resumes.last || detailsLoading
+                          }
+                          onClick={() =>
+                            loadStudentDetails(
+                              studentDetails.account.id,
+                              studentDetails.resumes.number + 1,
+                            )
+                          }
+                        >
+                          Next
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p>No resumes uploaded.</p>
+                )}
+              </section>
+            </>
+          )}
+        </section>
+      )}
 
       {selectedAction && (
         <div className="student-admin__modal-backdrop">
@@ -250,9 +569,7 @@ export default function TpoStudentAdminPage() {
             </p>
 
             <form onSubmit={handleActionSubmit}>
-              <label htmlFor="account-action-reason">
-                Reason
-              </label>
+              <label htmlFor="account-action-reason">Reason</label>
 
               <textarea
                 id="account-action-reason"

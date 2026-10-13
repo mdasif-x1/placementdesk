@@ -14,6 +14,8 @@ public interface AcademicRecordRepository
 
     Optional<AcademicRecord> findByStudentProfile_User_Email(String email);
 
+    Optional<AcademicRecord> findByStudentProfile_Id(Long studentProfileId);
+
     @EntityGraph(attributePaths = {
         "studentProfile",
         "studentProfile.user"

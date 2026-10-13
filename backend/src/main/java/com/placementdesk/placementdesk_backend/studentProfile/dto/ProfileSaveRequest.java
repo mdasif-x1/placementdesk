@@ -1,9 +1,11 @@
 package com.placementdesk.placementdesk_backend.studentProfile.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
 import java.util.Set;
 
 public record ProfileSaveRequest(
@@ -45,7 +47,16 @@ public record ProfileSaveRequest(
         message = "Enter a valid URL starting with http:// or https://"
     )
     @Size(max = 500)
-    String portfolioUrl
+    String portfolioUrl,
+
+    @Size(max = 20)
+    List<@Valid ProjectSaveRequest> projects,
+
+    @Size(max = 20)
+    List<@Valid InternshipSaveRequest> internships,
+
+    @Size(max = 20)
+    List<@Valid CertificationSaveRequest> certifications
 ) {
     public ProfileSaveRequest {
         phoneNumber = normalizePhone(phoneNumber);

@@ -5,6 +5,7 @@ import com.placementdesk.placementdesk_backend.studentProfile.entity.ProfileStat
 import java.util.List;
 import java.util.Set;
 
+
 public record ProfileResponse(
     Long profileId,
     String fullName,
@@ -18,6 +19,9 @@ public record ProfileResponse(
     String portfolioUrl,
     ProfileState state,
     int completenessPercentage,
-    List<ProfileChecklistItemResponse> completenessChecklist
+    List<ProfileChecklistItemResponse> completenessChecklist,
+    List<ProjectResponse> projects,
+    List<InternshipResponse> internships,
+    List<CertificationResponse> certifications
 ) {
 }

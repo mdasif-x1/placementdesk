@@ -1,0 +1,38 @@
+package com.placementdesk.placementdesk_backend.companyDrive.repository;
+
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface DriveDraftRepository
+    extends JpaRepository<DriveDraft, Long> {
+
+    @EntityGraph(attributePaths = "company")
+    Optional<DriveDraft> findByIdAndStatus(Long id, String status);
+
+    @EntityGraph(attributePaths = "company")
+    @Query("""
+        select d
+        from DriveDraft d
+        where d.status = 'DRAFT'
+          and (:companyId is null or d.company.id = :companyId)
+          and (
+              :search is null
+              or lower(d.title) like lower(concat('%', :search, '%'))
+              or lower(d.role) like lower(concat('%', :search, '%'))
+              or lower(d.company.name) like lower(concat('%', :search, '%'))
+          )
+        order by d.updatedAt desc, d.id desc
+        """)
+    Page<DriveDraft> findDrafts(
+        @Param("companyId") Long companyId,
+        @Param("search") String search,
+        Pageable pageable
+    );
+}
