@@ -493,3 +493,161 @@ export async function updateTpoDriveDraft(draftId, draft) {
 
   return readResponse(response, 'Unable to update drive draft');
 }
+
+
+export async function fetchTpoLifecycleDrives({
+  status,
+  search = '',
+  page = 0,
+  size = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  if (status) {
+    params.set('status', status);
+  }
+
+  if (search.trim()) {
+    params.set('search', search.trim());
+  }
+
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load lifecycle drives');
+}
+
+export async function fetchTpoDriveLifecycleHistory(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/history`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load drive lifecycle history');
+}
+
+export async function publishTpoDrive(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/publish`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+
+  return readResponse(response, 'Unable to publish drive');
+}
+
+export async function closeTpoDrive(driveId, reason) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/close`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    },
+  );
+
+  return readResponse(response, 'Unable to close drive');
+}
+
+export async function cancelTpoDrive(driveId, reason) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/cancel`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    },
+  );
+
+  return readResponse(response, 'Unable to cancel drive');
+}
+
+export async function startTpoDrive(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/start`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+
+  return readResponse(response, 'Unable to start drive');
+}
+
+export async function completeTpoDrive(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/complete`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+
+  return readResponse(response, 'Unable to complete drive');
+}
+
+export async function extendTpoDriveDeadline(driveId, newDeadline, reason) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/extend-deadline`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newDeadline, reason }),
+    },
+  );
+
+  return readResponse(response, 'Unable to extend drive deadline');
+}
+
+export async function fetchStudentAvailableDrives({
+  search = '',
+  page = 0,
+  size = 10,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  if (search.trim()) {
+    params.set('search', search.trim());
+  }
+
+  const response = await fetch(
+    `${API_BASE}/api/student/drives?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load available drives');
+}
+
+export async function fetchDriveEligibility(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/student/drives/${driveId}/eligibility`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to check drive eligibility');
+}
+
+export async function applyToStudentDrive(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/student/drives/${driveId}/applications`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+
+  return readResponse(response, 'Unable to submit drive application');
+}

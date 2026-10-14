@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
+
 public interface DriveDraftRepository
     extends JpaRepository<DriveDraft, Long> {
 
@@ -32,6 +33,44 @@ public interface DriveDraftRepository
         """)
     Page<DriveDraft> findDrafts(
         @Param("companyId") Long companyId,
+        @Param("search") String search,
+        Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "company")
+    @Query("""
+        select d
+        from DriveDraft d
+        where d.status <> 'DRAFT'
+          and (:status is null or d.status = :status)
+          and (
+              :search is null
+              or lower(d.title) like lower(concat('%', :search, '%'))
+              or lower(d.role) like lower(concat('%', :search, '%'))
+              or lower(d.company.name) like lower(concat('%', :search, '%'))
+          )
+        order by d.updatedAt desc, d.id desc
+        """)
+    Page<DriveDraft> findLifecycleDrives(
+        @Param("status") String status,
+        @Param("search") String search,
+        Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "company")
+    @Query("""
+        select d
+        from DriveDraft d
+        where d.status in ('PUBLISHED', 'IN_PROGRESS')
+          and (
+              :search is null
+              or lower(d.title) like lower(concat('%', :search, '%'))
+              or lower(d.role) like lower(concat('%', :search, '%'))
+              or lower(d.company.name) like lower(concat('%', :search, '%'))
+          )
+        order by d.applicationDeadline asc, d.id desc
+        """)
+    Page<DriveDraft> findStudentVisibleDrives(
         @Param("search") String search,
         Pageable pageable
     );

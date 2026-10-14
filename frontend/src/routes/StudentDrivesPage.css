@@ -1,0 +1,266 @@
+.student-drives {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px;
+  color: var(--color-text, #222);
+}
+
+.student-drives__header,
+.student-drives__card-header,
+.student-drives__actions,
+.student-drives__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.student-drives__header {
+  margin-bottom: 24px;
+}
+
+.student-drives__header h1 {
+  margin: 6px 0 10px;
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+}
+
+.student-drives__header p {
+  max-width: 680px;
+  line-height: 1.6;
+}
+
+.student-drives__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+}
+
+.student-drives__search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 10px 12px;
+  border: 1px solid #d8dce3;
+  border-radius: 12px;
+  background: white;
+}
+
+.student-drives__search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: none;
+  font: inherit;
+}
+
+.student-drives button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #d8dce3;
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.student-drives button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.student-drives__search button,
+.student-drives__actions button {
+  border-color: #253b62;
+  background: #253b62;
+  color: #fff;
+}
+
+.student-drives__secondary-button {
+  flex-shrink: 0;
+}
+
+.student-drives__count {
+  margin: 16px 0;
+  opacity: 0.75;
+}
+
+.student-drives__list {
+  display: grid;
+  gap: 18px;
+}
+
+.student-drives__card,
+.student-drives__empty,
+.student-drives__notice {
+  padding: 22px;
+  border: 1px solid #e0e4eb;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.student-drives__card-header {
+  align-items: flex-start;
+}
+
+.student-drives__company {
+  margin: 0 0 6px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.student-drives__card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.student-drives__role {
+  margin: 7px 0 0;
+  opacity: 0.75;
+}
+
+.student-drives__status {
+  flex-shrink: 0;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #eef2f7;
+  font-size: 0.8rem;
+}
+
+.student-drives__details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 22px 0;
+}
+
+.student-drives__details div {
+  min-width: 0;
+}
+
+.student-drives__details dt {
+  margin-bottom: 5px;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+.student-drives__details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.student-drives__branches {
+  line-height: 1.6;
+}
+
+.student-drives__actions {
+  justify-content: flex-start;
+  margin-top: 18px;
+}
+
+.student-drives__eligibility {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid #d8dce3;
+  border-radius: 10px;
+}
+
+.student-drives__eligibility h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.student-drives__eligibility p {
+  font-size: 0.9rem;
+}
+
+.student-drives__eligibility ul {
+  display: grid;
+  gap: 12px;
+  padding-left: 20px;
+}
+
+.student-drives__eligibility li {
+  padding-left: 2px;
+  line-height: 1.5;
+}
+
+.student-drives__eligibility li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.student-drives__eligibility--eligible {
+  border-color: #a8d5ba;
+  background: #f3faf5;
+}
+
+.student-drives__eligibility--ineligible,
+.student-drives__eligibility--error,
+.student-drives__notice--error {
+  border-color: #e3b5b5;
+  background: #fff7f7;
+}
+
+.student-drives__pagination {
+  justify-content: center;
+  margin: 24px 0;
+}
+
+.student-drives__pagination span {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 700px) {
+  .student-drives {
+    padding: 18px;
+  }
+
+  .student-drives__header {
+    align-items: flex-start;
+  }
+
+  .student-drives__header p {
+    font-size: 0.92rem;
+  }
+
+  .student-drives__details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .student-drives__card {
+    padding: 17px;
+  }
+
+  .student-drives__eligibility li a {
+    margin: 8px 0 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .student-drives__header {
+    flex-direction: column;
+  }
+
+  .student-drives__search {
+    gap: 8px;
+  }
+
+  .student-drives__search button {
+    padding: 9px;
+  }
+
+  .student-drives__details {
+    grid-template-columns: 1fr 1fr;
+  }
+}

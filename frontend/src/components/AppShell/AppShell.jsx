@@ -10,6 +10,7 @@ import {
   GraduationCap,
   FileText,
   ClipboardCheck,
+  BriefcaseBusiness,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -34,6 +35,12 @@ const NAV_ITEMS = [
       icon: FileText,
       roles: ['STUDENT'],
     },
+   {
+     label: 'Available drives',
+     path: '/drives',
+     icon: BriefcaseBusiness,
+     roles: ['STUDENT'],
+   },
   {
     label: 'Students',
     path: '/admin/students',
@@ -46,6 +53,12 @@ const NAV_ITEMS = [
     icon: Building2,
     roles: ['TPO'],
   },
+    {
+      label: 'Drive Drafts',
+      path: '/tpo/drive-drafts',
+      icon: BriefcaseBusiness,
+      roles: ['TPO'],
+    },
   {
     label: 'Academic record',
     path: '/academics',
