@@ -207,7 +207,7 @@ public class DriveEligibilityService {
                     .replace("[", "")
                     .replace("]", "")
                     .replace("\"", "")
-                    .split(",")
+                    .split("[,\\r\\n]+")
             )
             .map(String::trim)
             .filter(value -> !value.isEmpty())

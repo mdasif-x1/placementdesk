@@ -1,0 +1,217 @@
+# PlacementDesk — API Contracts (Days 1–9)
+
+**Specification:** PlacementDesk Single-College Placement Monolith<br/>
+**Authoritative Reference:** `docs/PlacementDesk-30-Day-Implementation-Handbook.md`<br/>
+**Current State:** Verified through Day 9<br/>
+
+---
+
+## 1. Authentication & Session Management (Days 4–5)
+
+### `POST /api/auth/register`
+* **Role:** Public
+* **Description:** Registers a new student account in `PENDING_APPROVAL` status.
+* **Request Body:**
+  ```json
+  {
+    "fullName": "Student Name",
+    "email": "student@example.com",
+    "password": "Password123!",
+    "rollNumber": "21CS001",
+    "branch": "CSE",
+    "batch": "2025"
+  }
+  ```
+* **Success:** `200 OK`
+* **Validation:** All fields required, valid email, password min 8 characters, unique email and rollNumber.
+
+### `POST /api/auth/login`
+* **Role:** Public
+* **Description:** Authenticates user via Spring Security and creates a Spring Session JDBC session.
+* **Request Body:**
+  ```json
+  {
+    "email": "user@example.com",
+    "password": "Password123!"
+  }
+  ```
+* **Success:** `200 OK`
+  ```json
+  {
+    "email": "user@example.com",
+    "role": "STUDENT",
+    "accountState": "APPROVED"
+  }
+  ```
+* **Errors:** `401 Unauthorized` (`{"error": "Invalid email or password"}`)
+
+### `POST /api/auth/logout`
+* **Role:** Authenticated
+* **Description:** Invalidates the current session and clears SecurityContext.
+* **Success:** `200 OK` (`{"message": "Logged out successfully"}`)
+
+### `GET /api/auth/me`
+* **Role:** Authenticated
+* **Description:** Returns the currently authenticated user's email, role, and account state.
+* **Success:** `200 OK`
+* **Errors:** `401 Unauthorized`
+
+### `POST /api/auth/password-reset/request`
+* **Role:** Public
+* **Description:** Enqueues a secure password reset email job. Returns `200 OK` identically for known/unknown emails to prevent enumeration.
+* **Request Body:** `{"email": "user@example.com"}`
+* **Success:** `200 OK` (`{"message": "If the email is registered, password reset instructions have been sent."}`)
+
+### `POST /api/auth/password-reset/confirm`
+* **Role:** Public
+* **Description:** Resets the password using a single-use token and revokes all active sessions for the user.
+* **Request Body:**
+  ```json
+  {
+    "token": "raw-hex-token",
+    "newPassword": "NewPassword123!"
+  }
+  ```
+* **Success:** `200 OK` (`{"message": "Password has been reset successfully."}`)
+
+---
+
+## 2. TPO Account Administration (Day 5 T09, Day 8 T15)
+
+All endpoints require `ROLE_TPO` and authenticated session.
+
+### `GET /api/admin/students`
+* **Query Params:** `state` (`all`, `pending`, `active`, `deactivated`), `page` (default 0), `size` (default 20)
+* **Success:** `200 OK` (`Page<StudentAccountSummary>`)
+
+### `GET /api/admin/students/{id}/profile`
+* **Query Params:** `resumePage`, `resumeSize`
+* **Success:** `200 OK` (`TpoStudentDetailResponse`: includes account summary, full profile, verified academic record, and paginated resume versions).
+
+### `POST /api/admin/students/{id}/approve`
+* **Request Body:** `{"reason": "Verified enrollment credentials"}`
+* **Success:** `200 OK` (`AccountStateChangeResponse`). Inserts `account_audit_logs`.
+
+### `POST /api/admin/students/{id}/deactivate`
+* **Request Body:** `{"reason": "Disciplinary suspension"}`
+* **Success:** `200 OK`. Updates state to `DEACTIVATED`, inserts audit log, revokes all active sessions.
+
+### `POST /api/admin/students/{id}/reactivate`
+* **Request Body:** `{"reason": "Reinstated"}`
+* **Success:** `200 OK`. Updates state to `APPROVED`, inserts audit log.
+
+---
+
+## 3. Student Profile & Experience (Day 6 T11, Day 8 T15)
+
+All endpoints require `ROLE_STUDENT`.
+
+### `GET /api/student/profile`
+* **Success:** `200 OK` (`ProfileResponse`: personal info, skills, projects, internships, certifications, completeness percentage, checklist).
+
+### `PUT /api/student/profile/draft`
+* **Description:** Saves profile draft without requiring all mandatory fields.
+* **Request Body:** `ProfileSaveRequest`
+* **Success:** `200 OK` (`ProfileResponse`)
+
+### `POST /api/student/profile/submit`
+* **Description:** Validates all required checklist fields and transitions profile state to `SUBMITTED`.
+* **Success:** `200 OK` (`ProfileResponse`)
+* **Errors:** `400 Bad Request` if required fields are missing.
+
+---
+
+## 4. Academic Verification & Correction (Days 6–7: T12, T13)
+
+### Student Academic Endpoints (`ROLE_STUDENT`)
+* **`GET /api/student/academics`**: Returns student's `AcademicRecordResponse` or 404 if not yet created.
+* **`POST /api/student/academics`**: Submits academic data (`tenthPercentage`, `twelfthPercentage`, `diplomaPercentage`, `cgpa`, `backlogCount`, `gapYears`) for TPO verification.
+* **`POST /api/student/academics/corrections`**: Submits a correction request on an already verified academic record with proposed values and `correctionReason`.
+* **`GET /api/student/academics/corrections/history`**: Returns paginated correction request history with TPO decisions.
+
+### TPO Academic Verification Endpoints (`ROLE_TPO`)
+* **`GET /api/admin/academic-verifications/queue`**: Paginated pending academic verification submissions.
+* **`POST /api/admin/academic-verifications/{recordId}/approve?expectedSubmissionVersion={v}`**: Approves submission, creates immutable `VerifiedAcademicSnapshot`, returns `200 OK`.
+* **`POST /api/admin/academic-verifications/{recordId}/reject?expectedSubmissionVersion={v}`**: Rejects submission with reason, returns `200 OK`.
+
+### TPO Academic Correction Endpoints (`ROLE_TPO`)
+* **`GET /api/admin/academic-corrections/queue`**: Paginated pending correction requests.
+* **`POST /api/admin/academic-corrections/{id}/approve?expectedLockVersion={v}`**: Approves correction, activates new academic version, saves new snapshot.
+* **`POST /api/admin/academic-corrections/{id}/reject?expectedLockVersion={v}`**: Rejects correction with reason, leaves verified snapshot untouched.
+
+---
+
+## 5. Private Resume Storage (Day 7 T14)
+
+All endpoints require `ROLE_STUDENT`.
+
+### `POST /api/student/resumes` (Multipart)
+* **Form Param:** `file` (PDF only, max 5 MB)
+* **Description:** Uploads PDF to private Supabase storage with unique key, calculates SHA-256 checksum, sets newly uploaded version as active.
+* **Success:** `200 OK` (`StudentResumeResponse`)
+
+### `GET /api/student/resumes`
+* **Success:** `200 OK` (`Page<StudentResumeResponse>`)
+
+### `PUT /api/student/resumes/{versionId}/active`
+* **Description:** Sets specified version as active for placement applications.
+* **Success:** `200 OK` (`StudentResumeResponse`)
+
+### `GET /api/student/resumes/{versionId}/download`
+* **Description:** Validates ownership and generates a time-limited signed download URL.
+* **Success:** `200 OK` (`{"downloadUrl": "https://..."}`)
+
+---
+
+## 6. Companies & Drive Drafts (Day 8 T16)
+
+All endpoints require `ROLE_TPO`.
+
+### `POST /api/tpo/companies` & `PUT /api/tpo/companies/{id}`
+* **Request Body:** `{"name": "Google", "website": "https://google.com", "sector": "Tech", "location": "Bangalore"}`
+* **Validation:** Unique name, valid URL scheme.
+
+### `GET /api/tpo/companies` & `GET /api/tpo/companies/{id}`
+* **Success:** `200 OK` (Paginated or single `CompanyResponse`).
+
+### `POST /api/tpo/drive-drafts` & `PUT /api/tpo/drive-drafts/{id}`
+* **Request Body:** `DriveDraftSaveRequest` (companyId, title, role, location, packageLpa, eligibleBatch, eligibleBranches, minimumCgpa, maximumBacklogs, applicationDeadline, description, attachmentUrl).
+* **Validation:** Positive package, CGPA 0–10, non-negative backlogs, future deadline, plain text description (no HTML).
+* **Isolation:** Drafts remain in `DRAFT` status and cannot be seen by students.
+
+---
+
+## 7. Drive Lifecycle & Explainable Eligibility (Day 9: T17, T18)
+
+### TPO Drive Lifecycle (`ROLE_TPO`)
+* **`GET /api/tpo/drives`**: Lists lifecycle drives filtered by status (`PUBLISHED`, `CLOSED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`).
+* **`GET /api/tpo/drives/{driveId}/history`**: Returns full `DriveLifecycleAuditResponse` history.
+* **`POST /api/tpo/drives/{driveId}/publish`**: Freezes `DriveCriteriaSnapshot` (version 1), transitions from `DRAFT` to `PUBLISHED`, creates audit entry.
+* **`POST /api/tpo/drives/{driveId}/close`**: Requires `reason`. Transitions to `CLOSED`.
+* **`POST /api/tpo/drives/{driveId}/cancel`**: Requires `reason`. Transitions to `CANCELLED`.
+* **`POST /api/tpo/drives/{driveId}/start`**: Transitions to `IN_PROGRESS`.
+* **`POST /api/tpo/drives/{driveId}/complete`**: Transitions to `COMPLETED`.
+* **`POST /api/tpo/drives/{driveId}/extend-deadline`**: Requires `newDeadline` (later than current) and `reason`. Bumps criteria version (e.g., version 2), freezes new snapshot, creates audit log.
+
+### Student Drive Eligibility (`ROLE_STUDENT`)
+* **`GET /api/student/drives/{driveId}/eligibility`**:
+  * Evaluates student against frozen `DriveCriteriaSnapshot`.
+  * Success `200 OK`:
+    ```json
+    {
+      "driveId": 1,
+      "eligible": false,
+      "reasonCodes": [
+        "PROFILE_INCOMPLETE",
+        "ACADEMICS_UNVERIFIED",
+        "CGPA_LOW",
+        "BACKLOG_LIMIT",
+        "BRANCH_NOT_ALLOWED",
+        "BATCH_NOT_ALLOWED",
+        "DEADLINE_PASSED",
+        "DRIVE_NOT_OPEN"
+      ],
+      "criteriaVersion": 1,
+      "academicVersion": 2
+    }
+    ```

@@ -137,6 +137,58 @@ class DriveEligibilityServiceTest {
     }
 
     @Test
+    void matchingNewlineSeparatedBranchShouldBeEligible() {
+        DriveCriteriaSnapshot newlineSnapshot = new DriveCriteriaSnapshot(
+            drive,
+            1,
+            "2027",
+            "CSE\nECE",
+            new BigDecimal("7.00"),
+            0,
+            LocalDateTime.now().plusDays(5),
+            new User()
+        );
+
+        when(criteriaSnapshotRepository
+            .findTopByDrive_IdOrderByCriteriaVersionDesc(1L))
+            .thenReturn(Optional.of(newlineSnapshot));
+
+        DriveEligibilityResponse result = service.evaluate(1L, EMAIL);
+
+        assertTrue(result.eligible());
+        assertFalse(result.reasonCodes().contains(
+            DriveEligibilityReasonCode.BRANCH_NOT_ALLOWED.name()
+        ));
+    }
+
+    @Test
+    void differentBranchWithNewlineSeparatedSnapshotShouldBeRejected() {
+        DriveCriteriaSnapshot newlineSnapshot = new DriveCriteriaSnapshot(
+            drive,
+            1,
+            "2027",
+            "CSE\nECE",
+            new BigDecimal("7.00"),
+            0,
+            LocalDateTime.now().plusDays(5),
+            new User()
+        );
+
+        when(criteriaSnapshotRepository
+            .findTopByDrive_IdOrderByCriteriaVersionDesc(1L))
+            .thenReturn(Optional.of(newlineSnapshot));
+
+        profile = profile("ME", "2027");
+
+        DriveEligibilityResponse result = service.evaluate(1L, EMAIL);
+
+        assertFalse(result.eligible());
+        assertTrue(result.reasonCodes().contains(
+            DriveEligibilityReasonCode.BRANCH_NOT_ALLOWED.name()
+        ));
+    }
+
+    @Test
     void lowCgpaShouldBeRejected() {
         academic = academic("6.50", 0);
 
