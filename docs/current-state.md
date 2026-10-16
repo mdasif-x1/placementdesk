@@ -48,11 +48,18 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Build and Automated Tests
 * **Command:** `.\mvnw.cmd test` from `backend/`
-* **Result:** `BUILD SUCCESS` (16.9s)
-* **Summary:** 23 tests run, 0 failures, 0 errors, 0 skipped.
+* **Result:** `BUILD SUCCESS` (17.8s)
+* **Summary:** 59 tests run, 0 failures, 0 errors, 0 skipped.
   * `AcademicVerificationServiceTest`: 5 passed
+  * `AcademicCorrectionServiceTest`: 4 passed
   * `DriveEligibilityServiceTest`: 9 passed
   * `DriveLifecycleServiceTest`: 8 passed
+  * `DriveDraftServiceTest`: 6 passed
+  * `RegistrationServiceTest`: 4 passed
+  * `PasswordResetServiceTest`: 6 passed
+  * `TpoAccountAdminServiceTest`: 6 passed
+  * `StudentProfileServiceTest`: 5 passed
+  * `StudentResumeServiceTest`: 5 passed
   * `PlacementdeskBackendApplicationTests`: 1 passed (Spring context loads cleanly)
 
 ### Frontend Production Build

@@ -35,3 +35,6 @@ frontend/dist/
 # Local environment files
 frontend/.env
 backend/.env
+
+# Local-only implementation plan
+/docs/PlacementDesk-30-Day-Implementation-Handbook.md

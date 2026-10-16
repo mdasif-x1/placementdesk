@@ -89,7 +89,7 @@ cd c:\Users\MD ASIF\Projects\placementdesk\backend
 # Run clean compile if ever hitting corrupted class artifacts
 .\mvnw.cmd clean test-compile
 ```
-*Current Result:* `BUILD SUCCESS`, 23 tests run, 0 failures, 0 errors.
+*Current Result:* `BUILD SUCCESS`, 59 tests run, 0 failures, 0 errors.
 
 ### Frontend Checks
 ```powershell

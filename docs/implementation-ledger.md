@@ -63,7 +63,7 @@
 * **Handbook Outcome:** Every push ke baad basic quality gate chalega so daily progress regress na ho.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `.github/workflows/ci.yml`.
-* **Verification Evidence:** Automated workflow configured for Maven test + npm build/lint; 23 backend tests pass; 0 frontend errors.
+* **Verification Evidence:** Automated workflow configured for Maven test + npm build/lint; 59 backend tests pass; 0 frontend errors.
 * **Commit SHA:** `6f5d76c` / `04c5fd6`
 * **Dependencies:** T02, T03.
 
@@ -79,7 +79,7 @@
 * **Handbook Outcome:** Student account create hoga but placement access approval ke bina locked rahega.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `RegisterRequest.java`, `RegistrationService.java`, `RegisterController.java`, `RegisterForm.jsx`, unique constraints in V1/V2.
-* **Verification Evidence:** Field validation on email/roll number/branch/batch, BCrypt password hashing, default status `PENDING_APPROVAL`.
+* **Verification Evidence:** `RegistrationServiceTest` (4 passed); duplicate email/roll number rejection; BCrypt password hashing; default state `PENDING_APPROVAL` with student role.
 * **Commit SHA:** `972229f` / `04c5fd6`
 * **Dependencies:** T03, T04.
 
@@ -95,7 +95,7 @@
 * **Handbook Outcome:** TPO account safely setup hoga and student approval/deactivation placement access control karega.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `TpoBootstrapRunner.java`, `TpoAccountAdminService.java`, `AccountAuditLog.java`, `V5__add_account_audit_logs.sql`, `SessionRevocationService.java`, `TpoStudentAdminPage.jsx`.
-* **Verification Evidence:** Profile-controlled bootstrap runner; state change audit log; session revocation on deactivation.
+* **Verification Evidence:** `TpoAccountAdminServiceTest` (6 passed); state change audit logging with mandatory actor/reason; session revocation on deactivation; invalid transitions rejected.
 * **Commit SHA:** `6c09286` / `04c5fd6`
 * **Dependencies:** T08.
 
@@ -103,7 +103,7 @@
 * **Handbook Outcome:** User password recover kar sake without exposing raw reset tokens in DB.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `PasswordResetService.java`, `PasswordResetController.java`, `V6__add_password_reset_tokens.sql`, `V7__add_email_jobs.sql`, `ResetPasswordPage.jsx`.
-* **Verification Evidence:** SHA-256 token hashing; 15-minute expiry; single-use token consumption; asynchronous email job enqueuing.
+* **Verification Evidence:** `PasswordResetServiceTest` (6 passed); SHA-256 token hashing; 30-minute validity (`TOKEN_VALIDITY_MINUTES = 30`); single-use token consumption; enumeration resistance (silent on unknown email); asynchronous encrypted email job queue; session revocation on password change.
 * **Commit SHA:** `194b9cd` / `04c5fd6`
 * **Dependencies:** T08.
 
@@ -111,7 +111,7 @@
 * **Handbook Outcome:** Student apni placement profile complete karega before applying to drives.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `StudentProfile.java`, `StudentProfileService.java`, `StudentProfileController.java`, `V8__extend_student_profiles_for_onboarding.sql`, `StudentProfilePage.jsx`.
-* **Verification Evidence:** Draft save, final submit validation, server-side checklist calculation, profile completeness percentage.
+* **Verification Evidence:** `StudentProfileServiceTest` (5 passed); draft save remains in `DRAFT`; submit validates required fields; completeness score calculation.
 * **Commit SHA:** `972229f` / `04c5fd6`
 * **Dependencies:** T07, T08.
 
@@ -127,7 +127,7 @@
 * **Handbook Outcome:** Student correction request raise karega while old verified data active rahega until approval.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `AcademicCorrectionRequest.java`, `AcademicCorrectionService.java`, `V10__create_academic_correction_requests.sql`, `StudentAcademicCorrectionPage.jsx`, `TpoAcademicCorrectionPage.jsx`.
-* **Verification Evidence:** V10 migration; old verified snapshot preserved during pending state; approval atomically increments snapshot version.
+* **Verification Evidence:** `AcademicCorrectionServiceTest` (4 passed); V10 migration; old verified snapshot preserved during pending state; approval atomically increments snapshot version; rejection leaves record unchanged.
 * **Commit SHA:** `4d3384d` / `04c5fd6`
 * **Dependencies:** T12.
 
@@ -135,7 +135,7 @@
 * **Handbook Outcome:** Resume upload private, immutable and versioned hoga; active resume application snapshot mein store hoga.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `StudentResumeVersion.java`, `StudentResumeService.java`, `SupabaseStorageClient.java`, `V11__create_student_resume_tables.sql`, `StudentResumesPage.jsx`, `docs/resume-storage-reconciliation.md`, `application-test.yml`.
-* **Verification Evidence:** Remediated fallback test properties in `application-test.yml`; context loads cleanly; signed download URL generation with ownership verification.
+* **Verification Evidence:** `StudentResumeServiceTest` (5 passed); unique UUID keys with non-overwrite semantics; SHA-256 checksums; active resume selection enforcement; signed download URL generation with strict student ownership checks.
 * **Commit SHA:** `c13abe9` / `04c5fd6` (staged remediation in working tree)
 * **Dependencies:** T11.
 
@@ -147,7 +147,7 @@
 * **Handbook Outcome:** Resume section sirf file upload nahi; recruiter/TPO review ke liye structured profile detail bhi ready hogi.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `V12__add_student_profile_experience_sections.sql`, `StudentProfileService.java`, `TpoAccountAdminService.java`, `StudentProfilePage.jsx`, `Dashboard.jsx`, `TpoStudentAdminPage.jsx`.
-* **Verification Evidence:** Repeatable projects, internships, certifications, skills saved; dashboard completeness score; TPO 360-degree student view.
+* **Verification Evidence:** Repeatable projects, internships, certifications, skills saved; empty rows skipped; internship date validation; dashboard completeness score; TPO 360-degree student view.
 * **Commit SHA:** `b649872` / `04c5fd6`
 * **Dependencies:** T11, T14.
 
@@ -155,7 +155,7 @@
 * **Handbook Outcome:** TPO companies and placement drives draft mode mein create/manage karega.
 * **Status:** `VERIFIED`
 * **Implementation Evidence:** `Company.java`, `DriveDraft.java`, `CompanyService.java`, `DriveDraftService.java`, `V13__create_companies.sql`, `V14__create_drive_drafts.sql`, `TpoCompanyAdminPage.jsx`, `TpoDriveDraftsPage.jsx`.
-* **Verification Evidence:** Company uniqueness; drive draft validation (future deadline, package > 0, plain text description); draft isolation from students.
+* **Verification Evidence:** `DriveDraftServiceTest` (6 passed); company uniqueness; drive draft validation (future deadline, package >= 0, CGPA 0-10, plain text description rejecting HTML, newline-delimited branches); draft isolation from students.
 * **Commit SHA:** `b649872` / `04c5fd6`
 * **Dependencies:** T09, T15.
 
