@@ -326,3 +326,54 @@ All endpoints require `ROLE_STUDENT`.
 * **Role:** `ROLE_TPO`
 * **Description:** Returns full audit timeline and reason logs for any drive application.
 
+---
+
+## 14. Background Jobs & Notification APIs (Day 12: T23, T24)
+
+### `GET /api/tpo/jobs/failed`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns paginated list of failed durable background jobs for diagnosis. Sensitive payload details and secrets are omitted from the response.
+* **Query Parameters:**
+  * `page` (optional int, default `0`).
+  * `size` (optional int, default `20`, max `100`).
+* **Success `200 OK`:** Page of `FailedJobResponse` (`id`, `jobType`, `status`, `attempts`, `runAfter`, `lastError`, `createdAt`, `updatedAt`).
+
+### `GET /api/notifications`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Returns paginated notifications for the authenticated student (`ORDER BY createdAt DESC, id DESC`). Automatically transitions `ACCEPTED` notifications to `DELIVERED`.
+* **Query Parameters:**
+  * `page` (optional int, default `0`).
+  * `size` (optional int, default `20`, max `50`).
+* **Success `200 OK`:** Page of `NotificationResponse` (`id`, `title`, `message`, `notificationType`, `status`, `readAt`, `acknowledgedAt`, `createdAt`).
+
+### `GET /api/notifications/unread-count`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Returns count of notifications not yet marked `READ` or `ACKNOWLEDGED`.
+* **Success `200 OK`:** JSON object `{ "unreadCount": <number> }`.
+
+### `POST /api/notifications/{id}/read`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Marks a notification as `READ`. Strictly scoped to notifications owned by the authenticated student; unauthorized updates return `404 NOT FOUND` or `403 FORBIDDEN`.
+* **Success `200 OK`:** `204 NO CONTENT`.
+
+### `POST /api/notifications/{id}/acknowledge`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Explicitly marks a notification as `ACKNOWLEDGED`. Distinct from `read`. Strictly scoped to the authenticated student.
+* **Success `200 OK`:** `204 NO CONTENT`.
+
+### `POST /api/tpo/announcements`
+* **Role:** `ROLE_TPO`
+* **Description:** Creates an administrative announcement broadcast targeted to a specific audience (`ALL`, `BRANCH`, `BATCH`, `DRIVE`). Generates in-app notifications for matching students and optionally enqueues companion email background jobs. Withdrawn drive applicants are excluded from `DRIVE` targeting.
+* **Payload:** `CreateAnnouncementRequest` (`title`, `message`, `targetAudience`, `targetBranch`, `targetBatch`, `targetDriveId`, `sendCompanionEmail`).
+* **Success `201 CREATED`:** `AnnouncementResponse` (`id`, `title`, `message`, `targetAudience`, `targetBranch`, `targetBatch`, `targetDriveId`, `createdByName`, `createdAt`).
+
+### `GET /api/tpo/announcements`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns paginated historical list of announcements broadcast by TPOs (`ORDER BY createdAt DESC`).
+* **Query Parameters:**
+  * `page` (optional int, default `0`).
+  * `size` (optional int, default `20`, max `50`).
+* **Success `200 OK`:** Page of `AnnouncementResponse`.
+
+
+

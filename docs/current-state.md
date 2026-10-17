@@ -67,42 +67,68 @@ PlacementDesk is a single-college placement management modular monolith built wi
 * **Result:** `vite build` completed successfully in 995ms.
 * **Summary:** 1,914 modules transformed into production assets in `dist/`. Zero build errors.
 
-### Frontend Linting
-* **Command:** `npm run lint` from `frontend/`
-* **Result:** 0 errors, 8 pre-existing warnings (matching baseline; 0 new warnings introduced).
+## 3. Test Suite & Verification Status
+
+### Backend Test Suite
+* **Command:** `mvn test` from `backend/`
+* **Result:** **143 tests run, 0 failures, 0 errors, 0 skipped**.
+* **Coverage:**
+  * All 103 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, and Applications pass.
+  * 40 tests in Day 12 covering:
+    * `JobQueueRepositoryTest` (7 tests: claim, attempt count, expiry reclaim, reaper).
+    * `DurableJobRunnerTest` (5 tests: claim, backoff, reaper, unknown type, handler execution outside active DB transaction).
+    * `HandlersTest` (5 tests: generic email, reminder suppression on cancelled status / passed deadline, placeholder cleanup).
+    * `JobQueueServiceTest` (2 tests: after-commit enqueue vs rollback).
+    * `TpoJobAdminControllerTest` (3 tests: TPO access, student 403, payload sanitization).
+    * `StudentNotificationControllerTest` (4 tests: student get unread count, student get notifications, TPO 403, unauthenticated 403).
+    * `TpoAnnouncementControllerTest` (5 tests: TPO create announcement, TPO list announcements, student 403, unauthenticated 403, validation error on blank title).
+    * `NotificationAndAnnouncementServiceTest` (9 tests: branch audience, all audience, distinct read vs acknowledged states, cross-user isolation, batch audience, drive audience with active applicant included and non-applicant & withdrawn applicants excluded, companion email enqueue on commit vs omitted when disabled, automatic transition from ACCEPTED to DELIVERED on fetch, paginated TPO announcements).
+
+### Frontend Linting & Production Build
+* **Linting:** `npm run lint` from `frontend/` -> 0 errors, 8 pre-existing warnings (0 new warnings).
+* **Build:** `npm run build` from `frontend/` -> Vite production build succeeded (1916 modules transformed).
 
 ---
 
-## 4. Git Checkpoints for Day 11
+## 4. Day 12 Completed Packages
 
-The Day 11 work was committed in two incremental checkpoints:
+### T23: Durable Background Jobs
+* Generic database-backed queue table `job_queue` (Flyway `V19__create_job_queue_table.sql`).
+* Leased atomic claim with `locked_by` unique claim tokens and `locked_until` lease expiration.
+* Attempt-budget invariant (`attempts < maxAttempts`), capped exponential backoff, and crashed-worker reaper.
+* Handlers: `EMAIL` (generic SMTP), `REMINDER` (stale/cancelled drive suppression), and `CLEANUP` (placeholder).
+* Transaction synchronization via `JobQueueService.enqueueAfterCommit()`.
+* TPO Failed Jobs Dashboard API (`GET /api/tpo/jobs/failed`) omitting sensitive payloads.
 
-1. **T21 Checkpoint:**
-   * **Commit:** `141e43b`
-   * **Message:** `feat(applications): add tracking and withdrawal`
-   * **Scope:** 18 files (V18 migration, `DriveApplicationAuditLog`, withdrawal service logic, timeline DTOs, `StudentApplicationController`, unit tests, `StudentApplicationsPage`, navigation integration).
-2. **T22 Checkpoint:**
-   * **Commit:** `f792a5a`
-   * **Message:** `feat(applications): add applicant review and safe export`
-   * **Scope:** 15 files (`commons-csv:1.14.0`, `TpoApplicantManagementService`, `CsvFormulaSanitizer`, `TpoApplicantController`, `TpoApplicantsPage`, desktop dense table, card view, safe export, unit tests).
-
-**Protected Files & Working Tree State:**
-* Personal learning notes (`docs/day-11-complete-notes.md`) and authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remain strictly local-only and ignored.
-* Untracked historical audit report `docs/day-1-to-9-audit-reconciliation.md` remains untracked and preserved.
+### T24: Notifications and Announcements
+* Schema for targeted broadcasts and user notifications (Flyway `V20__create_notifications_and_announcements.sql`).
+* Audience targeting for `ALL`, `BRANCH`, `BATCH`, and `DRIVE`.
+* Full notification lifecycle: `ACCEPTED -> DELIVERED -> READ -> ACKNOWLEDGED` with distinct read and acknowledge actions.
+* Recipient isolation protecting student notifications from cross-user access.
+* Companion email job dispatch without holding business transactions.
+* Responsive React Notification Center in `AppShell` with unread count badge, read/ack buttons, and empty/loading states.
 
 ---
 
-## 5. Verification Commands
+## 5. Protected Files & Working Tree State
 
-* **Backend Test Suite:** `cd backend && .\mvnw.cmd test`
+* Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly local-only and untouched.
+* Personal notes (`docs/day-11-complete-notes.md`) remains local-only and ignored.
+* Historical reconciliation report `docs/day-1-to-9-audit-reconciliation.md` remains untracked and preserved.
+
+---
+
+## 6. Verification Commands
+
+* **Backend Test Suite:** `cd backend && mvn test`
 * **Frontend Lint:** `cd frontend && npm run lint`
 * **Frontend Production Build:** `cd frontend && npm run build`
 * **Git Status:** `git status`
 
 ---
 
-## 6. Next Target According to Authoritative Handbook
+## 7. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 12 — T23 (Application Shortlisting & Review Actions) and T24 (Application Status Notifications)**
-* **Handbook Reference:** Day 12 section of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
-* **Prerequisites:** All Day 1–11 backend endpoints, application tracking, audit timelines, and applicant review features are verified and operational.
+* **Next Authorized Task:** **Day 13**
+* **Handbook Reference:** Day 13 section of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+

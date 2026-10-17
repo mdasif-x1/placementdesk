@@ -77,11 +77,31 @@ The following technical patterns exist in the repository codebase. They are reco
   * Requires explicit version increment flows when TPO extends deadlines or updates criteria.
 
 ### OBS-0005: Database-Backed Durable Background Job Queue
-* **Status:** `PROPOSED / IMPLEMENTATION OBSERVATION`
+* **Status:** `ADOPTED / EXPANDED IN DAY 12`
 * **Evidence in Codebase:**
-  * Migration: `backend/src/main/resources/db/migration/V7__add_email_jobs.sql`
+  * Migrations: `V7__add_email_jobs.sql`, `V19__create_job_queue_table.sql`
+  * Package: `com.placementdesk.placementdesk_backend.notification`
 * **Rationale:**
-  External network calls (email delivery via SMTP / Brevo, future notifications) must not execute inside held relational database transactions. A durable MySQL table `email_jobs` enqueues jobs transactionally and processes them asynchronously with retry counters.
-* **Consequences:**
-  * Zero external message broker dependency (no RabbitMQ/Kafka/Redis required).
-  * Job polling must be structured to avoid high lock contention.
+  External network calls (email delivery via SMTP, reminders, external webhooks) must not execute inside held relational database transactions. In Day 12, the architecture expanded from the specialized `email_jobs` table into a generic durable database queue (`job_queue`) handling `EMAIL`, `REMINDER`, and placeholder `CLEANUP` tasks without adding external brokers (Kafka/RabbitMQ/Redis).
+* **Key Mechanics:**
+  * **Atomic Leased Claim:** Workers select candidate job IDs without loading long payloads, then atomically acquire execution leases using conditional updates (`UPDATE job_queue SET status='RUNNING', attempts=attempts+1, locked_until=?, locked_by=? WHERE id=? AND status IN ('PENDING', 'RUNNING') AND attempts < maxAttempts`).
+  * **Attempt-Budget Invariant:** Jobs never exceed configured maximum attempts (default 5). Crashed workers on final attempts are reaped directly to `FAILED` without re-execution.
+  * **Exponential Backoff:** Non-final failures reschedule with capped exponential backoff (`run_after = now + min(cap, initial * 2^(attempts-1))`).
+  * **Stale Worker Protection:** Completion and failure transitions verify `locked_by` token ownership, ensuring stale workers cannot overwrite jobs reclaimed by newer leaseholders.
+  * **Enqueue-After-Commit:** Jobs triggered by business mutations are enqueued via Spring `TransactionSynchronizationManager.registerSynchronization` inside `afterCommit()` callback. Note dual-write trade-off: if the database becomes unreachable between business transaction commit and enqueue, the job may be lost; however, this guarantees no phantom background side effects occur if the business transaction rolls back.
+  * **SMTP Delivery Semantics:** Email delivery is at-least-once. If a worker sends an SMTP message but crashes before committing the `COMPLETED` status update, a subsequent leaseholder may retry and deliver a duplicate email.
+
+### OBS-0006: In-App Notification and Targeted Announcement System
+* **Status:** `ADOPTED (DAY 12)`
+* **Evidence in Codebase:**
+  * Migration: `V20__create_notifications_and_announcements.sql`
+  * Repositories: `InAppNotificationRepository`, `AnnouncementRepository`
+  * Service: `NotificationAndAnnouncementService`
+* **Rationale:**
+  Students require real-time visibility into drive updates, application status changes, and administrative broadcasts directly within the application shell.
+* **Key Mechanics:**
+  * **Lifecycle Segregation:** Notification status transitions follow `ACCEPTED -> DELIVERED -> READ -> ACKNOWLEDGED`. Viewing a notification in the notification center marks it `READ` but preserves the un-acknowledged state until explicit user interaction occurs.
+  * **Server-Side Audience Isolation:** Announcements support `ALL`, `BRANCH`, `BATCH`, and `DRIVE` targeting. Filtering is enforced at the database and query layer via JPQL join predicates against verified student profile data and drive applications; students outside the target audience cannot query or receive notifications.
+  * **Cross-User Protection:** Mutation queries for `markAsRead` and `markAsAcknowledged` enforce `recipient.id = :recipientId` at the database level, preventing identifier tampering.
+  * **Stale Reminder Suppression:** Background reminder jobs re-evaluate drive status and application deadlines from the database at execution time, automatically suppressing reminders for cancelled or expired drives.
+

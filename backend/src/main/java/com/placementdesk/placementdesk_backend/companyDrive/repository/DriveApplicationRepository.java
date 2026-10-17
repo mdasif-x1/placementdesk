@@ -29,6 +29,10 @@ public interface DriveApplicationRepository
         Long studentId
     );
 
+    List<DriveApplication> findByDrive_Id(Long driveId);
+
+    List<DriveApplication> findByDrive_IdAndStatusNot(Long driveId, String status);
+
     @EntityGraph(attributePaths = {"student", "drive", "drive.company"})
     @Query("""
         select a from DriveApplication a

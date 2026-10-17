@@ -773,4 +773,80 @@ export async function downloadDriveApplicantsCsv({
   window.URL.revokeObjectURL(url);
 }
 
+export async function fetchMyNotifications({ page = 0, size = 20 } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/notifications?page=${page}&size=${size}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Failed to fetch notifications');
+}
+
+export async function fetchUnreadNotificationCount() {
+  const response = await fetch(
+    `${API_BASE}/api/notifications/unread-count`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Failed to fetch unread notification count');
+}
+
+export async function markNotificationAsRead(id) {
+  const response = await fetch(
+    `${API_BASE}/api/notifications/${id}/read`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  if (!response.ok) {
+    throw new Error('Failed to mark notification as read');
+  }
+}
+
+export async function markNotificationAsAcknowledged(id) {
+  const response = await fetch(
+    `${API_BASE}/api/notifications/${id}/acknowledge`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  if (!response.ok) {
+    throw new Error('Failed to acknowledge notification');
+  }
+}
+
+export async function fetchMyAnnouncements({ page = 0, size = 20 } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/notifications/announcements?page=${page}&size=${size}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Failed to fetch announcements');
+}
+
+export async function createAnnouncement(payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/announcements`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Failed to create announcement');
+}
+
+export async function fetchFailedJobs({ jobType = '', page = 0, size = 20 } = {}) {
+  const params = new URLSearchParams();
+  if (jobType) params.set('jobType', jobType);
+  params.set('page', page);
+  params.set('size', size);
+
+  const response = await fetch(
+    `${API_BASE}/api/tpo/jobs/failed?${params.toString()}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Failed to fetch failed jobs');
+}
+
 

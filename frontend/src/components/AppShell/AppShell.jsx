@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
@@ -11,9 +11,12 @@ import {
   FileText,
   ClipboardCheck,
   BriefcaseBusiness,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
+import { fetchUnreadNotificationCount } from '../../api/authApi';
+import NotificationCenter from '../NotificationCenter/NotificationCenter';
 import './AppShell.css';
 
 const NAV_ITEMS = [
@@ -89,15 +92,24 @@ const NAV_ITEMS = [
     icon: ClipboardCheck,
     roles: ['TPO'],
   },
-
 ];
 
 export default function AppShell({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const { hasUnsavedChanges } = useUnsavedChanges();
+
+  useEffect(() => {
+    if (user?.role === 'STUDENT') {
+      fetchUnreadNotificationCount()
+        .then((res) => setUnreadCount(res.unreadCount || 0))
+        .catch(() => {});
+    }
+  }, [user]);
 
   const visibleNavItems = NAV_ITEMS.filter((item) =>
     item.roles.includes(user?.role),
@@ -136,7 +148,23 @@ export default function AppShell({ children }) {
     <div className="app-shell">
       <aside className="app-shell__sidebar">
         <div className="app-shell__brand">PlacementDesk</div>
-        <nav className="app-shell__nav">{renderNavigation()}</nav>
+        <nav className="app-shell__nav">
+          {renderNavigation()}
+          {user?.role === 'STUDENT' && (
+            <button
+              type="button"
+              className="app-shell__nav-item notification-nav-trigger"
+              onClick={() => setNotificationsOpen(true)}
+              aria-label="Open notifications"
+            >
+              <div className="nav-icon-wrapper">
+                <Bell size={20} strokeWidth={1.75} />
+                {unreadCount > 0 && <span className="nav-unread-dot" />}
+              </div>
+              <span>Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}</span>
+            </button>
+          )}
+        </nav>
       </aside>
 
       <header className="app-shell__topbar">
@@ -153,6 +181,18 @@ export default function AppShell({ children }) {
         <div className="app-shell__brand app-shell__brand--mobile">
           PlacementDesk
         </div>
+
+        {user?.role === 'STUDENT' && (
+          <button
+            type="button"
+            className="app-shell__bell-btn"
+            onClick={() => setNotificationsOpen(true)}
+            aria-label="Open notifications"
+          >
+            <Bell size={20} />
+            {unreadCount > 0 && <span className="bell-badge">{unreadCount}</span>}
+          </button>
+        )}
       </header>
 
       {mobileNavOpen && (
@@ -162,6 +202,20 @@ export default function AppShell({ children }) {
       )}
 
       <main className="app-shell__content">{children}</main>
+
+      {notificationsOpen && (
+        <NotificationCenter
+          onClose={() => {
+            setNotificationsOpen(false);
+            if (user?.role === 'STUDENT') {
+              fetchUnreadNotificationCount()
+                .then((res) => setUnreadCount(res.unreadCount || 0))
+                .catch(() => {});
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
+

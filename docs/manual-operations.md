@@ -86,14 +86,14 @@ In accordance with project continuity rules, every operational procedure in this
 
 ## 5. Daily Verification & Quality Gates
 
-* **Operational Status:** `USER_CONFIRMED_COMPLETION` (Executed and verified in current session)
+* **Operational Status:** `USER_CONFIRMED_COMPLETION` (Executed and verified in Day 12 session)
 
 ### Backend Test Gate
 ```powershell
 cd c:\Users\MD ASIF\Projects\placementdesk\backend
-.\mvnw.cmd test
+mvn test
 ```
-*Expected Result:* `BUILD SUCCESS` (70 tests run, 0 failures, 0 errors).
+*Expected Result:* `BUILD SUCCESS` (128 tests run, 0 failures, 0 errors, 0 skipped).
 
 ### Frontend Lint Gate
 ```powershell
@@ -107,4 +107,22 @@ npm run lint
 cd c:\Users\MD ASIF\Projects\placementdesk\frontend
 npm run build
 ```
-*Expected Result:* `vite build` succeeds in ~600ms (1,910 modules transformed).
+*Expected Result:* `vite build` succeeds in ~650ms (1,916 modules transformed).
+
+---
+
+## 6. Durable Background Jobs Configuration & Operational Runbook
+
+* **Operational Status:** `DOCUMENTED_INSTRUCTION`
+* **Configuration Properties (`application.properties` / defaults):**
+  * `placementdesk.jobs.polling-interval-ms`: `5000` (Worker queue polling interval in ms)
+  * `placementdesk.jobs.lease-duration-seconds`: `300` (Duration before an active worker lease expires)
+  * `placementdesk.jobs.max-attempts`: `5` (Maximum retry attempts before a job transitions permanently to `FAILED`)
+  * `placementdesk.jobs.batch-size`: `10` (Maximum candidate jobs polled per cycle)
+  * `placementdesk.jobs.initial-backoff-seconds`: `30` (Base backoff duration for exponential retry calculation)
+  * `placementdesk.jobs.max-backoff-seconds`: `1800` (Cap on exponential retry backoff)
+* **Testing Generic Background Emails locally:**
+  * When running with Mailpit (`docker compose up -d mailpit`), background email jobs dispatched by announcement creation or application events will deliver to Mailpit SMTP (`localhost:1025`) and can be visually verified at `http://localhost:8025`.
+* **Failed Jobs Dashboard:**
+  * TPOs can inspect failing jobs at `GET /api/tpo/jobs/failed`. Payloads and secrets are suppressed for security; diagnostics (`last_error`, `attempts`, `run_after`) are provided.
+
