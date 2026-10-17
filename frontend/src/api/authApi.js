@@ -708,3 +708,61 @@ export async function fetchTpoApplicationTimeline(applicationId) {
   return readResponse(response, 'Unable to load audit timeline');
 }
 
+export async function fetchDriveApplicants({
+  driveId,
+  branch = '',
+  status = '',
+  search = '',
+  page = 0,
+  size = 20,
+}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  if (branch.trim()) params.set('branch', branch.trim());
+  if (status.trim()) params.set('status', status.trim());
+  if (search.trim()) params.set('search', search.trim());
+
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/applicants?${params.toString()}`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load applicants');
+}
+
+export async function downloadDriveApplicantsCsv({
+  driveId,
+  branch = '',
+  status = '',
+  search = '',
+}) {
+  const params = new URLSearchParams();
+  if (branch.trim()) params.set('branch', branch.trim());
+  if (status.trim()) params.set('status', status.trim());
+  if (search.trim()) params.set('search', search.trim());
+
+  const query = params.toString() ? `?${params.toString()}` : '';
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/applicants/export${query}`,
+    { credentials: 'include' },
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to export applicants CSV');
+  }
+
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `applicants-drive-${driveId}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+

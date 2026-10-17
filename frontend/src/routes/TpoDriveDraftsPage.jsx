@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   cancelTpoDrive,
   closeTpoDrive,
@@ -884,6 +885,14 @@ export default function TpoDriveDraftsPage() {
                       >
                         View audit history
                       </button>
+
+                      <Link
+                        to={`/tpo/drives/${drive.id}/applicants`}
+                        className="tpo-drive-page__secondary"
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                      >
+                        View applicants
+                      </Link>
                     </div>
 
                     {activeAction && (
