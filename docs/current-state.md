@@ -3,8 +3,8 @@
 **Last Updated:** October 17, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Days 1 through 10 Audit, Implementation, and Verification<br/>
-**Next Authorized Task:** Day 11 — T21 (Application tracking and withdrawal) + T22 (Applicant management and safe export)<br/>
+**Current Authorized Scope:** Days 1 through 11 Audit, Implementation, and Verification<br/>
+**Next Target (Handbook):** Day 12 — T23 (Application Shortlisting & Review Actions) + T24 (Application Status Notifications)<br/>
 
 ---
 
@@ -12,12 +12,14 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 10 Scope:** Fully implemented, audited, remediated, and verified.
-* **Day 11+ Scope:** **STRICT IMPLEMENTATION FREEZE**. Day 11 (T21, T22) has **not been authorized for implementation** in this assignment.
+* **Day 1 through Day 11 Scope:** Fully implemented, verified, tested, and checkpointed with dedicated commits.
+* **Day 11 (T21 & T22):**
+  - **T21 (Application Tracking & Withdrawal):** Student application tracking, audit-backed chronological status timeline, irreversible withdrawal within allowed window (drive `PUBLISHED` or `IN_PROGRESS`, strictly before application deadline, application in `SUBMITTED` status, reason up to 500 chars), duplicate reapplication permanently blocked via DB unique constraint.
+  - **T22 (Applicant Management & Safe CSV Export):** TPO applicant review dashboard with multi-criteria filtering (branch, status, search), deterministic sorting and pagination, batch prefetching avoiding N+1 queries, Apache Commons CSV 1.14.0 export with spreadsheet formula injection protection (`=`, `+`, `-`, `@`, `\t`, `\r` neutralized with leading `'`), proper RFC 4180 quoting, and sensitive credential exclusion.
 
 ---
 
-## 2. Day-by-Day Milestone Summary (Days 1–10)
+## 2. Day-by-Day Milestone Summary (Days 1–11)
 
 - **Day 1 — T01 + T02:** Project scope freeze, modular monolith architecture contract ([docs/adr/0001-architecture.md](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/adr/0001-architecture.md)), non-goals (no CTC blocking, no microservices/Kafka/Redis), workspace bootstrap (Java 21, Spring Boot, React 19 + Vite, EditorConfig).
 - **Day 2 — T03 + T04:** Database foundation ([docker-compose.yml](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docker-compose.yml), MySQL 8.4 on port 3307, Mailpit, Flyway V1–V3 migrations, JPA BaseEntity auditing, [docs/db-conventions.md](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/db-conventions.md)), responsive UI shell ([src/components/AppShell](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/components/AppShell), tokens, responsive layout across mobile/tablet/desktop).
@@ -29,28 +31,18 @@ PlacementDesk is a single-college placement management modular monolith built wi
 - **Day 8 — T15 + T16:** Profile experience sections ([V12__add_student_profile_experience_sections.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V12__add_student_profile_experience_sections.sql), projects, internships, certifications, skill tags), student dashboard completeness score ([Dashboard.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/Dashboard.jsx)), TPO 360-degree student detail view ([TpoStudentAdminPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoStudentAdminPage.jsx)), company administration ([V13__create_companies.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V13__create_companies.sql), [TpoCompanyAdminPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoCompanyAdminPage.jsx)), drive draft creation & management ([V14__create_drive_drafts.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V14__create_drive_drafts.sql), [TpoDriveDraftsPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoDriveDraftsPage.jsx), criteria & deadline validation).
 - **Day 9 — T17 + T18:** Audited drive lifecycle ([V15__add_drive_lifecycle_and_criteria_snapshots.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V15__add_drive_lifecycle_and_criteria_snapshots.sql), state machine: DRAFT, PUBLISHED, CLOSED, IN_PROGRESS, COMPLETED, CANCELLED, criteria snapshot freezing on publish, mandatory audit reasons for close/cancel, audited deadline extensions), explainable eligibility engine ([DriveEligibilityService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveEligibilityService.java), preview endpoint `/api/student/drives/{id}/eligibility`, reason codes, fix links in frontend).
 - **Day 10 — T19 + T20:** Student drive discovery ([StudentDriveListingService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingService.java), [DriveEligibilityController.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/DriveEligibilityController.java), [StudentDrivesPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/StudentDrivesPage.jsx), responsive filter/search/pagination controls, URL query param retention, skeleton loader), atomic drive applications ([V16__create_drive_applications.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V16__create_drive_applications.sql), [V17__add_resume_version_to_drive_applications.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V17__add_resume_version_to_drive_applications.sql), [DriveApplicationService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveApplicationService.java), atomic `@Transactional` boundary, submission-time eligibility/deadline recheck, duplicate submission rejection via DB unique constraint `uq_drive_application_student`, point-in-time snapshotting of criteria version, academic version, and active resume version, double-click protection, and structured application receipt card).
+- **Day 11 — T21 + T22:**
+  - **T21:** Application tracking and audited withdrawal ([V18__enhance_drive_applications_and_add_audit_logs.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V18__enhance_drive_applications_and_add_audit_logs.sql), [DriveApplication.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/entity/DriveApplication.java), [DriveApplicationAuditLog.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/entity/DriveApplicationAuditLog.java), [DriveApplicationService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveApplicationService.java), [StudentApplicationController.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/StudentApplicationController.java), [StudentApplicationsPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/StudentApplicationsPage.jsx), [StudentApplicationsPage.css](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/StudentApplicationsPage.css), timeline audit drawer, irreversible withdrawal confirmation modal, reason up to 500 chars).
+  - **T22:** Applicant management and safe CSV export ([TpoApplicantController.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/TpoApplicantController.java), [TpoApplicantManagementService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/TpoApplicantManagementService.java), [CsvFormulaSanitizer.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/CsvFormulaSanitizer.java), `org.apache.commons:commons-csv:1.14.0`, [TpoApplicantsPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoApplicantsPage.jsx), [TpoApplicantsPage.css](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoApplicantsPage.css), dense desktop table, mobile/tablet card mode, formula-injection neutralization for `=`, `+`, `-`, `@`, `\t`, `\r` prefixes).
 
 ---
 
-## 3. Defects Fixed During Day 1–9 Audit
-
-1. **[Day 9 T18] Multi-Branch Eligibility Matching Defect (Fixed):**
-   * *Problem:* `DriveEligibilityService.checkBranchEligibility` parsed allowed branches using `.split(",")`. However, `DriveDraftService` and `DriveCriteriaSnapshot` store branches newline-separated (`\n` or `\r\n`). Drives with multiple branches (e.g., `CSE\nECE`) failed to match student branches, incorrectly returning `BRANCH_NOT_ALLOWED`.
-   * *Remediation:* Updated branch splitting to `.split("[,\\r\\n]+")` in `DriveEligibilityService.java`, trimming and lowercasing each branch.
-   * *Verification:* Added dedicated unit tests `matchingNewlineSeparatedBranchShouldBeEligible()` and `differentBranchWithNewlineSeparatedSnapshotShouldBeRejected()` in `DriveEligibilityServiceTest.java`. All 9 tests passed.
-2. **[Day 7 T14] Hermetic Test Environment Configuration (Fixed):**
-   * *Problem:* `SupabaseStorageProperties` validates `@NotBlank` for storage properties. When running tests in environments without local host OS environment variables, context startup could fail.
-   * *Remediation:* Added safe dummy test defaults for `placementdesk.storage.supabase` in `application-test.yml`.
-   * *Verification:* `PlacementdeskBackendApplicationTests` passed with `BUILD SUCCESS`.
-
----
-
-## 4. Current Verification Evidence
+## 3. Current Verification Evidence
 
 ### Backend Build and Automated Tests
 * **Command:** `.\mvnw.cmd test` from `backend/`
-* **Result:** `BUILD SUCCESS` (19.658s)
-* **Summary:** 70 tests run, 0 failures, 0 errors, 0 skipped.
+* **Result:** `BUILD SUCCESS` (27.657s)
+* **Summary:** 93 tests run, 0 failures, 0 errors, 0 skipped.
   * `AcademicVerificationServiceTest`: 5 passed
   * `AcademicCorrectionServiceTest`: 4 passed
   * `DriveEligibilityServiceTest`: 9 passed
@@ -61,58 +53,53 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `TpoAccountAdminServiceTest`: 6 passed
   * `StudentProfileServiceTest`: 5 passed
   * `StudentResumeServiceTest`: 5 passed
-  * `DriveApplicationServiceTest`: 7 passed (Added Day 10)
-  * `StudentDriveListingServiceTest`: 4 passed (Added Day 10)
-  * `PlacementdeskBackendApplicationTests`: 1 passed (Spring context loads cleanly)
+  * `DriveApplicationServiceTest`: 16 passed (Extended Day 11 with withdrawal, deadline recheck, audit logs, timelines)
+  * `StudentDriveListingServiceTest`: 4 passed
+  * `CsvFormulaSanitizerTest`: 8 passed (Added Day 11: formula prefixes `=`, `+`, `-`, `@`, `\t`, `\r`, safe strings, null/empty)
+  * `TpoApplicantManagementServiceTest`: 6 passed (Added Day 11: enriched responses, pagination, unsupported status, formula neutralization, comma/quote escaping)
+  * `PlacementdeskBackendApplicationTests`: 1 passed (Spring Boot 4.1.1 context startup with H2 test profile)
 
 ### Frontend Production Build
 * **Command:** `npm run build` from `frontend/`
-* **Result:** `vite build` completed successfully in 609ms.
-* **Summary:** 1,910 modules transformed into production assets in `dist/`.
+* **Result:** `vite build` completed successfully in 995ms.
+* **Summary:** 1,914 modules transformed into production assets in `dist/`. Zero build errors.
 
 ### Frontend Linting
 * **Command:** `npm run lint` from `frontend/`
-* **Result:** 0 errors, 8 pre-existing warnings (fast-refresh exports in `AuthContext` and `UnsavedChangesContext`; effect setState warnings across 6 route components).
-* **Policy:** As instructed by the prompt and earlier handoff, pre-existing lint warnings are preserved for a future cleanup pass without altering working components.
+* **Result:** 0 errors, 8 pre-existing warnings (matching baseline; 0 new warnings introduced).
 
 ---
 
-## 5. Day 10 Staged Changes & Git Status
+## 4. Git Checkpoints for Day 11
 
-All 12 Day 10 implementation files (code, migration, and tests) are staged in the Git index:
-* `backend/src/main/resources/db/migration/V17__add_resume_version_to_drive_applications.sql`
-* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/entity/DriveApplication.java`
-* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/dto/DriveApplicationResponse.java`
-* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveApplicationService.java`
-* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingService.java`
-* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/DriveEligibilityController.java`
-* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/repository/DriveDraftRepository.java`
-* `frontend/src/api/authApi.js`
-* `frontend/src/routes/StudentDrivesPage.jsx`
-* `frontend/src/routes/StudentDrivesPage.css`
-* `backend/src/test/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveApplicationServiceTest.java`
-* `backend/src/test/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingServiceTest.java`
+The Day 11 work was committed in two incremental checkpoints:
+
+1. **T21 Checkpoint:**
+   * **Commit:** `141e43b`
+   * **Message:** `feat(applications): add tracking and withdrawal`
+   * **Scope:** 18 files (V18 migration, `DriveApplicationAuditLog`, withdrawal service logic, timeline DTOs, `StudentApplicationController`, unit tests, `StudentApplicationsPage`, navigation integration).
+2. **T22 Checkpoint:**
+   * **Commit:** `f792a5a`
+   * **Message:** `feat(applications): add applicant review and safe export`
+   * **Scope:** 15 files (`commons-csv:1.14.0`, `TpoApplicantManagementService`, `CsvFormulaSanitizer`, `TpoApplicantController`, `TpoApplicantsPage`, desktop dense table, card view, safe export, unit tests).
 
 **Protected Files & Working Tree State:**
-* Personal learning notes (`docs/day-10-complete-notes.md`) and the protected handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) are local-only and ignored via `.gitignore`.
-* Canonical documentation updates (`docs/*.md`) and `.gitignore` remain unstaged in the working tree.
-* Untracked historical audit report `docs/day-1-to-9-audit-reconciliation.md` remains preserved and untracked.
-* No commit or push has been performed (awaiting explicit user instruction).
+* Personal learning notes (`docs/day-11-complete-notes.md`) and authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remain strictly local-only and ignored.
+* Untracked historical audit report `docs/day-1-to-9-audit-reconciliation.md` remains untracked and preserved.
 
 ---
 
-## 6. Verification Commands
+## 5. Verification Commands
 
 * **Backend Test Suite:** `cd backend && .\mvnw.cmd test`
 * **Frontend Lint:** `cd frontend && npm run lint`
 * **Frontend Production Build:** `cd frontend && npm run build`
 * **Git Status:** `git status`
-* **Git Diff Check:** `git diff --check`
 
 ---
 
-## 7. Next Target According to Authoritative Handbook
+## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 11 — T21 (Application tracking and withdrawal) and T22 (Applicant management and safe export)**
-* **Handbook Reference:** Lines 689–745 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
-* **Prerequisites:** All Day 1–10 backend APIs, lifecycle audits, criteria snapshots, eligibility services, and drive applications are verified and operational.
+* **Next Authorized Task:** **Day 12 — T23 (Application Shortlisting & Review Actions) and T24 (Application Status Notifications)**
+* **Handbook Reference:** Day 12 section of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Prerequisites:** All Day 1–11 backend endpoints, application tracking, audit timelines, and applicant review features are verified and operational.
