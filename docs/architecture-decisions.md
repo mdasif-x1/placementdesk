@@ -2,7 +2,7 @@
 
 **Project:** PlacementDesk (Single-College Placement Management System)<br/>
 **Authoritative Reference:** `docs/PlacementDesk-30-Day-Implementation-Handbook.md`<br/>
-**Last Updated:** October 16, 2026<br/>
+**Last Updated:** October 17, 2026<br/>
 
 ---
 
@@ -15,7 +15,7 @@ In strict accordance with project rules, only decisions supported by an existing
 | **ADR 0001** | Modular Monolith Architecture | **ACCEPTED** | T01, T02 | [`docs/adr/0001-architecture.md`](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/adr/0001-architecture.md) |
 | **OBS-0002** | Spring Session JDBC for Stateful Auth & Revocation | **IMPLEMENTATION OBSERVATION** *(Proposed)* | T08, T09, T10 | `backend/src/main/resources/db/migration/V4__add_spring_session_tables.sql` |
 | **OBS-0003** | Private Cloud Storage (Supabase) with Pre-Signed URLs | **IMPLEMENTATION OBSERVATION** *(Proposed)* | T14 | `backend/src/main/java/com/placementdesk/placementdesk_backend/studentResume/storage/SupabaseStorageClient.java` |
-| **OBS-0004** | Immutable Relational Decision Snapshots | **IMPLEMENTATION OBSERVATION** *(Proposed)* | T12, T13, T17, T20 | `DriveCriteriaSnapshot.java`, `VerifiedAcademicSnapshot.java`, `V15`, `V16` |
+| **OBS-0004** | Immutable Relational Decision Snapshots | **IMPLEMENTATION OBSERVATION** *(Proposed)* | T12, T13, T17, T20 | `DriveCriteriaSnapshot.java`, `VerifiedAcademicSnapshot.java`, `V15`, `V16`, `V17` |
 | **OBS-0005** | Database-Backed Durable Job Queue (No Kafka/Redis) | **IMPLEMENTATION OBSERVATION** *(Proposed)* | T10, T23 | `backend/src/main/resources/db/migration/V7__add_email_jobs.sql` |
 
 ---
@@ -69,7 +69,7 @@ The following technical patterns exist in the repository codebase. They are reco
 * **Evidence in Codebase:**
   * Academic: `academic_records` -> `verified_academic_snapshots` (V9, V10)
   * Drive Criteria: `drive_drafts` -> `drive_criteria_snapshots` (V15)
-  * Application: `drive_applications` (V16) referencing frozen criteria & academic versions
+  * Application: `drive_applications` (V16, V17) referencing frozen criteria, academic versions, and active resume version snapshot
 * **Rationale:**
   In a placement system, eligibility disputes, criteria adjustments, and post-submission profile updates cannot silently rewrite past decisions. Every critical write references an immutable snapshot version rather than a mutable parent record.
 * **Consequences:**

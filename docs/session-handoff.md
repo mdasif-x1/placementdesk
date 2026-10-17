@@ -17,8 +17,8 @@
 
 ## 2. Current Implementation State & Authorized Boundaries
 
-### A. Completed and Reconciled Scope (Days 1 through 9)
-All tasks scheduled for Days 1 through 9 (Tasks T01 through T18) have been audited against the handbook, reconciled, remediated, and verified with automated test suites and production builds:
+### A. Completed and Reconciled Scope (Days 1 through 10)
+All tasks scheduled for Days 1 through 10 (Tasks T01 through T20) have been audited against the handbook, reconciled, remediated, and verified with automated test suites, production builds, and user-confirmed manual QA:
 * **Day 1 (T01, T02):** Scope freeze, modular monolith ADR, workspace bootstrap.
 * **Day 2 (T03, T04):** MySQL 8.4 Docker Compose setup, Flyway V1–V3 migrations, JPA BaseEntity auditing, responsive frontend AppShell.
 * **Day 3 (T05, T06):** CI GitHub Action workflow, Spring Boot Actuator health endpoints, OpenAPI swagger-ui docs, Docker Compose local dev stack.
@@ -28,21 +28,14 @@ All tasks scheduled for Days 1 through 9 (Tasks T01 through T18) have been audit
 * **Day 7 (T13, T14):** Student academic correction requests (V10) with version incrementing snapshots on TPO approval, versioned private resume storage (V11) via Supabase signed URLs.
 * **Day 8 (T15, T16):** Profile experience sections (V12) with projects, internships, certifications, skills, student dashboard completeness calculation, TPO 360-degree student view, company management (V13), drive draft creation (V14) with criteria validation.
 * **Day 9 (T17, T18):** Audited drive lifecycle management (V15) with criteria snapshot freezing on publish, mandatory audit reasons for close/cancel, and explainable eligibility engine with preview API.
+* **Day 10 (T19, T20):** Student drive discovery (`StudentDriveListingService`, search/branch/batch/status filters, pagination, URL search param retention, skeleton loader) and atomic drive applications (`DriveApplicationService`, Flyway V17 `resume_version_id` snapshotting, submission-time eligibility/deadline rechecks, duplicate rejection, double-click protection, structured receipt card).
 
-Detailed task-by-task evidence is maintained in `docs/day-1-to-9-audit-reconciliation.md`.
+Detailed Day 10 architectural notes and interview guides are maintained in `docs/day-10-complete-notes.md`.
 
-### B. Strict Freeze: Day 10 and Later Tasks
-* **Status:** **STRICT IMPLEMENTATION FREEZE**.
-* **Rule:** Day 10 tasks (T19 Student Drive Discovery, T20 Atomic Drive Applications) were **NOT authorized** for implementation during the Day 1–9 audit and remediation assignment.
-* **Existing Uncommitted Day 10 Changes:**
-  The working tree contains 6 pre-existing modified files from earlier Day 10 T19 exploration. These files are preserved exactly as found:
-  1. `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/DriveEligibilityController.java`
-  2. `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/repository/DriveDraftRepository.java`
-  3. `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingService.java`
-  4. `frontend/src/api/authApi.js`
-  5. `frontend/src/routes/StudentDrivesPage.css`
-  6. `frontend/src/routes/StudentDrivesPage.jsx`
-* **Instruction:** Do **NOT** discard, reset, or overwrite these files. When Day 10 implementation is authorized in a future session, review and resume from this foundation.
+### B. Current Git State & Strict Freeze: Day 11+
+* **Git Status:** The 12 Day 10 implementation files (code, migration V17, and unit tests) are safely staged in the Git index on branch `feature/profile-polish-and-drive-drafts`. Personal learning notes (`docs/day-10-complete-notes.md`) and the handbook are protected via `.gitignore`, while project documentation updates remain unstaged in the working tree.
+* **Commit/Push Policy:** Awaiting explicit user command before creating the commit or pushing to remote.
+* **Day 11+ Scope:** **STRICT IMPLEMENTATION FREEZE**. Day 11 tasks (T21 Application tracking and withdrawal, T22 Applicant management and safe export) must NOT be started until authorized.
 
 ---
 
@@ -64,13 +57,14 @@ Detailed task-by-task evidence is maintained in `docs/day-1-to-9-audit-reconcili
 | Document | Path | Description |
 |---|---|---|
 | Authoritative Handbook | `docs/PlacementDesk-30-Day-Implementation-Handbook.md` | Master 30-day plan, acceptance criteria, architecture rules. Never modify! |
+| Day 10 Complete Notes | `docs/day-10-complete-notes.md` | Master Day 10 architecture breakdown, sequence diagrams, ACID transactions, and interview Q&A. |
 | Current State | `docs/current-state.md` | Accurate status of all completed days, test results, and known boundaries. |
 | Implementation Ledger | `docs/implementation-ledger.md` | Master status and evidence ledger for all 60 work packages (T01–T60). |
 | Rolling Implementation Audit | `docs/implementation-audit.md` | Rolling audit and remediation log tracking defects, fixes, and test evidence across milestones. |
 | Architecture Decisions Index | `docs/architecture-decisions.md` | Consolidated ADR index linking to ADR 0001 and proposed architectural patterns. |
 | Manual Operations Runbook | `docs/manual-operations.md` | Runbook for Docker Compose, Mailpit, TpoBootstrapRunner, and Supabase setup. |
-| Day 1–9 Reconciliation Matrix | `docs/day-1-to-9-audit-reconciliation.md` | Detailed mapping of T01–T18 requirements against files, migrations, and tests (staged initial audit). |
-| API Contracts | `docs/api-contracts.md` | Complete reference for all Day 1–9 REST endpoints, request/response bodies, and HTTP codes. |
+| Day 1–9 Reconciliation Matrix | `docs/day-1-to-9-audit-reconciliation.md` | Detailed mapping of T01–T18 requirements against files, migrations, and tests (historical audit). |
+| API Contracts | `docs/api-contracts.md` | Complete reference for all Day 1–10 REST endpoints, request/response bodies, and HTTP codes. |
 | Database Conventions | `docs/db-conventions.md` | Schema naming, Flyway migration numbering, and BaseEntity patterns. |
 | Architectural Decisions | `docs/adr/0001-architecture.md` | Modular monolith design, package boundaries, and tech stack invariants. |
 
@@ -89,7 +83,7 @@ cd c:\Users\MD ASIF\Projects\placementdesk\backend
 # Run clean compile if ever hitting corrupted class artifacts
 .\mvnw.cmd clean test-compile
 ```
-*Current Result:* `BUILD SUCCESS`, 59 tests run, 0 failures, 0 errors.
+*Current Result:* `BUILD SUCCESS`, 70 tests run, 0 failures, 0 errors.
 
 ### Frontend Checks
 ```powershell
@@ -100,7 +94,7 @@ npm run lint
 # Run production build
 npm run build
 ```
-*Current Result:* Build succeeds in ~1.2s (1,910 modules). Lint reports 0 errors and 8 known pre-existing warnings (fast-refresh exports and effect setStates).
+*Current Result:* Build succeeds in ~600ms (1,910 modules). Lint reports 0 errors and 8 known pre-existing warnings (fast-refresh exports and effect setStates).
 
 ### Repository Integrity Checks
 ```powershell
@@ -111,24 +105,23 @@ git diff --check
 
 ---
 
-## 6. Next Authorized Task (Day 10)
+## 6. Next Authorized Tasks (Day 11)
 
-When explicit authorization is given to proceed to Day 10, the developer or assistant should implement:
+When explicit authorization is given to proceed to Day 11, the developer or assistant should implement:
 
-### Task T19: Student Drive Discovery
-* **Handbook Reference:** Section "Day 10 — Student Drive Discovery and Atomic Drive Applications", Task T19.
-* **Goal:** Allow authenticated students to browse published placement drives with clear eligibility badges (Eligible / Not Eligible / Reason Code) and live countdown clocks.
+### Task T21: Application Tracking and Withdrawal
+* **Handbook Reference:** Section "Day 11 — Application Tracking, Withdrawal, and Applicant Management", Task T21.
+* **Goal:** Enable students to track real-time application status (`SUBMITTED`, `SHORTLISTED`, `REJECTED`, `OFFERED`), review their application receipt snapshot, and withdraw applications during allowed withdrawal windows with mandatory audit reasons.
 * **Key Components:**
-  * Backend: `StudentDriveListingService`, `DriveEligibilityController` (`GET /api/student/drives`).
-  * Frontend: `StudentDrivesPage.jsx`, `StudentDrivesPage.css`.
+  * Backend: `DriveApplicationService` (`withdraw`), `DriveApplicationRepository`.
+  * Frontend: Student application tracking dashboard view.
 
-### Task T20: Atomic Drive Applications
-* **Handbook Reference:** Task T20.
-* **Goal:** Enable eligible students to apply for published drives before deadlines.
+### Task T22: Applicant Management and Safe Export
+* **Handbook Reference:** Task T22.
+* **Goal:** Allow TPO administrators to review drive applicant rosters, filter by round/status, and securely export applicant spreadsheets without CSV injection vulnerabilities.
 * **Key Components:**
-  * Database: Flyway `V16__create_drive_applications.sql`.
-  * Backend: `DriveApplicationService`, atomic transaction with snapshot of student profile, academic record, and active resume. Prevent duplicate submissions.
-  * Audit: Application status tracking (APPLIED, SHORTLISTED, REJECTED, OFFERED).
+  * Backend: CSV export utility escaping dangerous formula triggers (`=`, `+`, `-`, `@`), paginated applicant query.
+  * Frontend: TPO drive applicants management view.
 
 ---
 

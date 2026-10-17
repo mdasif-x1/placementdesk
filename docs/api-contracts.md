@@ -1,8 +1,8 @@
-# PlacementDesk — API Contracts (Days 1–9)
+# PlacementDesk — API Contracts (Days 1–10)
 
 **Specification:** PlacementDesk Single-College Placement Monolith<br/>
 **Authoritative Reference:** `docs/PlacementDesk-30-Day-Implementation-Handbook.md`<br/>
-**Current State:** Verified through Day 9<br/>
+**Current State:** Verified through Day 10<br/>
 
 ---
 
@@ -215,3 +215,72 @@ All endpoints require `ROLE_TPO`.
       "academicVersion": 2
     }
     ```
+
+---
+
+## 8. Student Drive Discovery & Applications (Day 10: T19, T20)
+
+All endpoints require `ROLE_STUDENT`.
+
+### `GET /api/student/drives`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Lists placement drives visible to students with criteria snapshots, company details, and deadline countdowns.
+* **Query Parameters:**
+  * `search` (optional string): Case-insensitive match on company name, title, or role.
+  * `branch` (optional string): e.g. `CSE`, `IT`, `ECE`.
+  * `batch` (optional string): e.g. `2027`, `2028`.
+  * `status` (optional string): `PUBLISHED`, `IN_PROGRESS`, `CLOSED`, `COMPLETED`, `CANCELLED` (whitelisted; defaults to all non-DRAFT visible drives).
+  * `page` (optional integer, default `0`, min `0`).
+  * `size` (optional integer, default `10`, min `1`, max `50`).
+* **Success `200 OK`:**
+  ```json
+  {
+    "content": [
+      {
+        "driveId": 100,
+        "companyName": "Acme Technologies",
+        "title": "Graduate Trainee",
+        "role": "Backend Developer",
+        "location": "Bangalore",
+        "packageLpa": 12.5,
+        "status": "PUBLISHED",
+        "eligibleBatch": "2027",
+        "eligibleBranches": "CSE\nIT",
+        "minimumCgpa": 7.50,
+        "maximumBacklogs": 0,
+        "applicationDeadline": "2026-10-24T18:00:00",
+        "criteriaVersion": 1
+      }
+    ],
+    "totalElements": 1,
+    "totalPages": 1,
+    "number": 0,
+    "size": 10
+  }
+  ```
+
+### `POST /api/student/drives/{driveId}/applications`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Atomically submits a placement application for the authenticated student against an open drive before deadline.
+* **Security Check:** Student identity is resolved via Spring Security authenticated principal session (`authentication.getName()`). Students cannot apply on behalf of other users.
+* **Transactional Invariants:**
+  1. Re-validates drive status and application deadline at submit time.
+  2. Re-validates student eligibility (academics, profile, criteria).
+  3. Checks existing application via `DriveApplicationRepository.existsByDrive_IdAndStudent_Id` and enforces database uniqueness constraint `uq_drive_application_student`.
+  4. Snapshots the student's current active resume version ID (`resume_version_id`) via `StudentResumeService.requireActiveResumeVersionIdForApplication()`.
+  5. Snapshots criteria version and academic verification version.
+* **Success `200 OK`:**
+  ```json
+  {
+    "applicationId": 1001,
+    "driveId": 100,
+    "status": "SUBMITTED",
+    "appliedAt": "2026-10-17T18:23:00",
+    "criteriaVersion": 1,
+    "academicVersion": 1,
+    "resumeVersionId": 77
+  }
+  ```
+* **Errors:**
+  * `400 Bad Request`: Invalid or missing drive ID.
+  * `409 Conflict / 500 IllegalStateException`: Ineligible student, passed deadline, missing active resume selection, or duplicate application.

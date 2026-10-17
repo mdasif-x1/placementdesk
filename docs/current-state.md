@@ -1,10 +1,10 @@
 # PlacementDesk — Current State
 
-**Last Updated:** October 16, 2026<br/>
+**Last Updated:** October 17, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Days 1 through 9 Audit, Bug Remediation, Verification, and Context Recovery<br/>
-**Next Authorized Task (Frozen):** Day 10 — T19 (Student Drive Discovery) + T20 (Atomic Drive Application)<br/>
+**Current Authorized Scope:** Days 1 through 10 Audit, Implementation, and Verification<br/>
+**Next Authorized Task:** Day 11 — T21 (Application tracking and withdrawal) + T22 (Applicant management and safe export)<br/>
 
 ---
 
@@ -12,12 +12,12 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 9 Scope:** Fully implemented, audited, remediated, and verified.
-* **Day 10+ Scope:** **STRICT IMPLEMENTATION FREEZE**. Day 10 (T19, T20) has **not been authorized for implementation** in this assignment. Six pre-existing uncommitted files in the working tree related to Day 10 discovery are strictly preserved and untouched.
+* **Day 1 through Day 10 Scope:** Fully implemented, audited, remediated, and verified.
+* **Day 11+ Scope:** **STRICT IMPLEMENTATION FREEZE**. Day 11 (T21, T22) has **not been authorized for implementation** in this assignment.
 
 ---
 
-## 2. Day-by-Day Milestone Summary (Days 1–9)
+## 2. Day-by-Day Milestone Summary (Days 1–10)
 
 - **Day 1 — T01 + T02:** Project scope freeze, modular monolith architecture contract ([docs/adr/0001-architecture.md](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/adr/0001-architecture.md)), non-goals (no CTC blocking, no microservices/Kafka/Redis), workspace bootstrap (Java 21, Spring Boot, React 19 + Vite, EditorConfig).
 - **Day 2 — T03 + T04:** Database foundation ([docker-compose.yml](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docker-compose.yml), MySQL 8.4 on port 3307, Mailpit, Flyway V1–V3 migrations, JPA BaseEntity auditing, [docs/db-conventions.md](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/db-conventions.md)), responsive UI shell ([src/components/AppShell](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/components/AppShell), tokens, responsive layout across mobile/tablet/desktop).
@@ -28,6 +28,7 @@ PlacementDesk is a single-college placement management modular monolith built wi
 - **Day 7 — T13 + T14:** Academic correction requests ([V10__create_academic_correction_requests.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V10__create_academic_correction_requests.sql), student request form [StudentAcademicCorrectionPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/StudentAcademicCorrectionPage.jsx), TPO review [TpoAcademicCorrectionPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoAcademicCorrectionPage.jsx), atomic snapshot version increment on approval, existing verified data unchanged while pending), private versioned resume storage ([V11__create_student_resume_tables.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V11__create_student_resume_tables.sql), Supabase storage integration with signed URLs, active resume selection, [StudentResumesPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/StudentResumesPage.jsx)).
 - **Day 8 — T15 + T16:** Profile experience sections ([V12__add_student_profile_experience_sections.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V12__add_student_profile_experience_sections.sql), projects, internships, certifications, skill tags), student dashboard completeness score ([Dashboard.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/Dashboard.jsx)), TPO 360-degree student detail view ([TpoStudentAdminPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoStudentAdminPage.jsx)), company administration ([V13__create_companies.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V13__create_companies.sql), [TpoCompanyAdminPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoCompanyAdminPage.jsx)), drive draft creation & management ([V14__create_drive_drafts.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V14__create_drive_drafts.sql), [TpoDriveDraftsPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoDriveDraftsPage.jsx), criteria & deadline validation).
 - **Day 9 — T17 + T18:** Audited drive lifecycle ([V15__add_drive_lifecycle_and_criteria_snapshots.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V15__add_drive_lifecycle_and_criteria_snapshots.sql), state machine: DRAFT, PUBLISHED, CLOSED, IN_PROGRESS, COMPLETED, CANCELLED, criteria snapshot freezing on publish, mandatory audit reasons for close/cancel, audited deadline extensions), explainable eligibility engine ([DriveEligibilityService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveEligibilityService.java), preview endpoint `/api/student/drives/{id}/eligibility`, reason codes, fix links in frontend).
+- **Day 10 — T19 + T20:** Student drive discovery ([StudentDriveListingService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingService.java), [DriveEligibilityController.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/DriveEligibilityController.java), [StudentDrivesPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/StudentDrivesPage.jsx), responsive filter/search/pagination controls, URL query param retention, skeleton loader), atomic drive applications ([V16__create_drive_applications.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V16__create_drive_applications.sql), [V17__add_resume_version_to_drive_applications.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V17__add_resume_version_to_drive_applications.sql), [DriveApplicationService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveApplicationService.java), atomic `@Transactional` boundary, submission-time eligibility/deadline recheck, duplicate submission rejection via DB unique constraint `uq_drive_application_student`, point-in-time snapshotting of criteria version, academic version, and active resume version, double-click protection, and structured application receipt card).
 
 ---
 
@@ -48,8 +49,8 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Build and Automated Tests
 * **Command:** `.\mvnw.cmd test` from `backend/`
-* **Result:** `BUILD SUCCESS` (17.8s)
-* **Summary:** 59 tests run, 0 failures, 0 errors, 0 skipped.
+* **Result:** `BUILD SUCCESS` (19.658s)
+* **Summary:** 70 tests run, 0 failures, 0 errors, 0 skipped.
   * `AcademicVerificationServiceTest`: 5 passed
   * `AcademicCorrectionServiceTest`: 4 passed
   * `DriveEligibilityServiceTest`: 9 passed
@@ -60,11 +61,13 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `TpoAccountAdminServiceTest`: 6 passed
   * `StudentProfileServiceTest`: 5 passed
   * `StudentResumeServiceTest`: 5 passed
+  * `DriveApplicationServiceTest`: 7 passed (Added Day 10)
+  * `StudentDriveListingServiceTest`: 4 passed (Added Day 10)
   * `PlacementdeskBackendApplicationTests`: 1 passed (Spring context loads cleanly)
 
 ### Frontend Production Build
 * **Command:** `npm run build` from `frontend/`
-* **Result:** `vite build` completed successfully in 1.17s.
+* **Result:** `vite build` completed successfully in 609ms.
 * **Summary:** 1,910 modules transformed into production assets in `dist/`.
 
 ### Frontend Linting
@@ -74,20 +77,27 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ---
 
-## 5. Strict Day 10+ Freeze & Uncommitted Changes
+## 5. Day 10 Staged Changes & Git Status
 
-The working tree retains 6 modified files containing pre-existing Day 10 T19 work:
+All 12 Day 10 implementation files (code, migration, and tests) are staged in the Git index:
+* `backend/src/main/resources/db/migration/V17__add_resume_version_to_drive_applications.sql`
+* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/entity/DriveApplication.java`
+* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/dto/DriveApplicationResponse.java`
+* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveApplicationService.java`
+* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingService.java`
 * `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/DriveEligibilityController.java`
 * `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/repository/DriveDraftRepository.java`
-* `backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingService.java`
 * `frontend/src/api/authApi.js`
-* `frontend/src/routes/StudentDrivesPage.css`
 * `frontend/src/routes/StudentDrivesPage.jsx`
+* `frontend/src/routes/StudentDrivesPage.css`
+* `backend/src/test/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveApplicationServiceTest.java`
+* `backend/src/test/java/com/placementdesk/placementdesk_backend/companyDrive/service/StudentDriveListingServiceTest.java`
 
-**Rules Enforced:**
-* These files have NOT been modified, staged, committed, or discarded.
-* Day 10 implementation has NOT been completed.
-* Do not commit or push without explicit user authorization.
+**Protected Files & Working Tree State:**
+* Personal learning notes (`docs/day-10-complete-notes.md`) and the protected handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) are local-only and ignored via `.gitignore`.
+* Canonical documentation updates (`docs/*.md`) and `.gitignore` remain unstaged in the working tree.
+* Untracked historical audit report `docs/day-1-to-9-audit-reconciliation.md` remains preserved and untracked.
+* No commit or push has been performed (awaiting explicit user instruction).
 
 ---
 
@@ -103,6 +113,6 @@ The working tree retains 6 modified files containing pre-existing Day 10 T19 wor
 
 ## 7. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 10 — T19 (Student drive discovery) and T20 (Atomic drive applications)**
-* **Handbook Reference:** Lines 636–688 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
-* **Prerequisites:** All Day 1–9 backend APIs, lifecycle audits, criteria snapshots, and eligibility services are verified and operational.
+* **Next Authorized Task:** **Day 11 — T21 (Application tracking and withdrawal) and T22 (Applicant management and safe export)**
+* **Handbook Reference:** Lines 689–745 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Prerequisites:** All Day 1–10 backend APIs, lifecycle audits, criteria snapshots, eligibility services, and drive applications are verified and operational.

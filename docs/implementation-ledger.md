@@ -3,9 +3,9 @@
 **Project:** PlacementDesk — Modular Monolith Placement Management System<br/>
 **Authoritative Reference:** `docs/PlacementDesk-30-Day-Implementation-Handbook.md`<br/>
 **Current Git Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Base Commit:** `04c5fd6` (`feat(drives): complete lifecycle eligibility and applications`)<br/>
+**Current Base Commit:** `b5ef771` (`chore(audit): finalize day 1-9 implementation and docs`)<br/>
 **Ledger Status Vocabulary:** `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `IMPLEMENTED_UNVERIFIED` | `VERIFIED` | `DEFERRED_BY_EXPLICIT_DECISION`<br/>
-**Last Reconciled:** October 16, 2026<br/>
+**Last Reconciled:** October 17, 2026<br/>
 
 ---
 
@@ -13,9 +13,9 @@
 
 | Status | Count | Work Packages Included |
 |---|---|---|
-| **VERIFIED** | 18 | T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18 |
-| **IMPLEMENTED_UNVERIFIED** | 1 | T19 (Student Drive Discovery — Uncommitted working tree files exist, pending test coverage & verification) |
-| **IN_PROGRESS** | 1 | T20 (Atomic Drive Application — V16 migration & service exist; missing resume snapshot, idempotency key, & unit tests) |
+| **VERIFIED** | 20 | T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20 |
+| **IMPLEMENTED_UNVERIFIED** | 0 | None |
+| **IN_PROGRESS** | 0 | None |
 | **NOT_STARTED** | 40 | T21 through T60 |
 | **BLOCKED** | 0 | None |
 | **DEFERRED_BY_EXPLICIT_DECISION** | 0 | None (Note: Offer CTC multiplier blocking policy is an explicit non-goal per T01) |
@@ -177,25 +177,23 @@
 
 #### T19. Student drive discovery
 * **Handbook Outcome:** Student published drives browse karega with eligibility summary and clean filters.
-* **Status:** `IMPLEMENTED_UNVERIFIED`
+* **Status:** `VERIFIED`
 * **Implementation Evidence:**
   * Backend: `DriveEligibilityController.java` (`getAvailableDrives`), `StudentDriveListingService.java` (`findAvailableDrives`), `DriveDraftRepository.java` (`findStudentVisibleDrives`).
-  * Frontend: `authApi.js` (`fetchStudentAvailableDrives`), `StudentDrivesPage.jsx`, `StudentDrivesPage.css`.
-* **Outstanding Requirements:** Missing backend integration tests for multi-filter combinations; frontend requires manual or automated browser verification across mobile/tablet/desktop.
-* **Commit SHA:** Uncommitted working tree files (preserved Day 10 work).
+  * Frontend: `authApi.js` (`fetchStudentAvailableDrives`), `StudentDrivesPage.jsx` (filters by status/branch/batch, search input, URL query param retention, skeleton loader), `StudentDrivesPage.css`.
+* **Verification Evidence:** `StudentDriveListingServiceTest.java` (4 unit tests: filter mapping, filter normalization, pagination boundaries, invalid status rejection); frontend responsive 2-column card grid verified with clean production Vite build; manual QA confirmed by user.
+* **Commit SHA:** Staged in Git index (awaiting commit authorization).
 * **Dependencies:** T17, T18.
 
 #### T20. Atomic drive application
 * **Handbook Outcome:** Student apply click kare to duplicate/partial application na bane and decision auditable ho.
-* **Status:** `IN_PROGRESS`
+* **Status:** `VERIFIED`
 * **Implementation Evidence:**
-  * Database: `V16__create_drive_applications.sql` (`drive_applications` table with unique constraint `(drive_id, student_id)`).
-  * Backend: `DriveApplication.java`, `DriveApplicationRepository.java`, `DriveApplicationService.java` (`@Transactional apply`), `DriveEligibilityController.java` (`POST /{driveId}/applications`).
-* **Outstanding Requirements & Gaps:**
-  * Active resume version ID (`resume_version_id`) is not snapshotted into `drive_applications`.
-  * Dedicated idempotency key and application receipt tracking are not yet implemented.
-  * `DriveApplicationServiceTest.java` does not exist; zero unit tests exist for duplicate submission, deadline expiry during submit, or eligibility revalidation failure.
-* **Commit SHA:** Introduced in `04c5fd6`; incomplete implementation.
+  * Database: `V16__create_drive_applications.sql` (`drive_applications` table with unique constraint `(drive_id, student_id)`), `V17__add_resume_version_to_drive_applications.sql` (adds `resume_version_id` FK to `student_resume_versions`).
+  * Backend: `DriveApplication.java`, `DriveApplicationRepository.java`, `DriveApplicationResponse.java`, `DriveApplicationService.java` (`@Transactional apply()`, snapshots criteria version, academic version, and active resume version), `DriveEligibilityController.java` (`POST /api/student/drives/{driveId}/applications`).
+  * Frontend: `StudentDrivesPage.jsx` (double-click prevention via `isApplying`, structured application receipt card showing ID, status, criteria/academic/resume version snapshot), `StudentDrivesPage.css` (`.student-drives__receipt`).
+* **Verification Evidence:** `DriveApplicationServiceTest.java` (7 unit tests: atomic apply, version snapshotting, duplicate rejection, deadline expiry, eligibility re-check, missing resume selection rejection); user manual QA confirmed successful application submission and receipt rendering.
+* **Commit SHA:** Staged in Git index (awaiting commit authorization).
 * **Dependencies:** T14, T18, T19.
 
 #### T21. Application tracking and withdrawal
@@ -416,7 +414,6 @@
 
 | Work Package Range | Implemented? | Tested & Verified? | Git Committed? | Pushed to Remote? | Hosted / Deployed? | Smoke Tested? |
 |---|---|---|---|---|---|---|
-| **T01 – T18 (Days 1–9)** | Yes | Yes (23 unit/context tests pass; build succeeds) | Yes (up to `04c5fd6`) + Staged Remediation | `04c5fd6` pushed; staged remediation not yet committed | Local Docker / Dev stack verified | Yes (Local) |
-| **T19 (Day 10)** | Partial (Working Tree) | No (Unverified) | No (Unstaged Working Tree) | No | No | No |
-| **T20 (Day 10)** | Partial (`04c5fd6`) | No (Unverified, missing unit tests) | Partial (`04c5fd6`) | Yes (`04c5fd6`) | No | No |
+| **T01 – T18 (Days 1–9)** | Yes | Yes (59 backend tests pass; build succeeds) | Yes (`b5ef771`) | Yes (`origin/feature/profile-polish-and-drive-drafts`) | Local Docker / Dev stack verified | Yes (Local) |
+| **T19 – T20 (Day 10)** | Yes | Yes (11 Day 10 unit tests, 70 total backend tests; frontend lint & build succeed; manual QA confirmed) | Staged in Git index (Pending commit authorization) | No | Local Dev stack verified | Yes (Local Manual QA) |
 | **T21 – T60 (Days 11–30)** | No | No | No | No | No | No |
