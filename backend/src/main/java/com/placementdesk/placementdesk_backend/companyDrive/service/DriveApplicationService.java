@@ -1,15 +1,22 @@
 package com.placementdesk.placementdesk_backend.companyDrive.service;
 
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveApplicationResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveApplicationTimelineResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveEligibilityResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.StudentApplicationSummaryResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplication;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplicationAuditLog;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveCriteriaSnapshot;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationAuditLogRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveCriteriaSnapshotRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
 import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
-import java.util.Objects;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,21 +26,27 @@ public class DriveApplicationService {
     private final DriveEligibilityService driveEligibilityService;
     private final DriveApplicationRepository applicationRepository;
     private final DriveDraftRepository driveDraftRepository;
+    private final DriveCriteriaSnapshotRepository snapshotRepository;
     private final UserRepository userRepository;
     private final StudentResumeService studentResumeService;
+    private final DriveApplicationAuditLogRepository auditLogRepository;
 
     public DriveApplicationService(
         DriveEligibilityService driveEligibilityService,
         DriveApplicationRepository applicationRepository,
         DriveDraftRepository driveDraftRepository,
+        DriveCriteriaSnapshotRepository snapshotRepository,
         UserRepository userRepository,
-        StudentResumeService studentResumeService
+        StudentResumeService studentResumeService,
+        DriveApplicationAuditLogRepository auditLogRepository
     ) {
         this.driveEligibilityService = driveEligibilityService;
         this.applicationRepository = applicationRepository;
         this.driveDraftRepository = driveDraftRepository;
+        this.snapshotRepository = snapshotRepository;
         this.userRepository = userRepository;
         this.studentResumeService = studentResumeService;
+        this.auditLogRepository = auditLogRepository;
     }
 
     @Transactional
@@ -100,6 +113,15 @@ public class DriveApplicationService {
 
         DriveApplication saved = applicationRepository.save(application);
 
+        DriveApplicationAuditLog auditLog = new DriveApplicationAuditLog();
+        auditLog.setApplication(saved);
+        auditLog.setActor(student);
+        auditLog.setEventType("APPLIED");
+        auditLog.setFromStatus(null);
+        auditLog.setToStatus(saved.getStatus());
+        auditLog.setReason("Application submitted");
+        auditLogRepository.save(auditLog);
+
         return new DriveApplicationResponse(
             saved.getId(),
             drive.getId(),
@@ -108,6 +130,218 @@ public class DriveApplicationService {
             saved.getCriteriaVersion(),
             saved.getAcademicVersion(),
             saved.getResumeVersionId()
+        );
+    }
+
+    @Transactional
+    public DriveApplicationResponse withdraw(
+        Long applicationId,
+        String studentEmail,
+        String reason
+    ) {
+        if (applicationId == null) {
+            throw new IllegalArgumentException("Application ID is required");
+        }
+
+        if (studentEmail == null || studentEmail.isBlank()) {
+            throw new IllegalArgumentException("Student email is required");
+        }
+
+        String sanitizedReason = (reason != null && !reason.isBlank()) ? reason.trim() : null;
+        if (sanitizedReason != null && sanitizedReason.length() > 500) {
+            throw new IllegalArgumentException("Withdrawal reason must not exceed 500 characters");
+        }
+
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Student account not found")
+            );
+
+        DriveApplication application = applicationRepository.findById(applicationId)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Application not found")
+            );
+
+        if (!application.getStudent().getId().equals(student.getId())) {
+            throw new IllegalArgumentException("Application not found");
+        }
+
+        if (!"SUBMITTED".equals(application.getStatus())) {
+            throw new IllegalStateException(
+                "Application cannot be withdrawn in its current status: " + application.getStatus()
+            );
+        }
+
+        DriveDraft drive = application.getDrive();
+        if (!"PUBLISHED".equals(drive.getStatus()) && !"IN_PROGRESS".equals(drive.getStatus())) {
+            throw new IllegalStateException(
+                "Withdrawal is not allowed when drive status is " + drive.getStatus()
+            );
+        }
+
+        DriveCriteriaSnapshot snapshot = snapshotRepository
+            .findTopByDrive_IdOrderByCriteriaVersionDesc(drive.getId())
+            .orElse(null);
+
+        if (snapshot != null && snapshot.getApplicationDeadline() != null) {
+            if (LocalDateTime.now().isAfter(snapshot.getApplicationDeadline())) {
+                throw new IllegalStateException(
+                    "Withdrawal deadline has passed for this drive"
+                );
+            }
+        }
+
+        String oldStatus = application.getStatus();
+        application.setStatus("WITHDRAWN");
+        application.setWithdrawalReason(sanitizedReason);
+        application.setWithdrawnAt(LocalDateTime.now());
+
+        DriveApplication saved = applicationRepository.save(application);
+
+        DriveApplicationAuditLog auditLog = new DriveApplicationAuditLog();
+        auditLog.setApplication(saved);
+        auditLog.setActor(student);
+        auditLog.setEventType("WITHDRAWN");
+        auditLog.setFromStatus(oldStatus);
+        auditLog.setToStatus("WITHDRAWN");
+        auditLog.setReason(sanitizedReason);
+        auditLogRepository.save(auditLog);
+
+        return new DriveApplicationResponse(
+            saved.getId(),
+            drive.getId(),
+            saved.getStatus(),
+            saved.getAppliedAt(),
+            saved.getCriteriaVersion(),
+            saved.getAcademicVersion(),
+            saved.getResumeVersionId()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentApplicationSummaryResponse> getStudentApplications(String studentEmail) {
+        if (studentEmail == null || studentEmail.isBlank()) {
+            throw new IllegalArgumentException("Student email is required");
+        }
+
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Student account not found")
+            );
+
+        List<DriveApplication> applications = applicationRepository
+            .findByStudent_IdOrderByAppliedAtDesc(student.getId());
+
+        LocalDateTime now = LocalDateTime.now();
+
+        return applications.stream().map(app -> {
+            DriveDraft drive = app.getDrive();
+            DriveCriteriaSnapshot snapshot = snapshotRepository
+                .findTopByDrive_IdOrderByCriteriaVersionDesc(drive.getId())
+                .orElse(null);
+            LocalDateTime deadline = snapshot == null ? null : snapshot.getApplicationDeadline();
+
+            boolean canWithdraw = "SUBMITTED".equals(app.getStatus())
+                && ("PUBLISHED".equals(drive.getStatus()) || "IN_PROGRESS".equals(drive.getStatus()))
+                && (deadline == null || now.isBefore(deadline));
+
+            return new StudentApplicationSummaryResponse(
+                app.getId(),
+                drive.getId(),
+                drive.getCompany() != null ? drive.getCompany().getName() : null,
+                drive.getTitle(),
+                drive.getRole(),
+                drive.getLocation(),
+                drive.getStatus(),
+                deadline,
+                app.getStatus(),
+                app.getAppliedAt(),
+                app.getWithdrawnAt(),
+                app.getWithdrawalReason(),
+                app.getCriteriaVersion(),
+                app.getAcademicVersion(),
+                app.getResumeVersionId(),
+                canWithdraw
+            );
+        }).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DriveApplicationTimelineResponse getStudentApplicationTimeline(
+        Long applicationId,
+        String studentEmail
+    ) {
+        if (applicationId == null) {
+            throw new IllegalArgumentException("Application ID is required");
+        }
+
+        if (studentEmail == null || studentEmail.isBlank()) {
+            throw new IllegalArgumentException("Student email is required");
+        }
+
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Student account not found")
+            );
+
+        DriveApplication application = applicationRepository.findById(applicationId)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Application not found")
+            );
+
+        if (!application.getStudent().getId().equals(student.getId())) {
+            throw new IllegalArgumentException("Application not found");
+        }
+
+        return buildTimelineResponse(application);
+    }
+
+    @Transactional(readOnly = true)
+    public DriveApplicationTimelineResponse getTpoApplicationTimeline(Long applicationId) {
+        if (applicationId == null) {
+            throw new IllegalArgumentException("Application ID is required");
+        }
+
+        DriveApplication application = applicationRepository.findById(applicationId)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Application not found")
+            );
+
+        return buildTimelineResponse(application);
+    }
+
+    private DriveApplicationTimelineResponse buildTimelineResponse(DriveApplication application) {
+        List<DriveApplicationAuditLog> logs = auditLogRepository
+            .findByApplication_IdOrderByCreatedAtAsc(application.getId());
+
+        List<DriveApplicationTimelineResponse.TimelineEvent> events = logs.stream()
+            .map(log -> new DriveApplicationTimelineResponse.TimelineEvent(
+                log.getId(),
+                log.getEventType(),
+                log.getFromStatus(),
+                log.getToStatus(),
+                log.getActor() != null && log.getActor().getRole() != null ? log.getActor().getRole().getName() : "UNKNOWN",
+                log.getActor() != null ? log.getActor().getEmail() : "system",
+                log.getReason(),
+                log.getCreatedAt()
+            ))
+            .toList();
+
+        DriveDraft drive = application.getDrive();
+
+        return new DriveApplicationTimelineResponse(
+            application.getId(),
+            drive.getId(),
+            drive.getCompany() != null ? drive.getCompany().getName() : null,
+            drive.getTitle(),
+            application.getStatus(),
+            application.getAppliedAt(),
+            application.getWithdrawnAt(),
+            application.getWithdrawalReason(),
+            application.getCriteriaVersion(),
+            application.getAcademicVersion(),
+            application.getResumeVersionId(),
+            events
         );
     }
 }

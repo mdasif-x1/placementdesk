@@ -535,6 +535,23 @@ export default function StudentDrivesPage() {
                             </div>
                           )}
                         </dl>
+                        <div style={{ marginTop: '12px' }}>
+                          <Link
+                            to="/applications"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              fontSize: '0.85rem',
+                              fontWeight: '600',
+                              color: '#253b62',
+                              textDecoration: 'underline',
+                            }}
+                          >
+                            Track in My Applications
+                            <ArrowRight size={14} aria-hidden="true" />
+                          </Link>
+                        </div>
                       </div>
                     )}
 

@@ -41,6 +41,12 @@ const NAV_ITEMS = [
      icon: BriefcaseBusiness,
      roles: ['STUDENT'],
    },
+   {
+     label: 'My applications',
+     path: '/applications',
+     icon: ClipboardCheck,
+     roles: ['STUDENT'],
+   },
   {
     label: 'Students',
     path: '/admin/students',

@@ -57,4 +57,13 @@ public class DriveApplication {
 
     @Column(name = "applied_at", nullable = false, insertable = false, updatable = false)
     private LocalDateTime appliedAt;
+
+    @Column(name = "withdrawal_reason", length = 500)
+    private String withdrawalReason;
+
+    @Column(name = "withdrawn_at")
+    private LocalDateTime withdrawnAt;
+
+    @Column(name = "updated_at", insertable = false, updatable = false)
+    private LocalDateTime updatedAt;
 }

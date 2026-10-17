@@ -667,3 +667,44 @@ export async function applyToStudentDrive(driveId) {
 
   return readResponse(response, 'Unable to submit drive application');
 }
+
+export async function fetchStudentApplications() {
+  const response = await fetch(`${API_BASE}/api/student/applications`, {
+    credentials: 'include',
+  });
+
+  return readResponse(response, 'Unable to load applications');
+}
+
+export async function fetchApplicationTimeline(applicationId) {
+  const response = await fetch(
+    `${API_BASE}/api/student/applications/${applicationId}/timeline`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load application timeline');
+}
+
+export async function withdrawApplication(applicationId, reason) {
+  const response = await fetch(
+    `${API_BASE}/api/student/applications/${applicationId}/withdraw`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: reason || null }),
+    },
+  );
+
+  return readResponse(response, 'Unable to withdraw application');
+}
+
+export async function fetchTpoApplicationTimeline(applicationId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/applications/${applicationId}/timeline`,
+    { credentials: 'include' },
+  );
+
+  return readResponse(response, 'Unable to load audit timeline');
+}
+

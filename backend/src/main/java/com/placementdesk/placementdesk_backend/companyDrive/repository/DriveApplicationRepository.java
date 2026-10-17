@@ -16,4 +16,9 @@ public interface DriveApplicationRepository
         Long applicationId,
         Long studentId
     );
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"drive", "drive.company"})
+    java.util.List<DriveApplication> findByStudent_IdOrderByAppliedAtDesc(
+        Long studentId
+    );
 }
