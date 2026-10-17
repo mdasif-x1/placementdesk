@@ -609,8 +609,12 @@ export async function extendTpoDriveDeadline(driveId, newDeadline, reason) {
   return readResponse(response, 'Unable to extend drive deadline');
 }
 
+
 export async function fetchStudentAvailableDrives({
   search = '',
+  branch = '',
+  batch = '',
+  status = '',
   page = 0,
   size = 10,
 } = {}) {
@@ -621,6 +625,18 @@ export async function fetchStudentAvailableDrives({
 
   if (search.trim()) {
     params.set('search', search.trim());
+  }
+
+  if (branch.trim()) {
+    params.set('branch', branch.trim());
+  }
+
+  if (batch.trim()) {
+    params.set('batch', batch.trim());
+  }
+
+  if (status.trim()) {
+    params.set('status', status.trim());
   }
 
   const response = await fetch(

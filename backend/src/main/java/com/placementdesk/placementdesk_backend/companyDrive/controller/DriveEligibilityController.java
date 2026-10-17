@@ -1,3 +1,4 @@
+
 package com.placementdesk.placementdesk_backend.companyDrive.controller;
 
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveApplicationResponse;
@@ -38,11 +39,17 @@ public class DriveEligibilityController {
     @GetMapping
     public Page<StudentDriveResponse> getAvailableDrives(
         @RequestParam(required = false) String search,
+        @RequestParam(required = false) String branch,
+        @RequestParam(required = false) String batch,
+        @RequestParam(required = false) String status,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size
     ) {
         return studentDriveListingService.findAvailableDrives(
             search,
+            branch,
+            batch,
+            status,
             page,
             size
         );

@@ -8,5 +8,6 @@ public record DriveApplicationResponse(
     String status,
     LocalDateTime appliedAt,
     Integer criteriaVersion,
-    Long academicVersion
+    Long academicVersion,
+    Long resumeVersionId
 ) {}

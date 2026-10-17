@@ -25,9 +25,13 @@ public class StudentDriveListingService {
         this.snapshotRepository = snapshotRepository;
     }
 
+
     @Transactional(readOnly = true)
     public Page<StudentDriveResponse> findAvailableDrives(
         String search,
+        String branch,
+        String batch,
+        String status,
         int page,
         int size
     ) {
@@ -43,16 +47,43 @@ public class StudentDriveListingService {
             );
         }
 
-        String normalizedSearch =
-            search == null || search.isBlank()
-                ? null
-                : search.trim();
+        String normalizedSearch = normalizeFilter(search);
+        String normalizedBranch = normalizeFilter(branch);
+        String normalizedBatch = normalizeFilter(batch);
+        String normalizedStatus = normalizeFilter(status);
+
+        if (normalizedStatus != null) {
+            normalizedStatus = normalizedStatus.toUpperCase();
+
+            if (!java.util.Set.of(
+                "PUBLISHED",
+                "IN_PROGRESS",
+                "CLOSED",
+                "COMPLETED",
+                "CANCELLED"
+            ).contains(normalizedStatus)) {
+                throw new IllegalArgumentException(
+                    "Unsupported drive status"
+                );
+            }
+        }
 
         Pageable pageable = PageRequest.of(page, size);
 
-        return driveDraftRepository
-            .findStudentVisibleDrives(normalizedSearch, pageable)
+        return driveDraftRepository.findStudentVisibleDrives(
+                normalizedStatus,
+                normalizedSearch,
+                normalizedBranch,
+                normalizedBatch,
+                pageable
+            )
             .map(this::toResponse);
+    }
+
+    private String normalizeFilter(String value) {
+        return value == null || value.isBlank()
+            ? null
+            : value.trim();
     }
 
     private StudentDriveResponse toResponse(DriveDraft drive) {

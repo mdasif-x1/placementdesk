@@ -8,6 +8,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveAppl
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,17 +20,20 @@ public class DriveApplicationService {
     private final DriveApplicationRepository applicationRepository;
     private final DriveDraftRepository driveDraftRepository;
     private final UserRepository userRepository;
+    private final StudentResumeService studentResumeService;
 
     public DriveApplicationService(
         DriveEligibilityService driveEligibilityService,
         DriveApplicationRepository applicationRepository,
         DriveDraftRepository driveDraftRepository,
-        UserRepository userRepository
+        UserRepository userRepository,
+        StudentResumeService studentResumeService
     ) {
         this.driveEligibilityService = driveEligibilityService;
         this.applicationRepository = applicationRepository;
         this.driveDraftRepository = driveDraftRepository;
         this.userRepository = userRepository;
+        this.studentResumeService = studentResumeService;
     }
 
     @Transactional
@@ -83,11 +87,15 @@ public class DriveApplicationService {
                 new IllegalArgumentException("Drive not found")
             );
 
+        Long resumeVersionId = studentResumeService
+            .requireActiveResumeVersionIdForApplication(studentEmail);
+
         DriveApplication application = new DriveApplication();
         application.setDrive(drive);
         application.setStudent(student);
         application.setCriteriaVersion(eligibility.criteriaVersion());
         application.setAcademicVersion(eligibility.academicVersion());
+        application.setResumeVersionId(resumeVersionId);
         application.setStatus("SUBMITTED");
 
         DriveApplication saved = applicationRepository.save(application);
@@ -98,7 +106,8 @@ public class DriveApplicationService {
             saved.getStatus(),
             saved.getAppliedAt(),
             saved.getCriteriaVersion(),
-            saved.getAcademicVersion()
+            saved.getAcademicVersion(),
+            saved.getResumeVersionId()
         );
     }
 }

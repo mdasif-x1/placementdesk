@@ -49,6 +49,9 @@ public class DriveApplication {
     @Column(name = "academic_version", nullable = false)
     private Long academicVersion;
 
+    @Column(name = "resume_version_id")
+    private Long resumeVersionId;
+
     @Column(nullable = false, length = 30)
     private String status = "SUBMITTED";
 
