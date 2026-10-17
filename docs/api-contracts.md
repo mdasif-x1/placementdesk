@@ -284,3 +284,45 @@ All endpoints require `ROLE_STUDENT`.
 * **Errors:**
   * `400 Bad Request`: Invalid or missing drive ID.
   * `409 Conflict / 500 IllegalStateException`: Ineligible student, passed deadline, missing active resume selection, or duplicate application.
+
+---
+
+## 9. Application Tracking, Withdrawal, and Applicant Review (Day 11: T21, T22)
+
+### `GET /api/student/applications`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Lists all applications submitted by the authenticated student, ordered chronologically descending (`appliedAt DESC`).
+* **Success `200 OK`:** Array of `StudentApplicationResponse` records.
+
+### `GET /api/student/applications/{applicationId}/timeline`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Returns the chronological status transition history and audit log for the student's own application.
+
+### `POST /api/student/applications/{applicationId}/withdraw`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Irreversibly withdraws an application.
+* **Preconditions:** Drive status must be `PUBLISHED` or `IN_PROGRESS`; application deadline must not have passed; application status must be `SUBMITTED`.
+* **Payload:** `WithdrawApplicationRequest` (`reason`: mandatory string up to 500 chars).
+* **Success `200 OK`:** `ApplicationWithdrawalResponse`.
+
+### `GET /api/tpo/drives/{driveId}/applicants`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns paginated, enriched applicant review records with deterministic sorting (`ORDER BY appliedAt DESC, id DESC`).
+* **Query Parameters:**
+  * `branch` (optional string): Filter by student branch.
+  * `status` (optional string): Filter by application status (`SUBMITTED`, `UNDER_REVIEW`, `IN_PROCESS`, `SHORTLISTED`, `SELECTED`, `REJECTED`, `WITHDRAWN`).
+  * `search` (optional string): Case-insensitive match on student name, roll number, or email.
+  * `eligibilityReason` (optional string): 7-option compliance filter: `ELIGIBLE`, `PROFILE_INCOMPLETE`, `ACADEMICS_UNVERIFIED`, `CGPA_LOW`, `BACKLOG_LIMIT`, `BRANCH_NOT_ALLOWED`, `BATCH_NOT_ALLOWED`.
+  * `page` (optional int, default `0`).
+  * `size` (optional int, default `20`, max `100`).
+* **Success `200 OK`:** Page of `ApplicantReviewResponse`.
+
+### `GET /api/tpo/drives/{driveId}/applicants/export`
+* **Role:** `ROLE_TPO`
+* **Description:** Streams a spreadsheet-safe CSV export of applicants filtered by branch, status, search, and eligibilityReason.
+* **CSV Format:** Includes `Student ID` at column index 4. Formula injection characters (`=`, `+`, `-`, `@`, `\t`, `\r`) are neutralized with a leading single quote. Sensitive credentials excluded.
+
+### `GET /api/tpo/applications/{applicationId}/timeline`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns full audit timeline and reason logs for any drive application.
+

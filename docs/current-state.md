@@ -12,10 +12,12 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 11 Scope:** Fully implemented, verified, tested, and checkpointed with dedicated commits.
+* **Day 1 through Day 11 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
 * **Day 11 (T21 & T22):**
   - **T21 (Application Tracking & Withdrawal):** Student application tracking, audit-backed chronological status timeline, irreversible withdrawal within allowed window (drive `PUBLISHED` or `IN_PROGRESS`, strictly before application deadline, application in `SUBMITTED` status, reason up to 500 chars), duplicate reapplication permanently blocked via DB unique constraint.
-  - **T22 (Applicant Management & Safe CSV Export):** TPO applicant review dashboard with multi-criteria filtering (branch, status, search), deterministic sorting and pagination, batch prefetching avoiding N+1 queries, Apache Commons CSV 1.14.0 export with spreadsheet formula injection protection (`=`, `+`, `-`, `@`, `\t`, `\r` neutralized with leading `'`), proper RFC 4180 quoting, and sensitive credential exclusion.
+  - **T22 (Applicant Management & Safe CSV Export):** TPO applicant review dashboard with multi-criteria filtering (branch, status, search, and 7-option eligibility compliance filter without DB migration), deterministic sorting and pagination (`ORDER BY appliedAt DESC, id DESC`), batch prefetching avoiding N+1 queries, Apache Commons CSV 1.14.0 export with numeric `Student ID` at column index 4, spreadsheet formula injection protection (`=`, `+`, `-`, `@`, `\t`, `\r` neutralized with leading `'`), proper RFC 4180 quoting, and sensitive credential exclusion.
+  - **Seven-Option Eligibility Filter Implementation:** Evaluates current applicant compliance across `ELIGIBLE`, `PROFILE_INCOMPLETE`, `ACADEMICS_UNVERIFIED`, `CGPA_LOW`, `BACKLOG_LIMIT`, `BRANCH_NOT_ALLOWED`, and `BATCH_NOT_ALLOWED`. To match `DriveEligibilityService.evaluate()` condition order, `CGPA_LOW` and `BACKLOG_LIMIT` apply strictly to VERIFIED academic records. Applicants with missing profiles or unverified/missing academic records are classified under `ACADEMICS_UNVERIFIED` (and `PROFILE_INCOMPLETE` where profile is defective). Multi-rule violations match independently.
+  - **Pagination Drift Documentation:** Standard offset `Pageable` is retained provisionally with deterministic sorting. Under concurrent applicant submissions during page navigation, offset drift (duplicate display across pages or skipped records) remains a documented operational trade-off until keyset/cursor pagination is introduced.
 
 ---
 
@@ -41,8 +43,8 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Build and Automated Tests
 * **Command:** `.\mvnw.cmd test` from `backend/`
-* **Result:** `BUILD SUCCESS` (27.657s)
-* **Summary:** 93 tests run, 0 failures, 0 errors, 0 skipped.
+* **Result:** `BUILD SUCCESS` (22.075s)
+* **Summary:** 103 tests run, 0 failures, 0 errors, 0 skipped.
   * `AcademicVerificationServiceTest`: 5 passed
   * `AcademicCorrectionServiceTest`: 4 passed
   * `DriveEligibilityServiceTest`: 9 passed
@@ -56,7 +58,8 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `DriveApplicationServiceTest`: 16 passed (Extended Day 11 with withdrawal, deadline recheck, audit logs, timelines)
   * `StudentDriveListingServiceTest`: 4 passed
   * `CsvFormulaSanitizerTest`: 8 passed (Added Day 11: formula prefixes `=`, `+`, `-`, `@`, `\t`, `\r`, safe strings, null/empty)
-  * `TpoApplicantManagementServiceTest`: 6 passed (Added Day 11: enriched responses, pagination, unsupported status, formula neutralization, comma/quote escaping)
+  * `TpoApplicantManagementServiceTest`: 7 passed (Added Day 11: enriched responses, pagination, unsupported status, unsupported eligibility filter, Student ID at CSV index 4, formula neutralization, comma/quote escaping)
+  * `DriveApplicationRepositoryTest`: 9 passed (Added Day 11: comprehensive real JPQL tests against in-memory H2 MySQL mode covering all 7 compliance filter options, NULL/missing profiles and records, and overlapping multi-rule violations)
   * `PlacementdeskBackendApplicationTests`: 1 passed (Spring Boot 4.1.1 context startup with H2 test profile)
 
 ### Frontend Production Build

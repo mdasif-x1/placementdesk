@@ -37,6 +37,7 @@ public class TpoApplicantController {
         @RequestParam(required = false) String branch,
         @RequestParam(required = false) String status,
         @RequestParam(required = false) String search,
+        @RequestParam(required = false) String eligibilityReason,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size
     ) {
@@ -45,6 +46,7 @@ public class TpoApplicantController {
             branch,
             status,
             search,
+            eligibilityReason,
             page,
             size
         );
@@ -56,6 +58,7 @@ public class TpoApplicantController {
         @RequestParam(required = false) String branch,
         @RequestParam(required = false) String status,
         @RequestParam(required = false) String search,
+        @RequestParam(required = false) String eligibilityReason,
         HttpServletResponse response
     ) throws IOException {
         response.setContentType("text/csv; charset=UTF-8");
@@ -69,6 +72,7 @@ public class TpoApplicantController {
             branch,
             status,
             search,
+            eligibilityReason,
             response.getWriter()
         );
     }

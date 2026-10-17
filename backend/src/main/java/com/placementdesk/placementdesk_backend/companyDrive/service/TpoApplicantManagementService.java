@@ -4,15 +4,20 @@ import com.placementdesk.placementdesk_backend.academicVerification.entity.Acade
 import com.placementdesk.placementdesk_backend.academicVerification.repository.AcademicRecordRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.ApplicantReviewResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplication;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveCriteriaSnapshot;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveCriteriaSnapshotRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
 import java.io.IOException;
 import java.io.Writer;
+import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -36,6 +41,7 @@ public class TpoApplicantManagementService {
         "Drive ID",
         "Company Name",
         "Drive Title",
+        "Student ID",
         "Student Name",
         "Roll Number",
         "Student Email",
@@ -62,21 +68,34 @@ public class TpoApplicantManagementService {
         "WITHDRAWN"
     );
 
+    private static final Set<String> ALLOWED_ELIGIBILITY_REASONS = Set.of(
+        "ELIGIBLE",
+        "PROFILE_INCOMPLETE",
+        "ACADEMICS_UNVERIFIED",
+        "CGPA_LOW",
+        "BACKLOG_LIMIT",
+        "BRANCH_NOT_ALLOWED",
+        "BATCH_NOT_ALLOWED"
+    );
+
     private final DriveApplicationRepository applicationRepository;
     private final DriveDraftRepository driveDraftRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final AcademicRecordRepository academicRecordRepository;
+    private final DriveCriteriaSnapshotRepository driveCriteriaSnapshotRepository;
 
     public TpoApplicantManagementService(
         DriveApplicationRepository applicationRepository,
         DriveDraftRepository driveDraftRepository,
         StudentProfileRepository studentProfileRepository,
-        AcademicRecordRepository academicRecordRepository
+        AcademicRecordRepository academicRecordRepository,
+        DriveCriteriaSnapshotRepository driveCriteriaSnapshotRepository
     ) {
         this.applicationRepository = applicationRepository;
         this.driveDraftRepository = driveDraftRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.academicRecordRepository = academicRecordRepository;
+        this.driveCriteriaSnapshotRepository = driveCriteriaSnapshotRepository;
     }
 
     @Transactional(readOnly = true)
@@ -85,6 +104,7 @@ public class TpoApplicantManagementService {
         String branch,
         String status,
         String search,
+        String eligibilityReason,
         int page,
         int size
     ) {
@@ -105,14 +125,24 @@ public class TpoApplicantManagementService {
 
         String normalizedStatus = normalizeFilter(status);
         if (normalizedStatus != null) {
-            normalizedStatus = normalizedStatus.toUpperCase();
+            normalizedStatus = normalizedStatus.toUpperCase(Locale.ROOT);
             if (!ALLOWED_STATUSES.contains(normalizedStatus)) {
                 throw new IllegalArgumentException("Unsupported application status: " + status);
             }
         }
 
+        String normalizedEligibilityReason = normalizeFilter(eligibilityReason);
+        if (normalizedEligibilityReason != null) {
+            normalizedEligibilityReason = normalizedEligibilityReason.toUpperCase(Locale.ROOT);
+            if (!ALLOWED_ELIGIBILITY_REASONS.contains(normalizedEligibilityReason)) {
+                throw new IllegalArgumentException("Unsupported eligibility filter: " + eligibilityReason);
+            }
+        }
+
         String normalizedBranch = normalizeFilter(branch);
         String normalizedSearch = normalizeFilter(search);
+
+        ParsedDriveCriteria criteria = parseDriveCriteria(driveId);
 
         Pageable pageable = PageRequest.of(page, size);
         Page<DriveApplication> applications = applicationRepository.findDriveApplicants(
@@ -120,6 +150,12 @@ public class TpoApplicantManagementService {
             normalizedStatus,
             normalizedBranch,
             normalizedSearch,
+            normalizedEligibilityReason,
+            criteria.minCgpa(),
+            criteria.maxBacklogs(),
+            criteria.eligibleBatch(),
+            criteria.branchParams(),
+            criteria.hasAllowedBranches(),
             pageable
         );
 
@@ -140,6 +176,7 @@ public class TpoApplicantManagementService {
         String branch,
         String status,
         String search,
+        String eligibilityReason,
         Writer writer
     ) throws IOException {
         if (driveId == null) {
@@ -151,20 +188,36 @@ public class TpoApplicantManagementService {
 
         String normalizedStatus = normalizeFilter(status);
         if (normalizedStatus != null) {
-            normalizedStatus = normalizedStatus.toUpperCase();
+            normalizedStatus = normalizedStatus.toUpperCase(Locale.ROOT);
             if (!ALLOWED_STATUSES.contains(normalizedStatus)) {
                 throw new IllegalArgumentException("Unsupported application status: " + status);
+            }
+        }
+
+        String normalizedEligibilityReason = normalizeFilter(eligibilityReason);
+        if (normalizedEligibilityReason != null) {
+            normalizedEligibilityReason = normalizedEligibilityReason.toUpperCase(Locale.ROOT);
+            if (!ALLOWED_ELIGIBILITY_REASONS.contains(normalizedEligibilityReason)) {
+                throw new IllegalArgumentException("Unsupported eligibility filter: " + eligibilityReason);
             }
         }
 
         String normalizedBranch = normalizeFilter(branch);
         String normalizedSearch = normalizeFilter(search);
 
+        ParsedDriveCriteria criteria = parseDriveCriteria(driveId);
+
         List<DriveApplication> applications = applicationRepository.findAllDriveApplicants(
             driveId,
             normalizedStatus,
             normalizedBranch,
-            normalizedSearch
+            normalizedSearch,
+            normalizedEligibilityReason,
+            criteria.minCgpa(),
+            criteria.maxBacklogs(),
+            criteria.eligibleBatch(),
+            criteria.branchParams(),
+            criteria.hasAllowedBranches()
         );
 
         List<Long> studentUserIds = applications.stream()
@@ -190,6 +243,7 @@ public class TpoApplicantManagementService {
                     drive.getId(),
                     CsvFormulaSanitizer.sanitize(drive.getCompany() != null ? drive.getCompany().getName() : ""),
                     CsvFormulaSanitizer.sanitize(drive.getTitle()),
+                    studentId,
                     CsvFormulaSanitizer.sanitize(profile != null ? profile.getFullName() : ""),
                     CsvFormulaSanitizer.sanitize(profile != null ? profile.getRollNumber() : ""),
                     CsvFormulaSanitizer.sanitize(app.getStudent().getEmail()),
@@ -209,6 +263,58 @@ public class TpoApplicantManagementService {
             printer.flush();
         }
     }
+
+    private ParsedDriveCriteria parseDriveCriteria(Long driveId) {
+        DriveCriteriaSnapshot snapshot = driveCriteriaSnapshotRepository
+            .findTopByDrive_IdOrderByCriteriaVersionDesc(driveId)
+            .orElse(null);
+
+        BigDecimal minCgpa = snapshot != null ? snapshot.getMinimumCgpa() : null;
+        Integer maxBacklogs = snapshot != null ? snapshot.getMaximumBacklogs() : null;
+        String eligibleBatch = snapshot != null && snapshot.getEligibleBatch() != null && !snapshot.getEligibleBatch().isBlank()
+            ? snapshot.getEligibleBatch().trim()
+            : null;
+
+        List<String> allowedBranches = List.of();
+        boolean hasAllowedBranches = false;
+
+        if (snapshot != null && snapshot.getEligibleBranches() != null && !snapshot.getEligibleBranches().isBlank()) {
+            List<String> parsed = Arrays.stream(
+                    snapshot.getEligibleBranches()
+                        .replace("[", "")
+                        .replace("]", "")
+                        .replace("\"", "")
+                        .split("[,\\r\\n]+")
+                )
+                .map(String::trim)
+                .filter(b -> !b.isEmpty())
+                .map(b -> b.toLowerCase(Locale.ROOT))
+                .distinct()
+                .toList();
+            if (!parsed.isEmpty()) {
+                allowedBranches = parsed;
+                hasAllowedBranches = true;
+            }
+        }
+
+        List<String> branchParams = hasAllowedBranches ? allowedBranches : List.of("__NONE__");
+
+        return new ParsedDriveCriteria(
+            minCgpa,
+            maxBacklogs,
+            eligibleBatch,
+            branchParams,
+            hasAllowedBranches
+        );
+    }
+
+    private record ParsedDriveCriteria(
+        BigDecimal minCgpa,
+        Integer maxBacklogs,
+        String eligibleBatch,
+        List<String> branchParams,
+        boolean hasAllowedBranches
+    ) {}
 
     private Map<Long, StudentProfile> fetchProfileMap(List<Long> studentUserIds) {
         if (studentUserIds.isEmpty()) {

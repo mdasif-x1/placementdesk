@@ -7,6 +7,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.entity.Company;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplication;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveCriteriaSnapshotRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
@@ -20,17 +21,22 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import java.io.StringReader;
 import java.io.StringWriter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -49,6 +55,8 @@ class TpoApplicantManagementServiceTest {
     private StudentProfileRepository studentProfileRepository;
     @Mock
     private AcademicRecordRepository academicRecordRepository;
+    @Mock
+    private DriveCriteriaSnapshotRepository driveCriteriaSnapshotRepository;
 
     private TpoApplicantManagementService service;
     private DriveDraft drive;
@@ -63,7 +71,8 @@ class TpoApplicantManagementServiceTest {
             applicationRepository,
             driveDraftRepository,
             studentProfileRepository,
-            academicRecordRepository
+            academicRecordRepository,
+            driveCriteriaSnapshotRepository
         );
 
         Company company = new Company();
@@ -108,14 +117,17 @@ class TpoApplicantManagementServiceTest {
     @Test
     void findApplicantsShouldReturnPaginatedAndEnrichedResponses() {
         when(driveDraftRepository.findById(DRIVE_ID)).thenReturn(Optional.of(drive));
+        when(driveCriteriaSnapshotRepository.findTopByDrive_IdOrderByCriteriaVersionDesc(DRIVE_ID))
+            .thenReturn(Optional.empty());
         when(applicationRepository.findDriveApplicants(
-            eq(DRIVE_ID), eq(null), eq(null), eq(null), any(Pageable.class)
+            eq(DRIVE_ID), eq(null), eq(null), eq(null), eq(null),
+            eq(null), eq(null), eq(null), any(), anyBoolean(), any(Pageable.class)
         )).thenReturn(new PageImpl<>(List.of(application)));
         when(studentProfileRepository.findByUser_IdIn(List.of(STUDENT_ID))).thenReturn(List.of(profile));
         when(academicRecordRepository.findByStudentProfile_User_IdIn(List.of(STUDENT_ID))).thenReturn(List.of(academicRecord));
 
         Page<ApplicantReviewResponse> result = service.findApplicants(
-            DRIVE_ID, null, null, null, 0, 20
+            DRIVE_ID, null, null, null, null, 0, 20
         );
 
         assertNotNull(result);
@@ -125,6 +137,7 @@ class TpoApplicantManagementServiceTest {
         assertEquals(DRIVE_ID, applicant.driveId());
         assertEquals("Acme Corp", applicant.companyName());
         assertEquals("Software Engineer", applicant.driveTitle());
+        assertEquals(STUDENT_ID, applicant.studentId());
         assertEquals("Rahul Sharma", applicant.studentName());
         assertEquals("CS2026001", applicant.rollNumber());
         assertEquals("student@college.edu", applicant.email());
@@ -141,7 +154,7 @@ class TpoApplicantManagementServiceTest {
 
         IllegalArgumentException ex = assertThrows(
             IllegalArgumentException.class,
-            () -> service.findApplicants(DRIVE_ID, null, null, null, 0, 20)
+            () -> service.findApplicants(DRIVE_ID, null, null, null, null, 0, 20)
         );
         assertEquals("Drive not found", ex.getMessage());
     }
@@ -150,19 +163,19 @@ class TpoApplicantManagementServiceTest {
     void findApplicantsShouldRejectInvalidPagination() {
         IllegalArgumentException ex1 = assertThrows(
             IllegalArgumentException.class,
-            () -> service.findApplicants(DRIVE_ID, null, null, null, -1, 20)
+            () -> service.findApplicants(DRIVE_ID, null, null, null, null, -1, 20)
         );
         assertEquals("Page number cannot be negative", ex1.getMessage());
 
         IllegalArgumentException ex2 = assertThrows(
             IllegalArgumentException.class,
-            () -> service.findApplicants(DRIVE_ID, null, null, null, 0, 0)
+            () -> service.findApplicants(DRIVE_ID, null, null, null, null, 0, 0)
         );
         assertEquals("Page size must be between 1 and 100", ex2.getMessage());
 
         IllegalArgumentException ex3 = assertThrows(
             IllegalArgumentException.class,
-            () -> service.findApplicants(DRIVE_ID, null, null, null, 0, 101)
+            () -> service.findApplicants(DRIVE_ID, null, null, null, null, 0, 101)
         );
         assertEquals("Page size must be between 1 and 100", ex3.getMessage());
     }
@@ -173,13 +186,24 @@ class TpoApplicantManagementServiceTest {
 
         IllegalArgumentException ex = assertThrows(
             IllegalArgumentException.class,
-            () -> service.findApplicants(DRIVE_ID, null, "INVALID_STATUS", null, 0, 20)
+            () -> service.findApplicants(DRIVE_ID, null, "INVALID_STATUS", null, null, 0, 20)
         );
         assertTrue(ex.getMessage().contains("Unsupported application status"));
     }
 
     @Test
-    void exportApplicantsCsvShouldGenerateSafeCsvWithEscapingAndNeutralization() throws Exception {
+    void findApplicantsShouldRejectUnsupportedEligibilityFilter() {
+        when(driveDraftRepository.findById(DRIVE_ID)).thenReturn(Optional.of(drive));
+
+        IllegalArgumentException ex = assertThrows(
+            IllegalArgumentException.class,
+            () -> service.findApplicants(DRIVE_ID, null, null, null, "INVALID_REASON", 0, 20)
+        );
+        assertTrue(ex.getMessage().contains("Unsupported eligibility filter"));
+    }
+
+    @Test
+    void exportApplicantsCsvShouldIncludeStudentIdAtColumnFourAndSanitizeFormulas() throws Exception {
         // Setup applicant with formula injection payload in name and withdrawal reason
         profile.setFullName("=cmd|' /C calc'!A0");
         application.setStatus("WITHDRAWN");
@@ -187,23 +211,39 @@ class TpoApplicantManagementServiceTest {
         application.setWithdrawalReason("@SUM(1+1)");
 
         when(driveDraftRepository.findById(DRIVE_ID)).thenReturn(Optional.of(drive));
-        when(applicationRepository.findAllDriveApplicants(DRIVE_ID, null, null, null))
-            .thenReturn(List.of(application));
+        when(driveCriteriaSnapshotRepository.findTopByDrive_IdOrderByCriteriaVersionDesc(DRIVE_ID))
+            .thenReturn(Optional.empty());
+        when(applicationRepository.findAllDriveApplicants(
+            eq(DRIVE_ID), eq(null), eq(null), eq(null), eq(null),
+            eq(null), eq(null), eq(null), any(), anyBoolean()
+        )).thenReturn(List.of(application));
         when(studentProfileRepository.findByUser_IdIn(List.of(STUDENT_ID))).thenReturn(List.of(profile));
         when(academicRecordRepository.findByStudentProfile_User_IdIn(List.of(STUDENT_ID))).thenReturn(List.of(academicRecord));
 
         StringWriter writer = new StringWriter();
-        service.exportApplicantsCsv(DRIVE_ID, null, null, null, writer);
+        service.exportApplicantsCsv(DRIVE_ID, null, null, null, null, writer);
 
         String csvOutput = writer.toString();
         assertNotNull(csvOutput);
 
-        // Verify headers are present
-        assertTrue(csvOutput.contains("Application ID"));
-        assertTrue(csvOutput.contains("Company Name"));
-        assertTrue(csvOutput.contains("Student Name"));
-        assertTrue(csvOutput.contains("Roll Number"));
-        assertTrue(csvOutput.contains("CGPA"));
+        CSVParser parser = CSVFormat.DEFAULT.builder().setHeader().build().parse(new StringReader(csvOutput));
+        List<String> headers = parser.getHeaderNames();
+
+        // Exact header index 4 verification
+        assertEquals("Student ID", headers.get(4));
+        assertEquals("Drive Title", headers.get(3));
+        assertEquals("Student Name", headers.get(5));
+
+        List<CSVRecord> records = parser.getRecords();
+        assertEquals(1, records.size());
+        CSVRecord row = records.get(0);
+
+        // Exact row value index 4 verification: student ID 101
+        assertEquals(String.valueOf(STUDENT_ID), row.get(4));
+        assertEquals("501", row.get(0)); // Application ID
+        assertEquals("200", row.get(1)); // Drive ID
+        assertEquals("Acme Corp", row.get(2)); // Company Name
+        assertEquals("Software Engineer", row.get(3)); // Drive Title
 
         // Verify formula injection prefixes are neutralized with leading quote
         assertTrue(csvOutput.contains("'=cmd|' /C calc'!A0"));
@@ -224,13 +264,17 @@ class TpoApplicantManagementServiceTest {
         profile.setFullName("Kumar, Ankit");
 
         when(driveDraftRepository.findById(DRIVE_ID)).thenReturn(Optional.of(drive));
-        when(applicationRepository.findAllDriveApplicants(DRIVE_ID, null, null, null))
-            .thenReturn(List.of(application));
+        when(driveCriteriaSnapshotRepository.findTopByDrive_IdOrderByCriteriaVersionDesc(DRIVE_ID))
+            .thenReturn(Optional.empty());
+        when(applicationRepository.findAllDriveApplicants(
+            eq(DRIVE_ID), eq(null), eq(null), eq(null), eq(null),
+            eq(null), eq(null), eq(null), any(), anyBoolean()
+        )).thenReturn(List.of(application));
         when(studentProfileRepository.findByUser_IdIn(List.of(STUDENT_ID))).thenReturn(List.of(profile));
         when(academicRecordRepository.findByStudentProfile_User_IdIn(List.of(STUDENT_ID))).thenReturn(List.of(academicRecord));
 
         StringWriter writer = new StringWriter();
-        service.exportApplicantsCsv(DRIVE_ID, null, null, null, writer);
+        service.exportApplicantsCsv(DRIVE_ID, null, null, null, null, writer);
 
         String csvOutput = writer.toString();
         // Commons CSV properly quotes fields containing commas and quotes

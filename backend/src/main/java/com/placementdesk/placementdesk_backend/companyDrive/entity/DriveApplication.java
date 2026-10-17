@@ -56,6 +56,7 @@ public class DriveApplication {
     private String status = "SUBMITTED";
 
     @Column(name = "applied_at", nullable = false, insertable = false, updatable = false)
+    @org.hibernate.annotations.ColumnDefault("CURRENT_TIMESTAMP")
     private LocalDateTime appliedAt;
 
     @Column(name = "withdrawal_reason", length = 500)

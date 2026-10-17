@@ -713,6 +713,7 @@ export async function fetchDriveApplicants({
   branch = '',
   status = '',
   search = '',
+  eligibilityReason = '',
   page = 0,
   size = 20,
 }) {
@@ -724,6 +725,9 @@ export async function fetchDriveApplicants({
   if (branch.trim()) params.set('branch', branch.trim());
   if (status.trim()) params.set('status', status.trim());
   if (search.trim()) params.set('search', search.trim());
+  if (eligibilityReason && eligibilityReason.trim()) {
+    params.set('eligibilityReason', eligibilityReason.trim());
+  }
 
   const response = await fetch(
     `${API_BASE}/api/tpo/drives/${driveId}/applicants?${params.toString()}`,
@@ -738,11 +742,15 @@ export async function downloadDriveApplicantsCsv({
   branch = '',
   status = '',
   search = '',
+  eligibilityReason = '',
 }) {
   const params = new URLSearchParams();
   if (branch.trim()) params.set('branch', branch.trim());
   if (status.trim()) params.set('status', status.trim());
   if (search.trim()) params.set('search', search.trim());
+  if (eligibilityReason && eligibilityReason.trim()) {
+    params.set('eligibilityReason', eligibilityReason.trim());
+  }
 
   const query = params.toString() ? `?${params.toString()}` : '';
   const response = await fetch(

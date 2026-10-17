@@ -78,6 +78,7 @@ export default function TpoApplicantsPage() {
   const [searchInput, setSearchInput] = useState('');
   const [branch, setBranch] = useState('');
   const [status, setStatus] = useState('');
+  const [eligibilityReason, setEligibilityReason] = useState('');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
 
@@ -97,6 +98,7 @@ export default function TpoApplicantsPage() {
         branch,
         status,
         search,
+        eligibilityReason,
         page: targetPage,
         size,
       });
@@ -117,7 +119,7 @@ export default function TpoApplicantsPage() {
     } finally {
       setLoading(false);
     }
-  }, [driveId, branch, status, search, page, size]);
+  }, [driveId, branch, status, search, eligibilityReason, page, size]);
 
   useEffect(() => {
     let ignore = false;
@@ -126,6 +128,7 @@ export default function TpoApplicantsPage() {
       branch,
       status,
       search,
+      eligibilityReason,
       page,
       size,
     })
@@ -154,7 +157,7 @@ export default function TpoApplicantsPage() {
     return () => {
       ignore = true;
     };
-  }, [driveId, branch, status, search, page, size]);
+  }, [driveId, branch, status, search, eligibilityReason, page, size]);
 
   function handleSearchSubmit(e) {
     e.preventDefault();
@@ -167,6 +170,7 @@ export default function TpoApplicantsPage() {
     setSearchInput('');
     setBranch('');
     setStatus('');
+    setEligibilityReason('');
     setPage(0);
   }
 
@@ -180,6 +184,7 @@ export default function TpoApplicantsPage() {
         branch,
         status,
         search,
+        eligibilityReason,
       });
     } catch (err) {
       setExportError(err.message || 'Failed to export CSV');
@@ -335,6 +340,27 @@ export default function TpoApplicantsPage() {
           </label>
 
           <label>
+            <span>Eligibility</span>
+            <select
+              value={eligibilityReason}
+              onChange={(e) => {
+                setEligibilityReason(e.target.value);
+                setPage(0);
+              }}
+              aria-label="Filter by eligibility compliance"
+            >
+              <option value="">All eligibility states</option>
+              <option value="ELIGIBLE">Fully eligible (all rules pass)</option>
+              <option value="PROFILE_INCOMPLETE">Profile incomplete</option>
+              <option value="ACADEMICS_UNVERIFIED">Academics unverified</option>
+              <option value="CGPA_LOW">CGPA below requirement</option>
+              <option value="BACKLOG_LIMIT">Active backlogs exceed limit</option>
+              <option value="BRANCH_NOT_ALLOWED">Branch not allowed</option>
+              <option value="BATCH_NOT_ALLOWED">Batch not allowed</option>
+            </select>
+          </label>
+
+          <label>
             <span>Page size</span>
             <select
               value={size}
@@ -350,7 +376,7 @@ export default function TpoApplicantsPage() {
             </select>
           </label>
 
-          {(search || branch || status) && (
+          {(search || branch || status || eligibilityReason) && (
             <button
               type="button"
               className="tpo-applicants__reset-btn"
