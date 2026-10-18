@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   BriefcaseBusiness,
   Bell,
+  Megaphone,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -66,6 +67,12 @@ const NAV_ITEMS = [
       label: 'Drive Drafts',
       path: '/tpo/drive-drafts',
       icon: BriefcaseBusiness,
+      roles: ['TPO'],
+    },
+    {
+      label: 'Announcements',
+      path: '/tpo/announcements',
+      icon: Megaphone,
       roles: ['TPO'],
     },
   {

@@ -179,6 +179,37 @@ class NotificationAndAnnouncementServiceTest {
     }
 
     @Test
+    @DisplayName("Announcement should target students whose role name is STUDENT without ROLE_ prefix")
+    void allAudienceShouldTargetStudentsWithUnprefixedRoleName() {
+        Role unprefixedRole = new Role();
+        unprefixedRole.setName("STUDENT");
+        entityManager.persist(unprefixedRole);
+
+        User testStudent = new User();
+        testStudent.setEmail("unprefixed_student@college.edu");
+        testStudent.setPasswordHash("hashed");
+        testStudent.setAccountState("APPROVED");
+        testStudent.setRole(unprefixedRole);
+        entityManager.persist(testStudent);
+
+        entityManager.flush();
+
+        CreateAnnouncementRequest request = new CreateAnnouncementRequest(
+            "Notice",
+            "General Notice",
+            "ALL",
+            null,
+            null,
+            null,
+            null
+        );
+
+        service.createAnnouncement(request, tpoUser.getId());
+
+        assertEquals(1, service.getStudentNotifications(testStudent.getId(), PageRequest.of(0, 10)).getTotalElements());
+    }
+
+    @Test
     @DisplayName("Notification read and acknowledged states must remain distinct and track timestamps")
     void readAndAcknowledgedStatesShouldBeDistinct() {
         CreateAnnouncementRequest request = new CreateAnnouncementRequest(
@@ -238,8 +269,14 @@ class NotificationAndAnnouncementServiceTest {
         Long csNotifId = csNotifs.getContent().get(0).id();
 
         // ecStudent tries to acknowledge csStudent's notification
-        assertThrows(SecurityException.class, () -> service.markNotificationAsAcknowledged(csNotifId, ecStudent.getId()));
-        assertThrows(SecurityException.class, () -> service.markNotificationAsRead(csNotifId, ecStudent.getId()));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> service.markNotificationAsAcknowledged(csNotifId, ecStudent.getId()));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> service.markNotificationAsRead(csNotifId, ecStudent.getId()));
+
+        // Regression assertion: Prove that csStudent's notification remains completely unchanged
+        InAppNotification unchangedNotif = notificationRepository.findById(csNotifId).orElseThrow();
+        assertEquals("DELIVERED", unchangedNotif.getStatus());
+        assertNull(unchangedNotif.getReadAt());
+        assertNull(unchangedNotif.getAcknowledgedAt());
     }
 
     @Test

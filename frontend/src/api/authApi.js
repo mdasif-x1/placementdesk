@@ -836,6 +836,14 @@ export async function createAnnouncement(payload) {
   return readResponse(response, 'Failed to create announcement');
 }
 
+export async function fetchTpoAnnouncements({ page = 0, size = 20 } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/announcements?page=${page}&size=${size}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Failed to fetch announcements');
+}
+
 export async function fetchFailedJobs({ jobType = '', page = 0, size = 20 } = {}) {
   const params = new URLSearchParams();
   if (jobType) params.set('jobType', jobType);

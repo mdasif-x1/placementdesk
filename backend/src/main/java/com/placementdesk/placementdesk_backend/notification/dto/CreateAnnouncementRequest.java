@@ -20,5 +20,11 @@ public record CreateAnnouncementRequest(
 
     Long targetDriveId,
 
-    boolean sendCompanionEmail
-) {}
+    Boolean sendCompanionEmail
+) {
+    public CreateAnnouncementRequest {
+        if (sendCompanionEmail == null) {
+            sendCompanionEmail = false;
+        }
+    }
+}

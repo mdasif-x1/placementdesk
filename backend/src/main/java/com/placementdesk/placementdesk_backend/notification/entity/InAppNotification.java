@@ -29,7 +29,6 @@ import java.time.Instant;
 )
 @Getter
 @Setter
-@NoArgsConstructor
 public class InAppNotification {
 
     @Id
@@ -67,6 +66,9 @@ public class InAppNotification {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public InAppNotification() {
+    }
 
     public InAppNotification(User recipient, String title, String message, String notificationType) {
         this.recipient = recipient;

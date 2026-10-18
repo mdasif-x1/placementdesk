@@ -30,7 +30,6 @@ import lombok.Setter;
 )
 @Getter
 @Setter
-@NoArgsConstructor
 public class JobQueue {
 
     @Id
@@ -66,6 +65,9 @@ public class JobQueue {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public JobQueue() {
+    }
 
     public JobQueue(String jobType, String payload, Instant runAfter) {
         this.jobType = jobType;

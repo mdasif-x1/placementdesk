@@ -20,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -128,7 +129,7 @@ public class NotificationAndAnnouncementService {
 
     private List<User> resolveAudienceRecipients(String audience, String branch, String batch, DriveDraft drive) {
         List<User> allStudents = userRepository.findAll().stream()
-            .filter(u -> u.getRole() != null && "ROLE_STUDENT".equals(u.getRole().getName()))
+            .filter(u -> u.getRole() != null && isStudentRole(u.getRole().getName()))
             .toList();
 
         if ("ALL".equals(audience)) {
@@ -167,6 +168,13 @@ public class NotificationAndAnnouncementService {
         return result;
     }
 
+    private boolean isStudentRole(String roleName) {
+        if (roleName == null) {
+            return false;
+        }
+        return "STUDENT".equalsIgnoreCase(roleName) || "ROLE_STUDENT".equalsIgnoreCase(roleName);
+    }
+
     @Transactional(readOnly = true)
     public Page<AnnouncementResponse> getAnnouncementsForStudent(Long studentUserId, Pageable pageable) {
         StudentProfile profile = profileRepository.findByUser_Id(studentUserId).orElse(null);
@@ -201,8 +209,11 @@ public class NotificationAndAnnouncementService {
         int updated = notificationRepository.markAsRead(notificationId, studentUserId, Instant.now());
         if (updated == 0) {
             InAppNotification notif = notificationRepository.findById(notificationId).orElse(null);
-            if (notif == null || !notif.getRecipient().getId().equals(studentUserId)) {
-                throw new SecurityException("Cannot modify notification belonging to another user or non-existent notification");
+            if (notif == null) {
+                throw new IllegalArgumentException("Notification not found: " + notificationId);
+            }
+            if (!notif.getRecipient().getId().equals(studentUserId)) {
+                throw new AccessDeniedException("Cannot modify notification belonging to another user");
             }
         }
     }
@@ -212,8 +223,11 @@ public class NotificationAndAnnouncementService {
         int updated = notificationRepository.markAsAcknowledged(notificationId, studentUserId, Instant.now());
         if (updated == 0) {
             InAppNotification notif = notificationRepository.findById(notificationId).orElse(null);
-            if (notif == null || !notif.getRecipient().getId().equals(studentUserId)) {
-                throw new SecurityException("Cannot modify notification belonging to another user or non-existent notification");
+            if (notif == null) {
+                throw new IllegalArgumentException("Notification not found: " + notificationId);
+            }
+            if (!notif.getRecipient().getId().equals(studentUserId)) {
+                throw new AccessDeniedException("Cannot modify notification belonging to another user");
             }
         }
     }

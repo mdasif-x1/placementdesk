@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -94,5 +95,26 @@ class StudentNotificationControllerTest {
     void unauthenticatedRequestRejected() throws Exception {
         mockMvc.perform(get("/api/notifications/unread-count"))
             .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "STUDENT")
+    @DisplayName("Modifying another student's notification returns 403 Forbidden")
+    void studentCannotModifyAnotherStudentsNotificationReturnsForbidden() throws Exception {
+        doThrow(new org.springframework.security.access.AccessDeniedException("Cannot modify notification belonging to another user"))
+            .when(service).markNotificationAsReadByEmail(eq(99L), any());
+
+        mockMvc.perform(post("/api/notifications/99/read"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.status").value(403))
+            .andExpect(jsonPath("$.message").value("Cannot modify notification belonging to another user"));
+
+        doThrow(new org.springframework.security.access.AccessDeniedException("Cannot modify notification belonging to another user"))
+            .when(service).markNotificationAsAcknowledgedByEmail(eq(99L), any());
+
+        mockMvc.perform(post("/api/notifications/99/acknowledge"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.status").value(403))
+            .andExpect(jsonPath("$.message").value("Cannot modify notification belonging to another user"));
     }
 }

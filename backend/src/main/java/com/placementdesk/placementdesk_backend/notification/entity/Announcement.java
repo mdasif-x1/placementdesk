@@ -30,7 +30,6 @@ import java.time.Instant;
 )
 @Getter
 @Setter
-@NoArgsConstructor
 public class Announcement {
 
     @Id
@@ -65,6 +64,9 @@ public class Announcement {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public Announcement() {
+    }
 
     public Announcement(String title, String message, String targetAudience, User createdBy) {
         this.title = title;

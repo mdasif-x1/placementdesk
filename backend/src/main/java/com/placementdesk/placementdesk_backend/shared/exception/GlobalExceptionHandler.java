@@ -36,6 +36,18 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(
+        org.springframework.security.access.AccessDeniedException exception,
+        HttpServletRequest request) {
+
+        return buildResponse(
+            HttpStatus.FORBIDDEN,
+            exception.getMessage(),
+            request
+        );
+    }
+
     private ResponseEntity<Map<String, Object>> buildResponse(
         HttpStatus status,
         String message,
