@@ -375,5 +375,50 @@ All endpoints require `ROLE_STUDENT`.
   * `size` (optional int, default `20`, max `50`).
 * **Success `200 OK`:** Page of `AnnouncementResponse`.
 
+---
 
+## 15. Ordered Drive Rounds & Prerequisites (Day 13: T25, T26)
 
+All endpoints require `ROLE_TPO` and authenticated session.
+
+### `GET /api/tpo/drives/{driveId}/rounds`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns ordered list of rounds configured for a drive, sorted deterministically by `roundSequence ASC`.
+* **Success `200 OK`:** List of `DriveRoundResponse` (`id`, `driveId`, `roundSequence`, `name`, `roundType`, `description`, `prerequisiteRule`, `status`, `resultsPublished`, `publishedAt`, `totalParticipants`, `qualifiedCount`, `createdAt`).
+
+### `POST /api/tpo/drives/{driveId}/rounds`
+* **Role:** `ROLE_TPO`
+* **Description:** Creates a new round in the drive sequence. Rejects duplicate sequence numbers with `400 Bad Request`. Automatically configures prerequisite rules (`PREREQUISITE_NONE` for Round 1, `QUALIFIED_PREVIOUS_ROUND` for subsequent rounds). Records an audit log entry.
+* **Payload:** `CreateRoundRequest` (`roundSequence` min 1, `name` max 100 chars, `roundType` enum/string, `description`).
+* **Success `201 CREATED`:** `DriveRoundResponse`.
+
+### `PUT /api/tpo/drives/{driveId}/rounds/{roundId}`
+* **Role:** `ROLE_TPO`
+* **Description:** Updates round name, round type, and description. Sequence modifications are prohibited. If round results have already been published, modifications are rejected with `409 Conflict`.
+* **Payload:** `UpdateRoundRequest` (`name`, `roundType`, `description`).
+* **Success `200 OK`:** `DriveRoundResponse`.
+
+### `DELETE /api/tpo/drives/{driveId}/rounds/{roundId}`
+* **Role:** `ROLE_TPO`
+* **Description:** Deletes a round. Fails with `409 Conflict` if results have already been recorded or published, or if subsequent rounds exist in sequence.
+* **Success `204 NO CONTENT`:** Empty body.
+
+### `GET /api/tpo/drives/{driveId}/rounds/{roundId}/participants`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns dynamic participant read model for the round.
+  * For Round 1: derived from all submitted, non-withdrawn drive applications.
+  * For Round N (N > 1): derived **strictly** from candidates who were marked `QUALIFIED` in Round N - 1.
+* **Success `200 OK`:** List of `RoundParticipantResponse` (`studentId`, `fullName`, `email`, `rollNumber`, `branch`, `batch`, `cgpa`, `applicationId`, `qualificationStatus`, `score`, `remarks`).
+
+### `POST /api/tpo/drives/{driveId}/rounds/{roundId}/results`
+* **Role:** `ROLE_TPO`
+* **Description:** Records or updates draft qualification statuses, scores, and feedback for participants. Validates that every evaluated student is an eligible participant of this round. Blocked if round results are already published.
+* **Payload:** List of `RecordRoundResultRequest` (`studentId`, `status` [PENDING, QUALIFIED, REJECTED, ON_HOLD, ATTENDED, ABSENT], `score`, `remarks`).
+* **Success `200 OK`:** `200 OK` (`{"message": "Results recorded successfully"}`).
+
+### `POST /api/tpo/drives/{driveId}/rounds/{roundId}/publish`
+* **Role:** `ROLE_TPO`
+* **Description:** Atomically publishes round results, locking them against further edits.
+  * Prevents out-of-order publication: Round N can only be published if Round N - 1 results are already published.
+  * Unlocks participant qualification eligibility for Round N + 1.
+* **Success `200 OK`:** `DriveRoundResponse` with `resultsPublished: true` and `publishedAt`.

@@ -3,8 +3,8 @@
 **Last Updated:** October 18, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Days 1 through 12 Audit, Implementation, and Verification<br/>
-**Next Target (Handbook):** Day 13 — T25 (Core journey checkpoint and data consistency review) + T26 (Ordered rounds and prerequisites)<br/>
+**Current Authorized Scope:** Days 1 through 13 Audit, Implementation, and Verification<br/>
+**Next Target (Handbook):** Day 14 — T27 (Manual result review and atomic publication) + T28 (Result notification dispatch and timeline integration)<br/>
 
 ---
 
@@ -12,17 +12,20 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 12 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
+* **Day 1 through Day 13 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
 * **Day 11 (T21 & T22):**
   - **T21 (Application Tracking & Withdrawal):** Student application tracking, audit-backed chronological status timeline, irreversible withdrawal within allowed window (drive `PUBLISHED` or `IN_PROGRESS`, strictly before application deadline, application in `SUBMITTED` status, reason up to 500 chars), duplicate reapplication permanently blocked via DB unique constraint.
   - **T22 (Applicant Management & Safe CSV Export):** TPO applicant review dashboard with multi-criteria filtering (branch, status, search, and 7-option eligibility compliance filter without DB migration), deterministic sorting and pagination (`ORDER BY appliedAt DESC, id DESC`), batch prefetching avoiding N+1 queries, Apache Commons CSV 1.14.0 export with numeric `Student ID` at column index 4, spreadsheet formula injection protection (`=`, `+`, `-`, `@`, `\t`, `\r` neutralized with leading `'`), proper RFC 4180 quoting, and sensitive credential exclusion.
 * **Day 12 (T23 & T24):**
   - **T23 (Durable Background Jobs):** Generic database-backed queue table `job_queue` (Flyway `V19__create_job_queue_table.sql`), atomic leased worker claims with worker token and expiration timestamp, bounded exponential backoff (`baseBackoff * 2^(attempts-1)` capped at 900s), crashed-worker lease reaper, external I/O execution strictly outside DB transaction boundaries, transaction-synchronized `enqueueAfterCommit()`, handlers for `EMAIL` (SMTP via local Mailpit), `REMINDER` (stale/cancelled drive suppression), and `CLEANUP` (placeholder), and TPO failed jobs dashboard API (`GET /api/tpo/jobs/failed`) omitting sensitive credentials.
   - **T24 (Notifications and Announcements):** Targeted announcement and in-app notification subsystem (Flyway `V20__create_notifications_and_announcements.sql`), multi-audience filtering (`ALL`, `BRANCH`, `BATCH`, and `DRIVE` targeting non-withdrawn applicants), full notification lifecycle (`ACCEPTED -> DELIVERED -> READ -> ACKNOWLEDGED`) with distinct read and acknowledge actions, cross-student modification protection throwing `AccessDeniedException` mapped to HTTP 403 Forbidden via `GlobalExceptionHandler`, student Notification Center drawer in `AppShell` with unread count badge, and dedicated TPO announcement authoring and history management UI (`/tpo/announcements`).
+* **Day 13 (T25 & T26):**
+  - **T25 (Core Journey Checkpoint & Data Consistency Review):** Cross-module data consistency review, idempotent seed script (`scripts/seed-core-journey.sql`) for clean DB bootstrap across TPO, students, company, drive, applications, rounds, and results; end-to-end integration test (`CoreJourneyCheckpointIntegrationTest.java`) verifying complete happy path; API contracts updated in `docs/api-contracts.md`.
+  - **T26 (Ordered Rounds and Prerequisites):** Drive rounds relational schema (`V21__create_drive_rounds.sql`), `DriveRound`, `DriveRoundResult`, `DriveRoundAuditLog` entities and repositories; duplicate sequence rejection (HTTP 400); dynamic participant derivation (Round 1 = all submitted, non-withdrawn applicants; Round N = strictly qualified from Round N - 1); out-of-order publication protection (Round N cannot be published if Round N - 1 unpublished, HTTP 409); unsafe round mutation/deletion locks once results are recorded or published; dedicated audit logging; and TPO Ordered Rounds management UI (`TpoDriveRoundsPage.jsx` and `.css`) at `/tpo/drives/:driveId/rounds` with responsive mobile/tablet/desktop layout.
 
 ---
 
-## 2. Day-by-Day Milestone Summary (Days 1–12)
+## 2. Day-by-Day Milestone Summary (Days 1–13)
 
 - **Day 1 — T01 + T02:** Project scope freeze, modular monolith architecture contract ([docs/adr/0001-architecture.md](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/adr/0001-architecture.md)), non-goals (no CTC blocking, no microservices/Kafka/Redis), workspace bootstrap (Java 21, Spring Boot, React 19 + Vite, EditorConfig).
 - **Day 2 — T03 + T04:** Database foundation ([docker-compose.yml](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docker-compose.yml), MySQL 8.4 on port 3307, Mailpit, Flyway V1–V3 migrations, JPA BaseEntity auditing, [docs/db-conventions.md](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/db-conventions.md)), responsive UI shell ([src/components/AppShell](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/components/AppShell), tokens, responsive layout across mobile/tablet/desktop).
@@ -38,43 +41,34 @@ PlacementDesk is a single-college placement management modular monolith built wi
 - **Day 12 — T23 + T24:**
   - **T23:** Durable background jobs queue ([V19__create_job_queue_table.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V19__create_job_queue_table.sql), [JobQueue.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/entity/JobQueue.java), [JobQueueRepository.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/repository/JobQueueRepository.java), [DurableJobRunner.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/service/DurableJobRunner.java), atomic leased worker claims, capped backoff, lease reaper, non-transactional external I/O execution, [JobQueueService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/service/JobQueueService.java) after-commit synchronization, handlers for `EMAIL`, `REMINDER`, and `CLEANUP`, [FailedJobsController.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/controller/FailedJobsController.java) `/api/tpo/jobs/failed`).
   - **T24:** In-app notifications and targeted announcements ([V20__create_notifications_and_announcements.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V20__create_notifications_and_announcements.sql), [Announcement.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/entity/Announcement.java), [InAppNotification.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/entity/InAppNotification.java), [NotificationAndAnnouncementService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/notification/service/NotificationAndAnnouncementService.java), audience targeting across `ALL`, `BRANCH`, `BATCH`, and `DRIVE`, companion email job scheduling, stale reminder suppression, lifecycle states `ACCEPTED -> DELIVERED -> READ -> ACKNOWLEDGED`, cross-student tampering protection throwing `AccessDeniedException` -> HTTP 403 Forbidden in [GlobalExceptionHandler.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/shared/exception/GlobalExceptionHandler.java), student [NotificationCenter.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/components/NotificationCenter/NotificationCenter.jsx) drawer, and TPO announcement management page [TpoAnnouncementsPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoAnnouncementsPage.jsx) at `/tpo/announcements`).
+- **Day 13 — T25 + T26:**
+  - **T25:** Core student application journey checkpoint ([CoreJourneyCheckpointIntegrationTest.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/test/java/com/placementdesk/placementdesk_backend/companyDrive/CoreJourneyCheckpointIntegrationTest.java)), idempotent seed script ([seed-core-journey.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/scripts/seed-core-journey.sql)), and API contracts documentation update ([docs/api-contracts.md](file:///c:/Users/MD%20ASIF/Projects/placementdesk/docs/api-contracts.md)).
+  - **T26:** Ordered drive rounds and prerequisite rules ([V21__create_drive_rounds.sql](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/resources/db/migration/V21__create_drive_rounds.sql), [DriveRound.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/entity/DriveRound.java), [DriveRoundResult.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/entity/DriveRoundResult.java), [DriveRoundAuditLog.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/entity/DriveRoundAuditLog.java), [DriveRoundService.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/service/DriveRoundService.java), duplicate sequence rejection, Round N qualification prerequisite from Round N - 1, out-of-order publication protection, unsafe round mutation/deletion locks once results recorded or published, [TpoDriveRoundController.java](file:///c:/Users/MD%20ASIF/Projects/placementdesk/backend/src/main/java/com/placementdesk/placementdesk_backend/companyDrive/controller/TpoDriveRoundController.java), and TPO Ordered Rounds UI [TpoDriveRoundsPage.jsx](file:///c:/Users/MD%20ASIF/Projects/placementdesk/frontend/src/routes/TpoDriveRoundsPage.jsx) at `/tpo/drives/:driveId/rounds`).
 
 ---
 
 ## 3. Test Suite & Runtime Verification Status
 
 ### Backend Test Suite
-* **Evidence Source:** Surefire reports in `backend/target/surefire-reports` (verified via audit without unnecessary test reruns to preserve file timestamps).
-* **Result:** **145 tests run, 0 failures, 0 errors, 0 skipped**.
+* **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `cd backend && .\mvnw.cmd test`.
+* **Result:** **160 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS in 30.938s).
 * **Breakdown:**
-  * 103 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, and Applications pass cleanly.
-  * 42 tests in Day 12 notification and background jobs coverage:
-    * `JobQueueRepositoryTest` (7 tests: claim, attempt count, expiry reclaim, reaper).
-    * `DurableJobRunnerTest` (5 tests: claim, backoff, reaper, unknown type, handler execution outside active DB transaction).
-    * `HandlersTest` (5 tests: generic email, reminder suppression on cancelled status / passed deadline, placeholder cleanup).
-    * `JobQueueServiceTest` (2 tests: after-commit enqueue vs rollback).
-    * `TpoJobAdminControllerTest` (3 tests: TPO access, student 403, payload sanitization).
-    * `StudentNotificationControllerTest` (5 tests: student unread count, student get notifications, TPO 403, unauthenticated 403, cross-student modification 403).
-    * `TpoAnnouncementControllerTest` (5 tests: TPO create announcement, TPO list announcements, student 403, unauthenticated 403, validation error on blank title).
-    * `NotificationAndAnnouncementServiceTest` (10 tests: branch audience, all audience with both `STUDENT` and `ROLE_STUDENT` role names, distinct read vs acknowledged states, cross-user isolation and notification immutability under tampering, batch audience, drive audience with active applicant included and non-applicant & withdrawn applicants excluded, companion email enqueue on commit vs omitted when disabled, automatic transition from ACCEPTED to DELIVERED on fetch, paginated TPO announcements).
+  * 145 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, Applications, and Day 12 Notifications pass cleanly.
+  * 15 tests in Day 13 coverage:
+    * `DriveRoundServiceTest` (8 tests: create round, duplicate sequence rejection, Round 1 applicant derivation, Round 2 qualification prerequisite derivation, out-of-order publication blocking, sequence update lock on published results, delete lock on recorded/published results, draft result recording and audit logging).
+    * `TpoDriveRoundControllerTest` (6 tests: list rounds for TPO, student 403 Forbidden, create round 201, list participants 200, record results 200, publish results 200).
+    * `CoreJourneyCheckpointIntegrationTest` (1 test: full happy path from student registration $\to$ verification $\to$ application $\to$ Round 1 $\to$ qualification $\to$ Round 2 prerequisite derivation).
 
 ### Frontend Quality & Production Build
-* **Linting:** `npm run lint` from `frontend/` -> 0 errors, 9 non-blocking warnings (fast-refresh export separation and synchronous `setState` in `useEffect` consistent with all established project routes).
-* **Build:** `npm run build` from `frontend/` -> Vite production build succeeded in 725ms (1,918 modules transformed).
+* **Linting:** `npm run lint` from `frontend/` -> 0 errors, 10 non-blocking warnings (conforming to established project baseline).
+* **Build:** `npm run build` from `frontend/` -> Vite production build succeeded in 691ms (1,920 modules transformed, `dist/index.html` 0.45 kB, `dist/assets/index-*.css` 105.38 kB, `dist/assets/index-*.js` 435.90 kB).
 
 ### Runtime Services
 * **Backend (`http://localhost:8081`):** Active (`actuator/health` status `UP`, MySQL 8.4 `UP`, Mailpit `localhost:1025` `UP`, readiness/liveness probes `UP`).
-* **Frontend (`http://localhost:5173/`):** Active, serving all student routes and `/tpo/announcements` with HTTP 200.
-
-### Manual Verification Evidence
-* **TPO Announcement & Email Dispatch Flow:**
-  1. TPO logged in and published an announcement targeting students with optional companion email enabled.
-  2. The announcement was verified visible in the student account inbox via the Notification Center drawer.
-  3. The companion email was verified received in local Mailpit at `http://localhost:8025/`.
-  4. *Note on Mailpit:* Confirms internal job queue processing, transaction synchronization, and local SMTP dispatch; does not represent proof of external internet SMTP delivery (Mailpit is a local development sink).
+* **Frontend (`http://localhost:5173/`):** Active, serving all student and TPO routes including `/tpo/drives/:driveId/rounds` with HTTP 200.
 
 ### Known Limitations
-* **Automated Browser QA Blocked:** Headless browser subagent execution could not run because Playwright driver binary download from Microsoft Azure CDN failed with HTTP 404 (`playwright-1.57.0-win32_x64.zip`). Browser validation is documented through manual end-to-end verification.
+* **Automated Browser QA Blocked:** Headless browser subagent execution could not run because Playwright driver binary download from Microsoft Azure CDN failed with HTTP 404 (`playwright-1.57.0-win32_x64.zip`). Browser validation is documented through unit, integration, and HTTP slice verification.
 
 ---
 
@@ -84,6 +78,7 @@ PlacementDesk is a single-college placement management modular monolith built wi
 * Personal notes (`docs/day-11-complete-notes.md`) remains local-only and ignored.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 * Day 12 detailed architecture and verification notes (`docs/day-12-complete-notes.md`) remains untracked and preserved.
+* Day 13 complete implementation and verification notes (`docs/day-13-complete-notes.md`) created and preserved.
 
 ---
 
@@ -99,8 +94,8 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 13**
+* **Next Authorized Task:** **Day 14**
 * **Retained Packages:**
-  * **T25:** Core journey checkpoint and data consistency review (seed data script, end-to-end happy path verification, API collection update).
-  * **T26:** Ordered rounds and prerequisites (round ordering, prerequisite qualification checks, TPO round management UI).
-* **Handbook Reference:** Lines 798–876 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+  * **T27:** Manual result entry and preview (transactional draft results, React review table, candidate status transitions `SHORTLISTED`, `REJECTED`, `ON_HOLD`, atomic batch publication).
+  * **T28:** Atomic publication and notification trigger (results publication transaction, student timeline integration, in-app and companion email notification trigger).
+* **Handbook Reference:** Lines 852–910 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`

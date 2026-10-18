@@ -857,4 +857,79 @@ export async function fetchFailedJobs({ jobType = '', page = 0, size = 20 } = {}
   return readResponse(response, 'Failed to fetch failed jobs');
 }
 
+export async function fetchDriveRounds(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load drive rounds');
+}
 
+export async function createDriveRound(driveId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to create round');
+}
+
+export async function updateDriveRound(driveId, roundId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to update round');
+}
+
+export async function deleteDriveRound(driveId, roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to delete round');
+}
+
+export async function fetchRoundParticipants(driveId, roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/participants`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load round participants');
+}
+
+export async function recordRoundResults(driveId, roundId, results) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(results),
+    },
+  );
+  return readResponse(response, 'Unable to save round results');
+}
+
+export async function publishRoundResults(driveId, roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/publish`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to publish round results');
+}

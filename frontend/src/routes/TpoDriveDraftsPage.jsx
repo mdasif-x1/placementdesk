@@ -893,6 +893,14 @@ export default function TpoDriveDraftsPage() {
                       >
                         View applicants
                       </Link>
+
+                      <Link
+                        to={`/tpo/drives/${drive.id}/rounds`}
+                        className="tpo-drive-page__secondary"
+                        style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                      >
+                        Manage rounds
+                      </Link>
                     </div>
 
                     {activeAction && (
