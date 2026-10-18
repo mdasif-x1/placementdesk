@@ -133,31 +133,33 @@ WHERE NOT EXISTS (SELECT 1 FROM drive_application_audit_logs WHERE application_i
 
 -- 11. Seed Ordered Drive Rounds (Round 1: Online Assessment, Round 2: Technical Interview)
 INSERT INTO drive_rounds (
-  id, drive_id, round_sequence, name, description, scheduled_at, results_published, results_published_at, created_at, updated_at
+  id, drive_id, round_sequence, name, round_type, description, status, results_published, published_at, created_at, updated_at
 )
 VALUES
-  (1, 1, 1, 'Online Coding Assessment', '90-minute algorithmic and data structure problem solving assessment.', DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 2 DAY), 1, DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  (2, 1, 2, 'Technical System Design Interview', 'Live technical coding, debugging, and foundational architecture round.', DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 3 DAY), 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  (1, 1, 1, 'Online Coding Assessment', 'ONLINE_TEST', '90-minute algorithmic and data structure problem solving assessment.', 'COMPLETED', 1, DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 DAY), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  (2, 1, 2, 'Technical System Design Interview', 'TECHNICAL_INTERVIEW', 'Live technical coding, debugging, and foundational architecture round.', 'PENDING', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON DUPLICATE KEY UPDATE
   name = VALUES(name),
+  round_type = VALUES(round_type),
   results_published = VALUES(results_published),
+  status = VALUES(status),
   updated_at = CURRENT_TIMESTAMP;
 
--- 12. Seed Round 1 Results (Student 1 Qualified, Student 2 Eliminated)
+-- 12. Seed Round 1 Results (Student 1 Qualified, Student 2 Rejected)
 INSERT INTO drive_round_results (
-  id, round_id, student_id, result_status, feedback, recorded_at, updated_at
+  id, round_id, student_id, status, remarks, entered_by_user_id, created_at, updated_at
 )
 VALUES
-  (1, 1, 2, 'QUALIFIED', 'Solved both algorithmic problems with O(N) optimal time and space complexity. Clean code and strong modularity.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  (2, 1, 3, 'ELIMINATED', 'Passed preliminary test cases for problem 1, but encountered timeout on problem 2 hidden test cases.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  (1, 1, 2, 'QUALIFIED', 'Solved both algorithmic problems with O(N) optimal time and space complexity. Clean code and strong modularity.', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  (2, 1, 3, 'REJECTED', 'Passed preliminary test cases for problem 1, but encountered timeout on problem 2 hidden test cases.', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON DUPLICATE KEY UPDATE
-  result_status = VALUES(result_status),
-  feedback = VALUES(feedback),
+  status = VALUES(status),
+  remarks = VALUES(remarks),
   updated_at = CURRENT_TIMESTAMP;
 
 -- 13. Seed Round Audit Log for Round 1 Publication
 INSERT INTO drive_round_audit_logs (
-  round_id, actor_user_id, event_type, details, created_at
+  round_id, action, details, performed_by, created_at
 )
-SELECT 1, 1, 'RESULTS_PUBLISHED', 'TPO published Round 1 results: 1 student qualified, 1 eliminated', CURRENT_TIMESTAMP
-WHERE NOT EXISTS (SELECT 1 FROM drive_round_audit_logs WHERE round_id = 1 AND event_type = 'RESULTS_PUBLISHED');
+SELECT 1, 'RESULTS_PUBLISHED', 'TPO published Round 1 results: 1 student qualified, 1 rejected', 1, CURRENT_TIMESTAMP
+WHERE NOT EXISTS (SELECT 1 FROM drive_round_audit_logs WHERE round_id = 1 AND action = 'RESULTS_PUBLISHED');

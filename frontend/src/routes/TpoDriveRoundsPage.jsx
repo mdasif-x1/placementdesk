@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   fetchDriveRounds,
@@ -8,6 +8,7 @@ import {
   fetchRoundParticipants,
   recordRoundResults,
   publishRoundResults,
+  fetchRoundPreview,
   fetchTpoDriveDraft,
 } from '../api/authApi';
 import './TpoDriveRoundsPage.css';
@@ -38,6 +39,17 @@ export default function TpoDriveRoundsPage() {
   const [selectedRound, setSelectedRound] = useState(null);
   const [participants, setParticipants] = useState([]);
   const [participantDrafts, setParticipantDrafts] = useState({});
+
+  // Filter & bulk edit state (Day 14)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [selectedStudentIds, setSelectedStudentIds] = useState(new Set());
+  const [bulkStatus, setBulkStatus] = useState('QUALIFIED');
+
+  // Preview & publish state (Day 14)
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewData, setPreviewData] = useState(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
 
   const [_loadingDrive, setLoadingDrive] = useState(true);
   const [loadingRounds, setLoadingRounds] = useState(false);
@@ -94,6 +106,7 @@ export default function TpoDriveRoundsPage() {
       try {
         setLoadingParticipants(true);
         setError('');
+        setSelectedStudentIds(new Set());
         const data = await fetchRoundParticipants(driveId, round.id);
         setParticipants(data || []);
 
@@ -123,6 +136,9 @@ export default function TpoDriveRoundsPage() {
 
   const handleSelectRound = (round) => {
     setSelectedRound(round);
+    setSelectedStudentIds(new Set());
+    setSearchQuery('');
+    setStatusFilter('ALL');
     loadParticipants(round);
   };
 
@@ -208,6 +224,62 @@ export default function TpoDriveRoundsPage() {
     }));
   };
 
+  const filteredParticipants = useMemo(() => {
+    return participants.filter((p) => {
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        (p.fullName && p.fullName.toLowerCase().includes(q)) ||
+        (p.email && p.email.toLowerCase().includes(q)) ||
+        (p.rollNumber && p.rollNumber.toLowerCase().includes(q)) ||
+        (p.branch && p.branch.toLowerCase().includes(q));
+
+      const draftStatus =
+        participantDrafts[p.studentId]?.qualificationStatus || p.qualificationStatus || 'PENDING';
+      const matchesStatus = statusFilter === 'ALL' || draftStatus === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [participants, searchQuery, statusFilter, participantDrafts]);
+
+  const handleToggleSelectAll = () => {
+    if (selectedStudentIds.size === filteredParticipants.length && filteredParticipants.length > 0) {
+      setSelectedStudentIds(new Set());
+    } else {
+      setSelectedStudentIds(new Set(filteredParticipants.map((p) => p.studentId)));
+    }
+  };
+
+  const handleToggleSelectParticipant = (studentId) => {
+    setSelectedStudentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(studentId)) {
+        next.delete(studentId);
+      } else {
+        next.add(studentId);
+      }
+      return next;
+    });
+  };
+
+  const handleApplyBulkStatus = () => {
+    if (selectedStudentIds.size === 0) return;
+    setParticipantDrafts((prev) => {
+      const next = { ...prev };
+      selectedStudentIds.forEach((id) => {
+        next[id] = {
+          ...next[id],
+          qualificationStatus: bulkStatus,
+        };
+      });
+      return next;
+    });
+    setSuccessMessage(
+      `Updated status to ${bulkStatus} for ${selectedStudentIds.size} student(s). Remember to click "Save Draft Results".`,
+    );
+    setSelectedStudentIds(new Set());
+  };
+
   const handleSaveResults = async () => {
     if (!selectedRound) return;
 
@@ -232,22 +304,31 @@ export default function TpoDriveRoundsPage() {
     }
   };
 
-  const handlePublishResults = async () => {
+  const handleOpenPreviewModal = async () => {
     if (!selectedRound) return;
-    if (
-      !window.confirm(
-        'Are you sure you want to publish results for this round? Once published, results are locked and cannot be edited.',
-      )
-    ) {
-      return;
+    try {
+      setLoadingPreview(true);
+      setError('');
+      const preview = await fetchRoundPreview(driveId, selectedRound.id);
+      setPreviewData(preview);
+      setShowPreviewModal(true);
+    } catch (err) {
+      setError(err.message || 'Failed to fetch round publication preview');
+    } finally {
+      setLoadingPreview(false);
     }
+  };
 
+  const handleConfirmPublish = async () => {
+    if (!selectedRound) return;
     try {
       setSubmitting(true);
       setError('');
       const updated = await publishRoundResults(driveId, selectedRound.id);
       setSuccessMessage('Results published successfully! Next round participants are now unlocked.');
       setSelectedRound(updated);
+      setShowPreviewModal(false);
+      setPreviewData(null);
       await loadRounds();
       await loadParticipants(updated);
     } catch (err) {
@@ -402,10 +483,10 @@ export default function TpoDriveRoundsPage() {
                       <button
                         type="button"
                         className="tpo-rounds-btn primary"
-                        onClick={handlePublishResults}
-                        disabled={submitting}
+                        onClick={handleOpenPreviewModal}
+                        disabled={submitting || loadingPreview}
                       >
-                        Publish Results
+                        {loadingPreview ? 'Loading Preview...' : 'Review & Publish Results'}
                       </button>
                     </>
                   ) : (
@@ -416,16 +497,73 @@ export default function TpoDriveRoundsPage() {
                 </div>
               </div>
 
+              {/* Filter and Bulk Actions Bar (Day 14) */}
+              <div className="participants-toolbar">
+                <div className="participants-search-filters">
+                  <input
+                    type="text"
+                    placeholder="Search by name, roll, email, branch..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="participants-search-input"
+                  />
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="participants-filter-select"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    {QUALIFICATION_STATUSES.map((st) => (
+                      <option key={st.value} value={st.value}>
+                        {st.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="results-count-text">
+                    Showing {filteredParticipants.length} of {participants.length} candidates
+                  </span>
+                </div>
+
+                {!selectedRound.resultsPublished && participants.length > 0 && (
+                  <div className="bulk-actions-bar">
+                    <span className="bulk-selected-count">
+                      {selectedStudentIds.size} selected
+                    </span>
+                    <select
+                      value={bulkStatus}
+                      onChange={(e) => setBulkStatus(e.target.value)}
+                      className="bulk-status-select"
+                    >
+                      {QUALIFICATION_STATUSES.map((st) => (
+                        <option key={st.value} value={st.value}>
+                          Set to {st.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="tpo-rounds-btn secondary"
+                      onClick={handleApplyBulkStatus}
+                      disabled={selectedStudentIds.size === 0}
+                    >
+                      Apply Status
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {loadingParticipants ? (
                 <div className="tpo-rounds-loading">Loading participants...</div>
-              ) : participants.length === 0 ? (
+              ) : filteredParticipants.length === 0 ? (
                 <div className="tpo-rounds-empty">
                   <p>
-                    {selectedRound.roundSequence === 1
-                      ? 'No eligible applicants found for this drive.'
-                      : `No qualified students from Round ${
-                          selectedRound.roundSequence - 1
-                        } or previous round results have not been published yet.`}
+                    {participants.length === 0
+                      ? selectedRound.roundSequence === 1
+                        ? 'No eligible applicants found for this drive.'
+                        : `No qualified students from Round ${
+                            selectedRound.roundSequence - 1
+                          } or previous round results have not been published yet.`
+                      : 'No candidates matched the current search or status filter.'}
                   </p>
                 </div>
               ) : (
@@ -433,6 +571,19 @@ export default function TpoDriveRoundsPage() {
                   <table className="participants-table">
                     <thead>
                       <tr>
+                        {!selectedRound.resultsPublished && (
+                          <th style={{ width: '40px', textAlign: 'center' }}>
+                            <input
+                              type="checkbox"
+                              checked={
+                                filteredParticipants.length > 0 &&
+                                selectedStudentIds.size === filteredParticipants.length
+                              }
+                              onChange={handleToggleSelectAll}
+                              title="Select all visible candidates"
+                            />
+                          </th>
+                        )}
                         <th>Student</th>
                         <th>Roll / Branch</th>
                         <th>CGPA</th>
@@ -442,11 +593,21 @@ export default function TpoDriveRoundsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {participants.map((p) => {
+                      {filteredParticipants.map((p) => {
                         const draft = participantDrafts[p.studentId] || {};
                         const isLocked = selectedRound.resultsPublished;
+                        const isSelected = selectedStudentIds.has(p.studentId);
                         return (
-                          <tr key={p.studentId}>
+                          <tr key={p.studentId} className={isSelected ? 'selected-row' : ''}>
+                            {!isLocked && (
+                              <td style={{ textAlign: 'center' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => handleToggleSelectParticipant(p.studentId)}
+                                />
+                              </td>
+                            )}
                             <td>
                               <div className="student-name">{p.fullName}</div>
                               <div className="student-email">{p.email}</div>
@@ -684,6 +845,104 @@ export default function TpoDriveRoundsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal for Publication Preview & Confirmation (Day 14) */}
+      {showPreviewModal && previewData && (
+        <div className="modal-backdrop" onClick={() => setShowPreviewModal(false)}>
+          <div className="modal-content preview-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Round Publication Preview</h3>
+              <button
+                type="button"
+                className="close-btn"
+                onClick={() => setShowPreviewModal(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="preview-modal-body">
+              <p className="preview-intro">
+                Review candidate evaluation distribution for <strong>{previewData.roundName}</strong> (Round {previewData.roundSequence}) before finalizing publication:
+              </p>
+
+              {previewData.warnings && previewData.warnings.length > 0 && (
+                <div className="preview-warnings-box">
+                  <div className="warning-title">⚠️ Attention Required:</div>
+                  <ul>
+                    {previewData.warnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="preview-stats-grid">
+                <div className="stat-card">
+                  <div className="stat-label">Total Participants</div>
+                  <div className="stat-val">{previewData.totalParticipants}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">Evaluated</div>
+                  <div className="stat-val highlight">{previewData.evaluatedCount}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">Unevaluated (Pending)</div>
+                  <div className="stat-val warning">{previewData.unevaluatedCount}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">Qualified (Next Round)</div>
+                  <div className="stat-val success">{previewData.shortlistedCount}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">Eliminated / Rejected</div>
+                  <div className="stat-val danger">{previewData.rejectedCount}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">On Hold</div>
+                  <div className="stat-val">{previewData.onHoldCount}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">Attended</div>
+                  <div className="stat-val">{previewData.attendedCount}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="stat-label">Absent</div>
+                  <div className="stat-val">{previewData.absentCount}</div>
+                </div>
+              </div>
+
+              <div className="preview-impact-notice">
+                <strong>Publication Impact:</strong>
+                <ul>
+                  <li>Round results will be <strong>permanently locked</strong> and cannot be modified.</li>
+                  <li><strong>{previewData.shortlistedCount}</strong> qualified candidates will be unlocked for Round {previewData.roundSequence + 1}.</li>
+                  <li>Candidate email and in-app notifications will be atomically queued via the durable job processor.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="tpo-rounds-btn secondary"
+                onClick={() => setShowPreviewModal(false)}
+                disabled={submitting}
+              >
+                Cancel &amp; Continue Editing
+              </button>
+              <button
+                type="button"
+                className="tpo-rounds-btn primary confirm-publish-btn"
+                onClick={handleConfirmPublish}
+                disabled={submitting}
+              >
+                {submitting ? 'Publishing Atomically...' : 'Confirm & Atomically Publish'}
+              </button>
+            </div>
           </div>
         </div>
       )}

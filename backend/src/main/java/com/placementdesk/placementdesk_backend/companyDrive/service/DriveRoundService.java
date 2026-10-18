@@ -6,6 +6,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.dto.CreateRoundReque
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveRoundResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.RecordRoundResultRequest;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.RoundParticipantResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.RoundPreviewResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.UpdateRoundRequest;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplication;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
@@ -19,12 +20,14 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoun
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.notification.service.JobQueueService;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,9 +63,11 @@ public class DriveRoundService {
     private final DriveRoundResultRepository driveRoundResultRepository;
     private final DriveRoundAuditLogRepository driveRoundAuditLogRepository;
     private final DriveApplicationRepository driveApplicationRepository;
+    private final com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationAuditLogRepository driveApplicationAuditLogRepository;
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final AcademicRecordRepository academicRecordRepository;
+    private final JobQueueService jobQueueService;
 
     public DriveRoundService(
         DriveDraftRepository driveDraftRepository,
@@ -70,18 +75,22 @@ public class DriveRoundService {
         DriveRoundResultRepository driveRoundResultRepository,
         DriveRoundAuditLogRepository driveRoundAuditLogRepository,
         DriveApplicationRepository driveApplicationRepository,
+        com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationAuditLogRepository driveApplicationAuditLogRepository,
         UserRepository userRepository,
         StudentProfileRepository studentProfileRepository,
-        AcademicRecordRepository academicRecordRepository
+        AcademicRecordRepository academicRecordRepository,
+        JobQueueService jobQueueService
     ) {
         this.driveDraftRepository = driveDraftRepository;
         this.driveRoundRepository = driveRoundRepository;
         this.driveRoundResultRepository = driveRoundResultRepository;
         this.driveRoundAuditLogRepository = driveRoundAuditLogRepository;
         this.driveApplicationRepository = driveApplicationRepository;
+        this.driveApplicationAuditLogRepository = driveApplicationAuditLogRepository;
         this.userRepository = userRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.academicRecordRepository = academicRecordRepository;
+        this.jobQueueService = jobQueueService;
     }
 
     @Transactional(readOnly = true)
@@ -407,7 +416,94 @@ public class DriveRoundService {
             ));
         }
 
+        // T28: Update application statuses and enqueue candidate notifications after commit
+        List<DriveRoundResult> results = driveRoundResultRepository.findByRound_Id(roundId);
+        for (DriveRoundResult res : results) {
+            if (res.getStudent() != null) {
+                driveApplicationRepository.findByDrive_IdAndStudent_Id(driveId, res.getStudent().getId())
+                    .ifPresent(app -> {
+                        String oldStatus = app.getStatus();
+                        String newStatus = null;
+                        if ("REJECTED".equals(res.getStatus())) {
+                            newStatus = "REJECTED";
+                        } else if ("QUALIFIED".equals(res.getStatus())) {
+                            newStatus = "SHORTLISTED";
+                        }
+                        if (newStatus != null && !newStatus.equals(oldStatus) && !"WITHDRAWN".equals(oldStatus)) {
+                            app.setStatus(newStatus);
+                            driveApplicationRepository.save(app);
+                            if (tpo != null) {
+                                com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplicationAuditLog appAudit =
+                                    new com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplicationAuditLog();
+                                appAudit.setApplication(app);
+                                appAudit.setActor(tpo);
+                                appAudit.setEventType("STATUS_CHANGE");
+                                appAudit.setFromStatus(oldStatus);
+                                appAudit.setToStatus(newStatus);
+                                appAudit.setReason("Round " + saved.getRoundSequence() + " results published: " + res.getStatus());
+                                driveApplicationAuditLogRepository.save(appAudit);
+                            }
+                        }
+                    });
+
+                if (res.getStudent().getEmail() != null) {
+                    String studentEmail = res.getStudent().getEmail();
+                    String payload = "{\"to\":\"" + studentEmail + "\",\"subject\":\"Results Published: " + saved.getName() + "\",\"body\":\"Results for round '" + saved.getName() + "' have been published. Your status is: " + res.getStatus() + "\"}";
+                    jobQueueService.enqueueAfterCommit("EMAIL", payload, Instant.now());
+                }
+            }
+        }
+
         return mapToResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public RoundPreviewResponse getRoundPreview(Long driveId, Long roundId) {
+        DriveRound round = driveRoundRepository.findByIdAndDrive_Id(roundId, driveId)
+            .orElseThrow(() -> new IllegalArgumentException("Round not found with id: " + roundId));
+
+        long totalParticipants = getParticipantCount(round);
+        long shortlistedCount = driveRoundResultRepository.countByRound_IdAndStatus(roundId, "QUALIFIED");
+        long rejectedCount = driveRoundResultRepository.countByRound_IdAndStatus(roundId, "REJECTED");
+        long onHoldCount = driveRoundResultRepository.countByRound_IdAndStatus(roundId, "ON_HOLD");
+        long attendedCount = driveRoundResultRepository.countByRound_IdAndStatus(roundId, "ATTENDED");
+        long absentCount = driveRoundResultRepository.countByRound_IdAndStatus(roundId, "ABSENT");
+        long pendingCount = driveRoundResultRepository.countByRound_IdAndStatus(roundId, "PENDING");
+
+        long evaluatedCount = shortlistedCount + rejectedCount + onHoldCount + attendedCount + absentCount;
+        long unevaluatedCount = Math.max(0, totalParticipants - evaluatedCount);
+
+        List<String> warnings = new ArrayList<>();
+        if (unevaluatedCount > 0) {
+            warnings.add("Warning: " + unevaluatedCount + " participant(s) still have unevaluated or PENDING status.");
+        }
+        if (shortlistedCount == 0) {
+            warnings.add("Warning: 0 candidates are marked QUALIFIED. No candidates will advance to the subsequent round.");
+        }
+        if (round.getRoundSequence() > 1) {
+            DriveRound prev = driveRoundRepository
+                .findByDrive_IdAndRoundSequence(driveId, round.getRoundSequence() - 1)
+                .orElse(null);
+            if (prev != null && !prev.isResultsPublished()) {
+                warnings.add("Warning: Preceding Round " + prev.getRoundSequence() + " results are not yet published. Publishing will be blocked until Round " + prev.getRoundSequence() + " is published.");
+            }
+        }
+
+        return new RoundPreviewResponse(
+            driveId,
+            roundId,
+            round.getRoundSequence(),
+            round.getName(),
+            totalParticipants,
+            evaluatedCount,
+            unevaluatedCount,
+            shortlistedCount,
+            rejectedCount,
+            onHoldCount,
+            attendedCount,
+            absentCount,
+            warnings
+        );
     }
 
     private DriveRoundResponse mapToResponse(DriveRound round) {

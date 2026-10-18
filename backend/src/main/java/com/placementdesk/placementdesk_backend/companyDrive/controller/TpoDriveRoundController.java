@@ -4,6 +4,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.dto.CreateRoundReque
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveRoundResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.RecordRoundResultRequest;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.RoundParticipantResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.RoundPreviewResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.UpdateRoundRequest;
 import com.placementdesk.placementdesk_backend.companyDrive.service.DriveRoundService;
 import jakarta.validation.Valid;
@@ -96,6 +97,15 @@ public class TpoDriveRoundController {
     ) {
         driveRoundService.recordResults(driveId, roundId, results, authentication.getName());
         return ResponseEntity.ok(Map.of("message", "Round results recorded successfully"));
+    }
+
+    @GetMapping("/{roundId}/preview")
+    public ResponseEntity<RoundPreviewResponse> getRoundPreview(
+        @PathVariable Long driveId,
+        @PathVariable Long roundId
+    ) {
+        RoundPreviewResponse preview = driveRoundService.getRoundPreview(driveId, roundId);
+        return ResponseEntity.ok(preview);
     }
 
     @PostMapping("/{roundId}/publish")

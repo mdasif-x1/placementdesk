@@ -36,6 +36,21 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler({
+        org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+        jakarta.persistence.OptimisticLockException.class
+    })
+    public ResponseEntity<Map<String, Object>> handleOptimisticLockConflict(
+        Exception exception,
+        HttpServletRequest request) {
+
+        return buildResponse(
+            HttpStatus.CONFLICT,
+            "Concurrent modification detected. The record was updated by another transaction.",
+            request
+        );
+    }
+
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleAccessDenied(
         org.springframework.security.access.AccessDeniedException exception,

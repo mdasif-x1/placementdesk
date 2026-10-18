@@ -2,11 +2,7 @@ package com.placementdesk.placementdesk_backend.companyDrive.service;
 
 import com.placementdesk.placementdesk_backend.academicVerification.entity.AcademicRecord;
 import com.placementdesk.placementdesk_backend.academicVerification.repository.AcademicRecordRepository;
-import com.placementdesk.placementdesk_backend.companyDrive.dto.CreateRoundRequest;
-import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveRoundResponse;
-import com.placementdesk.placementdesk_backend.companyDrive.dto.RecordRoundResultRequest;
-import com.placementdesk.placementdesk_backend.companyDrive.dto.RoundParticipantResponse;
-import com.placementdesk.placementdesk_backend.companyDrive.dto.UpdateRoundRequest;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.*;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.*;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
@@ -16,6 +12,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoun
 import com.placementdesk.placementdesk_backend.identity.entity.Role;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.notification.service.JobQueueService;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +50,9 @@ class DriveRoundServiceTest {
     private DriveApplicationRepository driveApplicationRepository;
 
     @Mock
+    private com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationAuditLogRepository driveApplicationAuditLogRepository;
+
+    @Mock
     private StudentProfileRepository studentProfileRepository;
 
     @Mock
@@ -60,6 +60,9 @@ class DriveRoundServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private JobQueueService jobQueueService;
 
     @InjectMocks
     private DriveRoundService driveRoundService;
@@ -303,5 +306,99 @@ class DriveRoundServiceTest {
 
         verify(driveRoundResultRepository).save(any(DriveRoundResult.class));
         verify(auditLogRepository).save(any(DriveRoundAuditLog.class));
+    }
+
+    @Test
+    @DisplayName("getRoundPreview calculates accurate status distributions and generates warnings for unevaluated students")
+    void getRoundPreview_CalculatesAccurateDistributionAndWarnings() {
+        DriveRound round1 = new DriveRound(
+                testDrive, 1, "Round 1", "ONLINE_TEST", "DSA", "PREREQUISITE_NONE"
+        );
+        round1.setId(1L);
+
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round1));
+
+        DriveApplication application1 = new DriveApplication();
+        application1.setId(10L);
+        application1.setStudent(testUser);
+        application1.setDrive(testDrive);
+        application1.setStatus("SUBMITTED");
+
+        User student2 = new User();
+        student2.setId(51L);
+        student2.setEmail("student2@test.com");
+
+        DriveApplication application2 = new DriveApplication();
+        application2.setId(11L);
+        application2.setStudent(student2);
+        application2.setDrive(testDrive);
+        application2.setStatus("SUBMITTED");
+
+        when(driveApplicationRepository.findByDrive_IdAndStatusNot(100L, "WITHDRAWN"))
+                .thenReturn(List.of(application1, application2));
+
+        when(driveRoundResultRepository.countByRound_IdAndStatus(1L, "QUALIFIED")).thenReturn(1L);
+        when(driveRoundResultRepository.countByRound_IdAndStatus(1L, "REJECTED")).thenReturn(0L);
+        when(driveRoundResultRepository.countByRound_IdAndStatus(1L, "ON_HOLD")).thenReturn(0L);
+        when(driveRoundResultRepository.countByRound_IdAndStatus(1L, "ATTENDED")).thenReturn(0L);
+        when(driveRoundResultRepository.countByRound_IdAndStatus(1L, "ABSENT")).thenReturn(0L);
+        when(driveRoundResultRepository.countByRound_IdAndStatus(1L, "PENDING")).thenReturn(1L);
+
+        RoundPreviewResponse preview = driveRoundService.getRoundPreview(100L, 1L);
+
+        assertThat(preview.roundId()).isEqualTo(1L);
+        assertThat(preview.roundSequence()).isEqualTo(1);
+        assertThat(preview.totalParticipants()).isEqualTo(2);
+        assertThat(preview.evaluatedCount()).isEqualTo(1);
+        assertThat(preview.unevaluatedCount()).isEqualTo(1);
+        assertThat(preview.shortlistedCount()).isEqualTo(1);
+        assertThat(preview.rejectedCount()).isEqualTo(0);
+        assertThat(preview.warnings()).hasSize(1);
+        assertThat(preview.warnings().get(0)).contains("1 participant(s) still have unevaluated or PENDING status");
+    }
+
+    @Test
+    @DisplayName("publishRoundResults publishes round and schedules email notifications after commit")
+    void publishRoundResults_Success_EnqueuesNotificationsAfterCommit() {
+        DriveRound round1 = new DriveRound(
+                testDrive, 1, "Round 1", "ONLINE_TEST", "DSA", "PREREQUISITE_NONE"
+        );
+        round1.setId(1L);
+        round1.setResultsPublished(false);
+
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round1));
+        when(userRepository.findByEmail("tpo@test.com")).thenReturn(Optional.of(testUser));
+        when(driveRoundResultRepository.countByRound_Id(1L)).thenReturn(1L);
+
+        DriveRoundResult result = new DriveRoundResult(round1, testUser, "QUALIFIED", "95", "Selected", null);
+        when(driveRoundResultRepository.findByRound_Id(1L)).thenReturn(List.of(result));
+        when(driveRoundRepository.save(any(DriveRound.class))).thenAnswer(i -> i.getArgument(0));
+
+        DriveRoundResponse response = driveRoundService.publishRoundResults(100L, 1L, "tpo@test.com");
+
+        assertThat(response.resultsPublished()).isTrue();
+        assertThat(response.status()).isEqualTo("COMPLETED");
+        verify(jobQueueService).enqueueAfterCommit(eq("EMAIL"), anyString(), any());
+        verify(auditLogRepository).save(any(DriveRoundAuditLog.class));
+    }
+
+    @Test
+    @DisplayName("OptimisticLockException during publish propagates for GlobalExceptionHandler conflict resolution")
+    void publishRoundResults_OptimisticLocking_ThrowsOptimisticLockException() {
+        DriveRound round1 = new DriveRound(
+                testDrive, 1, "Round 1", "ONLINE_TEST", "DSA", "PREREQUISITE_NONE"
+        );
+        round1.setId(1L);
+        round1.setResultsPublished(false);
+
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round1));
+        when(driveRoundResultRepository.countByRound_Id(1L)).thenReturn(1L);
+
+        when(driveRoundRepository.save(any(DriveRound.class)))
+                .thenThrow(new jakarta.persistence.OptimisticLockException("Concurrent modification detected"));
+
+        assertThatThrownBy(() -> driveRoundService.publishRoundResults(100L, 1L, "tpo@test.com"))
+                .isInstanceOf(jakarta.persistence.OptimisticLockException.class)
+                .hasMessageContaining("Concurrent modification detected");
     }
 }

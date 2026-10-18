@@ -153,4 +153,27 @@ class TpoDriveRoundControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resultsPublished").value(true));
     }
+
+    @Test
+    @DisplayName("GET /api/tpo/drives/{driveId}/rounds/{roundId}/preview returns 200 with preview distribution")
+    @WithMockUser(username = "tpo@test.com", roles = "TPO")
+    void getPreview_Success() throws Exception {
+        com.placementdesk.placementdesk_backend.companyDrive.dto.RoundPreviewResponse preview =
+                new com.placementdesk.placementdesk_backend.companyDrive.dto.RoundPreviewResponse(
+                        100L, 1L, 1, "Online Assessment", 10, 8, 2, 6, 2, 0, 0, 0,
+                        List.of("2 candidate(s) still have PENDING status")
+                );
+
+        when(driveRoundService.getRoundPreview(100L, 1L)).thenReturn(preview);
+
+        mockMvc.perform(get("/api/tpo/drives/100/rounds/1/preview")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roundId").value(1))
+                .andExpect(jsonPath("$.totalParticipants").value(10))
+                .andExpect(jsonPath("$.evaluatedCount").value(8))
+                .andExpect(jsonPath("$.unevaluatedCount").value(2))
+                .andExpect(jsonPath("$.shortlistedCount").value(6))
+                .andExpect(jsonPath("$.warnings[0]").value("2 candidate(s) still have PENDING status"));
+    }
 }

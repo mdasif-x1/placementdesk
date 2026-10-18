@@ -47,5 +47,6 @@ public class DriveApplicationAuditLog {
     private String reason;
 
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    @org.hibernate.annotations.ColumnDefault("CURRENT_TIMESTAMP")
     private LocalDateTime createdAt;
 }

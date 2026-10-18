@@ -19,6 +19,11 @@ public interface DriveApplicationRepository
         Long studentId
     );
 
+    Optional<DriveApplication> findByDrive_IdAndStudent_Id(
+        Long driveId,
+        Long studentId
+    );
+
     Optional<DriveApplication> findByIdAndStudent_Id(
         Long applicationId,
         Long studentId

@@ -420,5 +420,37 @@ All endpoints require `ROLE_TPO` and authenticated session.
 * **Role:** `ROLE_TPO`
 * **Description:** Atomically publishes round results, locking them against further edits.
   * Prevents out-of-order publication: Round N can only be published if Round N - 1 results are already published.
+  * Protected by optimistic locking (`@Version` on `drive_rounds`) to prevent concurrent publication races (returns `409 Conflict` on race).
+  * Automatically enqueues candidate email notifications via `JobQueueService.enqueueAfterCommit("EMAIL", ...)` strictly after transaction commit.
   * Unlocks participant qualification eligibility for Round N + 1.
 * **Success `200 OK`:** `DriveRoundResponse` with `resultsPublished: true` and `publishedAt`.
+
+---
+
+## 16. Manual Result Review & Atomic Publication (Day 14: T27, T28)
+
+All endpoints require `ROLE_TPO` and authenticated session.
+
+### `GET /api/tpo/drives/{driveId}/rounds/{roundId}/preview`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns aggregate candidate evaluation distribution and validation warnings before atomic publication.
+* **Success `200 OK`:** `RoundPreviewResponse`
+  ```json
+  {
+    "driveId": 100,
+    "roundId": 1,
+    "roundSequence": 1,
+    "roundName": "Online Coding Assessment",
+    "totalParticipants": 45,
+    "evaluatedCount": 42,
+    "unevaluatedCount": 3,
+    "shortlistedCount": 28,
+    "rejectedCount": 10,
+    "onHoldCount": 4,
+    "attendedCount": 0,
+    "absentCount": 0,
+    "warnings": [
+      "Warning: 3 participant(s) still have unevaluated or PENDING status."
+    ]
+  }
+  ```

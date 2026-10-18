@@ -933,3 +933,11 @@ export async function publishRoundResults(driveId, roundId) {
   );
   return readResponse(response, 'Unable to publish round results');
 }
+
+export async function fetchRoundPreview(driveId, roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/preview`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load round preview');
+}

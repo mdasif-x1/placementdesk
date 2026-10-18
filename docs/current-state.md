@@ -3,8 +3,8 @@
 **Last Updated:** October 18, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Days 1 through 13 Audit, Implementation, and Verification<br/>
-**Next Target (Handbook):** Day 14 — T27 (Manual result review and atomic publication) + T28 (Result notification dispatch and timeline integration)<br/>
+**Current Authorized Scope:** Day 13 Closure + Day 14 Implementation (T27 & T28)<br/>
+**Next Target (Handbook):** Day 15 — T29 (Final Drive Selections & Offer Management) + T30 (Offer Letter Upload & Student Decision)<br/>
 
 ---
 
@@ -12,16 +12,44 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 13 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
-* **Day 11 (T21 & T22):**
-  - **T21 (Application Tracking & Withdrawal):** Student application tracking, audit-backed chronological status timeline, irreversible withdrawal within allowed window (drive `PUBLISHED` or `IN_PROGRESS`, strictly before application deadline, application in `SUBMITTED` status, reason up to 500 chars), duplicate reapplication permanently blocked via DB unique constraint.
-  - **T22 (Applicant Management & Safe CSV Export):** TPO applicant review dashboard with multi-criteria filtering (branch, status, search, and 7-option eligibility compliance filter without DB migration), deterministic sorting and pagination (`ORDER BY appliedAt DESC, id DESC`), batch prefetching avoiding N+1 queries, Apache Commons CSV 1.14.0 export with numeric `Student ID` at column index 4, spreadsheet formula injection protection (`=`, `+`, `-`, `@`, `\t`, `\r` neutralized with leading `'`), proper RFC 4180 quoting, and sensitive credential exclusion.
-* **Day 12 (T23 & T24):**
-  - **T23 (Durable Background Jobs):** Generic database-backed queue table `job_queue` (Flyway `V19__create_job_queue_table.sql`), atomic leased worker claims with worker token and expiration timestamp, bounded exponential backoff (`baseBackoff * 2^(attempts-1)` capped at 900s), crashed-worker lease reaper, external I/O execution strictly outside DB transaction boundaries, transaction-synchronized `enqueueAfterCommit()`, handlers for `EMAIL` (SMTP via local Mailpit), `REMINDER` (stale/cancelled drive suppression), and `CLEANUP` (placeholder), and TPO failed jobs dashboard API (`GET /api/tpo/jobs/failed`) omitting sensitive credentials.
-  - **T24 (Notifications and Announcements):** Targeted announcement and in-app notification subsystem (Flyway `V20__create_notifications_and_announcements.sql`), multi-audience filtering (`ALL`, `BRANCH`, `BATCH`, and `DRIVE` targeting non-withdrawn applicants), full notification lifecycle (`ACCEPTED -> DELIVERED -> READ -> ACKNOWLEDGED`) with distinct read and acknowledge actions, cross-student modification protection throwing `AccessDeniedException` mapped to HTTP 403 Forbidden via `GlobalExceptionHandler`, student Notification Center drawer in `AppShell` with unread count badge, and dedicated TPO announcement authoring and history management UI (`/tpo/announcements`).
-* **Day 13 (T25 & T26):**
-  - **T25 (Core Journey Checkpoint & Data Consistency Review):** Cross-module data consistency review, idempotent seed script (`scripts/seed-core-journey.sql`) for clean DB bootstrap across TPO, students, company, drive, applications, rounds, and results; end-to-end integration test (`CoreJourneyCheckpointIntegrationTest.java`) verifying complete happy path; API contracts updated in `docs/api-contracts.md`.
+* **Day 1 through Day 14 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
+* **Day 13 (T25 & T26) — Fully Closed:**
+  - **T25 (Core Journey Checkpoint & Data Consistency Review):** Cross-module data consistency review, idempotent seed script (`scripts/seed-core-journey.sql`) for clean DB bootstrap across TPO, students, company, drive, applications, rounds, and results with verified zero duplicates; end-to-end integration test (`CoreJourneyCheckpointIntegrationTest.java`) verifying complete happy path; API contracts updated in `docs/api-contracts.md`.
   - **T26 (Ordered Rounds and Prerequisites):** Drive rounds relational schema (`V21__create_drive_rounds.sql`), `DriveRound`, `DriveRoundResult`, `DriveRoundAuditLog` entities and repositories; duplicate sequence rejection (HTTP 400); dynamic participant derivation (Round 1 = all submitted, non-withdrawn applicants; Round N = strictly qualified from Round N - 1); out-of-order publication protection (Round N cannot be published if Round N - 1 unpublished, HTTP 409); unsafe round mutation/deletion locks once results are recorded or published; dedicated audit logging; and TPO Ordered Rounds management UI (`TpoDriveRoundsPage.jsx` and `.css`) at `/tpo/drives/:driveId/rounds` with responsive mobile/tablet/desktop layout.
+* **Day 14 (T27 & T28) — Implemented & Verified:**
+  - **T27 (Manual Result Review and Atomic Publication):** Pre-publication distribution preview endpoint (`GET /api/tpo/drives/{driveId}/rounds/{roundId}/preview`) returning exact candidate distributions (`totalParticipants`, `evaluatedCount`, `unevaluatedCount`, `shortlistedCount`, `rejectedCount`, `onHoldCount`, `attendedCount`, `absentCount`) and validation warnings. React UI enhanced with applicant search by name/roll/email/branch, qualification status filtering, multi-row bulk selection with master toggle and bulk status updates, and a rich "Publication Preview Modal" confirming evaluation totals and impact before committing.
+  - **T28 (Atomic Publication and Notification Trigger):** Optimistic locking (`@Version` on `DriveRound`, Flyway `V22__add_version_to_drive_rounds.sql`) preventing dirty writes and concurrent publication races; atomic transaction locks results against modification; and companion email notifications scheduled strictly within Spring `TransactionSynchronization.afterCommit()` via `JobQueueService.enqueueAfterCommit("EMAIL", ...)` avoiding external I/O within open DB transactions.
+
+---
+
+## 2. Test Suite & Runtime Verification Status
+
+### Backend Test Suite
+* **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `cd backend && .\mvnw.cmd test`.
+* **Result:** **168 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS in 29.156s).
+* **Breakdown:**
+  * 145 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, Applications, and Notifications pass cleanly.
+  * 23 tests in Day 13 and Day 14 coverage:
+    * `DriveRoundServiceTest` (11 tests: create round, duplicate sequence rejection, Round 1 applicant derivation, Round 2 qualification prerequisite derivation, out-of-order publication blocking, sequence update lock on published results, delete lock on recorded/published results, draft result recording, publication preview distribution & warnings, after-commit notification enqueuing, and optimistic locking conflict propagation).
+    * `TpoDriveRoundControllerTest` (7 tests: list rounds for TPO, student 403 Forbidden, create round 201, list participants 200, record results 200, publish results 200, get publication preview 200).
+    * `DriveRoundAtomicPublicationIntegrationTest` (4 tests: real JPA optimistic locking collision, preview mathematical consistency, atomic publication & post-commit notifications, and rollback simulation without partial state).
+    * `CoreJourneyCheckpointIntegrationTest` (1 test: full happy path).
+
+### Frontend Quality & Production Build
+* **Linting:** `npm run lint` from `frontend/` -> 0 errors, 10 non-blocking warnings (conforming to established project baseline).
+* **Build:** `npm run build` from `frontend/` -> Vite production build succeeded in 1.27s (1,920 modules transformed, `dist/index.html` 0.45 kB, `dist/assets/index-BpfQNCuV.css` 107.71 kB, `dist/assets/index-KKo44Bct.js` 442.21 kB).
+
+### Runtime Services
+* **Backend (`http://localhost:8081`):** Active (`actuator/health` status `UP`, MySQL 8.4 `UP`, Mailpit `localhost:1025` `UP`, readiness/liveness probes `UP`).
+* **Frontend (`http://localhost:5173/`):** Active, serving all student and TPO routes including `/tpo/drives/:driveId/rounds` with preview modal and bulk status tools.
+
+---
+
+## 3. Scope Boundary
+
+* **Stopped strictly at Day 14 boundary.**
+* **Tasks T29 and T30 (Day 15: Final Drive Selections & Offer Management) have NOT been started.**
+
 
 ---
 
