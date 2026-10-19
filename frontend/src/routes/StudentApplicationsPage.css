@@ -363,13 +363,14 @@
   background: #fff;
   border-radius: 14px;
   width: 100%;
-  max-width: 580px;
+  max-width: 680px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
+
 
 .student-apps__modal--withdraw {
   max-width: 500px;
@@ -509,18 +510,220 @@
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
-/* Timeline vertical list */
+/* Timeline vertical list & meta */
 .student-apps__timeline-meta {
-  padding: 10px 12px;
-  background: #f1f5f9;
-  border-radius: 8px;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
   margin-bottom: 20px;
-  font-size: 0.9rem;
 }
 
-.student-apps__timeline-meta p {
-  margin: 4px 0;
+.student-apps__timeline-meta-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
 }
+
+.student-apps__timeline-company {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.student-apps__timeline-title {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.student-apps__timeline-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #64748b;
+}
+
+/* T29: Student Result Timeline - Placement Rounds */
+.student-apps__rounds-section {
+  margin-bottom: 24px;
+}
+
+.student-apps__section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.student-apps__rounds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.student-apps__round-card {
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  padding: 16px;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.student-apps__round-card--qualified {
+  border-color: #86efac;
+  background: #f0fdf4;
+  border-left: 4px solid #16a34a;
+}
+
+.student-apps__round-card--terminal {
+  border-color: #fca5a5;
+  background: #fff5f5;
+  border-left: 4px solid #dc2626;
+}
+
+.student-apps__round-card--pending {
+  border-color: #fed7aa;
+  background: #fffbeb;
+  border-left: 4px solid #f59e0b;
+}
+
+.student-apps__round-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.student-apps__round-seq {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 3px;
+}
+
+.student-apps__round-type {
+  background: #e2e8f0;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.student-apps__round-name {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.student-apps__round-desc {
+  margin: 4px 0 10px;
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.student-apps__round-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.08);
+  font-size: 0.82rem;
+}
+
+.student-apps__round-score {
+  background: rgba(0, 0, 0, 0.04);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.student-apps__round-pub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.student-apps__round-advice {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 6px;
+  font-size: 0.84rem;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.student-apps__round-advice p {
+  margin: 0;
+}
+
+.student-apps__rounds-empty {
+  text-align: center;
+  padding: 30px 20px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #64748b;
+}
+
+.student-apps__rounds-empty p {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+}
+
+/* Collapsible Audit History */
+.student-apps__audit-collapsible {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  margin-top: 16px;
+}
+
+.student-apps__audit-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+}
+
+.student-apps__audit-summary:hover {
+  color: #1e293b;
+}
+
 
 .student-apps__timeline-list {
   list-style: none;

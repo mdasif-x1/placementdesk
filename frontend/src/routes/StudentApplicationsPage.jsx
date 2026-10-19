@@ -12,7 +12,9 @@ import {
   Building2,
   Calendar,
   ArrowRight,
+  Award,
 } from 'lucide-react';
+
 import {
   fetchStudentApplications,
   fetchApplicationTimeline,
@@ -60,7 +62,20 @@ function getStatusBadgeClass(status) {
   }
 }
 
+function getRoundBadgeClass(displayCopy) {
+  switch (displayCopy) {
+    case 'Qualified for next round':
+      return 'app-badge--selected';
+    case 'Not selected':
+      return 'app-badge--rejected';
+    case 'Result pending':
+    default:
+      return 'app-badge--progress';
+  }
+}
+
 export default function StudentApplicationsPage() {
+
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -355,63 +370,158 @@ export default function StudentApplicationsPage() {
               {timelineData && (
                 <div>
                   <div className="student-apps__timeline-meta">
-                    <p>
-                      <strong>{timelineData.companyName || 'Company'}</strong> — {timelineData.driveTitle}
-                    </p>
-                    <p>
-                      Current status:{' '}
+                    <div className="student-apps__timeline-meta-top">
+                      <div>
+                        <span className="student-apps__timeline-company">
+                          <Building2 size={15} aria-hidden="true" />
+                          {timelineData.companyName || 'Campus Partner'}
+                        </span>
+                        <h3 className="student-apps__timeline-title">{timelineData.driveTitle}</h3>
+                        {(timelineData.role || timelineData.location) && (
+                          <p className="student-apps__timeline-sub">
+                            {timelineData.role} {timelineData.role && timelineData.location ? '• ' : ''}
+                            {timelineData.location}
+                          </p>
+                        )}
+                      </div>
                       <span className={`student-apps__badge ${getStatusBadgeClass(timelineData.currentStatus)}`}>
                         {STATUS_LABELS[timelineData.currentStatus] || timelineData.currentStatus}
                       </span>
-                    </p>
+                    </div>
                   </div>
 
-                  <ol className="student-apps__timeline-list">
-                    {timelineData.events && timelineData.events.length > 0 ? (
-                      timelineData.events.map((ev, index) => (
-                        <li key={ev.auditId || index} className="student-apps__timeline-item">
-                          <div className="student-apps__timeline-marker">
-                            {ev.eventType === 'WITHDRAWN' ? (
-                              <XCircle size={16} className="text-danger" />
-                            ) : ev.eventType === 'APPLIED' ? (
-                              <CheckCircle2 size={16} className="text-success" />
-                            ) : (
-                              <History size={16} className="text-primary" />
-                            )}
-                          </div>
-                          <div className="student-apps__timeline-content">
-                            <div className="student-apps__timeline-heading">
-                              <span className="student-apps__timeline-event">{ev.eventType}</span>
-                              <span className="student-apps__timeline-time">
-                                {formatDateTime(ev.timestamp)}
+                  {/* T29: Student Result Timeline - Placement Rounds */}
+                  <div className="student-apps__rounds-section">
+                    <h3 className="student-apps__section-title">
+                      <Award size={18} aria-hidden="true" />
+                      Selection Rounds & Outcomes
+                    </h3>
+
+                    {timelineData.rounds && timelineData.rounds.length > 0 ? (
+                      <div className="student-apps__rounds-list">
+                        {timelineData.rounds.map((round) => (
+                          <div
+                            key={round.roundId || round.roundSequence}
+                            className={`student-apps__round-card ${
+                              round.displayCopy === 'Not selected'
+                                ? 'student-apps__round-card--terminal'
+                                : round.displayCopy === 'Qualified for next round'
+                                ? 'student-apps__round-card--qualified'
+                                : 'student-apps__round-card--pending'
+                            }`}
+                          >
+                            <div className="student-apps__round-header">
+                              <div>
+                                <div className="student-apps__round-seq">
+                                  <span>Round {round.roundSequence}</span>
+                                  <span className="student-apps__round-type">{round.roundType}</span>
+                                </div>
+                                <h4 className="student-apps__round-name">{round.roundName}</h4>
+                              </div>
+
+                              <span className={`student-apps__badge ${getRoundBadgeClass(round.displayCopy)}`}>
+                                {round.displayCopy}
                               </span>
                             </div>
 
-                            {ev.fromStatus && ev.toStatus && (
-                              <p className="student-apps__timeline-transition">
-                                {STATUS_LABELS[ev.fromStatus] || ev.fromStatus} &rarr;{' '}
-                                <strong>{STATUS_LABELS[ev.toStatus] || ev.toStatus}</strong>
-                              </p>
+                            {round.description && (
+                              <p className="student-apps__round-desc">{round.description}</p>
                             )}
 
-                            {ev.reason && (
-                              <p className="student-apps__timeline-reason">
-                                Note: {ev.reason}
-                              </p>
-                            )}
+                            <div className="student-apps__round-details">
+                              {round.studentScore && (
+                                <div className="student-apps__round-score">
+                                  <strong>Score:</strong> {round.studentScore}
+                                </div>
+                              )}
 
-                            <span className="student-apps__timeline-actor">
-                              Recorded by {ev.actorRole} ({ev.actorEmail})
-                            </span>
+                              <div className="student-apps__round-status-row">
+                                <span className="student-apps__round-pub">
+                                  {round.resultsPublished ? (
+                                    <>
+                                      <CheckCircle2 size={13} className="text-success" />
+                                      Published {formatDateTime(round.publishedAt)}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Clock size={13} className="text-warning" />
+                                      Evaluation in progress
+                                    </>
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+
+                            {round.nextStepAdvice && (
+                              <div className="student-apps__round-advice">
+                                <p>{round.nextStepAdvice}</p>
+                              </div>
+                            )}
                           </div>
-                        </li>
-                      ))
+                        ))}
+                      </div>
                     ) : (
-                      <p className="student-apps__timeline-empty">No audit events recorded.</p>
+                      <div className="student-apps__rounds-empty">
+                        <Clock size={24} aria-hidden="true" />
+                        <p>No evaluation rounds have been scheduled yet for this drive.</p>
+                      </div>
                     )}
-                  </ol>
+                  </div>
+
+                  {/* Application History & Audit Events */}
+                  <details className="student-apps__audit-collapsible">
+                    <summary className="student-apps__audit-summary">
+                      <History size={16} aria-hidden="true" />
+                      Application Audit Events ({timelineData.events ? timelineData.events.length : 0})
+                    </summary>
+                    <ol className="student-apps__timeline-list">
+                      {timelineData.events && timelineData.events.length > 0 ? (
+                        timelineData.events.map((ev, index) => (
+                          <li key={ev.auditId || index} className="student-apps__timeline-item">
+                            <div className="student-apps__timeline-marker">
+                              {ev.eventType === 'WITHDRAWN' ? (
+                                <XCircle size={16} className="text-danger" />
+                              ) : ev.eventType === 'APPLIED' ? (
+                                <CheckCircle2 size={16} className="text-success" />
+                              ) : (
+                                <History size={16} className="text-primary" />
+                              )}
+                            </div>
+                            <div className="student-apps__timeline-content">
+                              <div className="student-apps__timeline-heading">
+                                <span className="student-apps__timeline-event">{ev.eventType}</span>
+                                <span className="student-apps__timeline-time">
+                                  {formatDateTime(ev.timestamp)}
+                                </span>
+                              </div>
+
+                              {ev.fromStatus && ev.toStatus && (
+                                <p className="student-apps__timeline-transition">
+                                  {STATUS_LABELS[ev.fromStatus] || ev.fromStatus} &rarr;{' '}
+                                  <strong>{STATUS_LABELS[ev.toStatus] || ev.toStatus}</strong>
+                                </p>
+                              )}
+
+                              {ev.reason && (
+                                <p className="student-apps__timeline-reason">
+                                  Note: {ev.reason}
+                                </p>
+                              )}
+
+                              <span className="student-apps__timeline-actor">
+                                Recorded by {ev.actorRole}
+                              </span>
+                            </div>
+                          </li>
+                        ))
+                      ) : (
+                        <p className="student-apps__timeline-empty">No audit events recorded.</p>
+                      )}
+                    </ol>
+                  </details>
                 </div>
               )}
+
             </div>
 
             <div className="student-apps__modal-footer">

@@ -4,19 +4,27 @@ import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveApplication
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveApplicationTimelineResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveEligibilityResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.StudentApplicationSummaryResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.StudentRoundTimelineItem;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplication;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplicationAuditLog;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveCriteriaSnapshot;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveRound;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveRoundResult;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationAuditLogRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveCriteriaSnapshotRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
 import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +38,31 @@ public class DriveApplicationService {
     private final UserRepository userRepository;
     private final StudentResumeService studentResumeService;
     private final DriveApplicationAuditLogRepository auditLogRepository;
+    private final DriveRoundRepository driveRoundRepository;
+    private final DriveRoundResultRepository driveRoundResultRepository;
+
+    @Autowired
+    public DriveApplicationService(
+        DriveEligibilityService driveEligibilityService,
+        DriveApplicationRepository applicationRepository,
+        DriveDraftRepository driveDraftRepository,
+        DriveCriteriaSnapshotRepository snapshotRepository,
+        UserRepository userRepository,
+        StudentResumeService studentResumeService,
+        DriveApplicationAuditLogRepository auditLogRepository,
+        DriveRoundRepository driveRoundRepository,
+        DriveRoundResultRepository driveRoundResultRepository
+    ) {
+        this.driveEligibilityService = driveEligibilityService;
+        this.applicationRepository = applicationRepository;
+        this.driveDraftRepository = driveDraftRepository;
+        this.snapshotRepository = snapshotRepository;
+        this.userRepository = userRepository;
+        this.studentResumeService = studentResumeService;
+        this.auditLogRepository = auditLogRepository;
+        this.driveRoundRepository = driveRoundRepository;
+        this.driveRoundResultRepository = driveRoundResultRepository;
+    }
 
     public DriveApplicationService(
         DriveEligibilityService driveEligibilityService,
@@ -40,14 +73,19 @@ public class DriveApplicationService {
         StudentResumeService studentResumeService,
         DriveApplicationAuditLogRepository auditLogRepository
     ) {
-        this.driveEligibilityService = driveEligibilityService;
-        this.applicationRepository = applicationRepository;
-        this.driveDraftRepository = driveDraftRepository;
-        this.snapshotRepository = snapshotRepository;
-        this.userRepository = userRepository;
-        this.studentResumeService = studentResumeService;
-        this.auditLogRepository = auditLogRepository;
+        this(
+            driveEligibilityService,
+            applicationRepository,
+            driveDraftRepository,
+            snapshotRepository,
+            userRepository,
+            studentResumeService,
+            auditLogRepository,
+            null,
+            null
+        );
     }
+
 
     @Transactional
     public DriveApplicationResponse apply(
@@ -293,7 +331,7 @@ public class DriveApplicationService {
             throw new IllegalArgumentException("Application not found");
         }
 
-        return buildTimelineResponse(application);
+        return buildTimelineResponse(application, student);
     }
 
     @Transactional(readOnly = true)
@@ -307,10 +345,10 @@ public class DriveApplicationService {
                 new IllegalArgumentException("Application not found")
             );
 
-        return buildTimelineResponse(application);
+        return buildTimelineResponse(application, application.getStudent());
     }
 
-    private DriveApplicationTimelineResponse buildTimelineResponse(DriveApplication application) {
+    private DriveApplicationTimelineResponse buildTimelineResponse(DriveApplication application, User student) {
         List<DriveApplicationAuditLog> logs = auditLogRepository
             .findByApplication_IdOrderByCreatedAtAsc(application.getId());
 
@@ -328,12 +366,15 @@ public class DriveApplicationService {
             .toList();
 
         DriveDraft drive = application.getDrive();
+        List<StudentRoundTimelineItem> rounds = buildStudentRoundTimeline(application, student);
 
         return new DriveApplicationTimelineResponse(
             application.getId(),
             drive.getId(),
             drive.getCompany() != null ? drive.getCompany().getName() : null,
             drive.getTitle(),
+            drive.getRole(),
+            drive.getLocation(),
             application.getStatus(),
             application.getAppliedAt(),
             application.getWithdrawnAt(),
@@ -341,7 +382,115 @@ public class DriveApplicationService {
             application.getCriteriaVersion(),
             application.getAcademicVersion(),
             application.getResumeVersionId(),
+            rounds,
             events
         );
+    }
+
+    private List<StudentRoundTimelineItem> buildStudentRoundTimeline(
+        DriveApplication application,
+        User student
+    ) {
+        if (driveRoundRepository == null || driveRoundResultRepository == null || student == null) {
+            return List.of();
+        }
+
+        DriveDraft drive = application.getDrive();
+        List<DriveRound> rounds = driveRoundRepository.findByDrive_IdOrderByRoundSequenceAsc(drive.getId());
+        if (rounds.isEmpty()) {
+            return List.of();
+        }
+
+        boolean appIsWithdrawn = "WITHDRAWN".equals(application.getStatus());
+        List<StudentRoundTimelineItem> timelineItems = new ArrayList<>();
+        int totalRounds = rounds.size();
+
+        for (int i = 0; i < totalRounds; i++) {
+            DriveRound round = rounds.get(i);
+            boolean isLastRound = (i == totalRounds - 1);
+            Optional<DriveRoundResult> resultOpt = driveRoundResultRepository
+                .findByRound_IdAndStudent_Id(round.getId(), student.getId());
+
+            if (!round.isResultsPublished()) {
+                // Security rule: Draft results / scores MUST NEVER leak to students before official publication
+                timelineItems.add(new StudentRoundTimelineItem(
+                    round.getId(),
+                    round.getRoundSequence(),
+                    round.getName(),
+                    round.getRoundType(),
+                    round.getDescription(),
+                    round.getStatus(),
+                    false,
+                    null,
+                    "PENDING",
+                    null,
+                    "Result pending",
+                    appIsWithdrawn ? "Application withdrawn by candidate." : "Round evaluations are in progress. Official results will be published once finalized."
+                ));
+                continue;
+            }
+
+            // Results ARE published for this round
+            if (resultOpt.isEmpty()) {
+                // Student has no recorded evaluation in this published round (eliminated earlier or not eligible)
+                break;
+            }
+
+            DriveRoundResult result = resultOpt.get();
+            String status = result.getStatus(); // QUALIFIED, REJECTED, ON_HOLD, ATTENDED, ABSENT, PENDING
+            String displayCopy;
+            String nextStepAdvice;
+            boolean isTerminalFailure = false;
+
+            if ("QUALIFIED".equals(status)) {
+                displayCopy = "Qualified for next round";
+                if (isLastRound) {
+                    nextStepAdvice = "Congratulations! You have qualified all rounds for this placement drive.";
+                } else {
+                    DriveRound nextRound = rounds.get(i + 1);
+                    nextStepAdvice = "You have advanced to Round " + nextRound.getRoundSequence() + " (" + nextRound.getName() + "). Prepare for the upcoming schedule.";
+                }
+            } else if ("REJECTED".equals(status)) {
+                displayCopy = "Not selected";
+                nextStepAdvice = "Thank you for participating. Your placement drive journey concludes at this stage.";
+                isTerminalFailure = true;
+            } else if ("ABSENT".equals(status)) {
+                displayCopy = "Not selected";
+                nextStepAdvice = "Marked absent for this round. No further rounds scheduled.";
+                isTerminalFailure = true;
+            } else if ("ON_HOLD".equals(status)) {
+                displayCopy = "Result pending";
+                nextStepAdvice = "Your round evaluation is on hold. The placement team will update your status soon.";
+            } else if ("ATTENDED".equals(status)) {
+                displayCopy = "Result pending";
+                nextStepAdvice = "Attendance verified. Evaluation is underway.";
+            } else {
+                displayCopy = "Result pending";
+                nextStepAdvice = "Results are being finalized by the recruitment panel.";
+            }
+
+            // Security rule: remarks (private TPO notes) is NEVER passed into StudentRoundTimelineItem
+            timelineItems.add(new StudentRoundTimelineItem(
+                round.getId(),
+                round.getRoundSequence(),
+                round.getName(),
+                round.getRoundType(),
+                round.getDescription(),
+                round.getStatus(),
+                true,
+                round.getPublishedAt(),
+                status,
+                result.getScore(),
+                displayCopy,
+                nextStepAdvice
+            ));
+
+            // Mandatory security rule: Rejected candidates must NEVER see later-round schedules or details
+            if (isTerminalFailure) {
+                break;
+            }
+        }
+
+        return timelineItems;
     }
 }

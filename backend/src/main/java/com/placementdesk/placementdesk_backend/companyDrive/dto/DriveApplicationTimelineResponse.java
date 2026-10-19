@@ -8,6 +8,8 @@ public record DriveApplicationTimelineResponse(
     Long driveId,
     String companyName,
     String driveTitle,
+    String role,
+    String location,
     String currentStatus,
     LocalDateTime appliedAt,
     LocalDateTime withdrawnAt,
@@ -15,8 +17,42 @@ public record DriveApplicationTimelineResponse(
     Integer criteriaVersion,
     Long academicVersion,
     Long resumeVersionId,
+    List<StudentRoundTimelineItem> rounds,
     List<TimelineEvent> events
 ) {
+    public DriveApplicationTimelineResponse(
+        Long applicationId,
+        Long driveId,
+        String companyName,
+        String driveTitle,
+        String currentStatus,
+        LocalDateTime appliedAt,
+        LocalDateTime withdrawnAt,
+        String withdrawalReason,
+        Integer criteriaVersion,
+        Long academicVersion,
+        Long resumeVersionId,
+        List<TimelineEvent> events
+    ) {
+        this(
+            applicationId,
+            driveId,
+            companyName,
+            driveTitle,
+            null,
+            null,
+            currentStatus,
+            appliedAt,
+            withdrawnAt,
+            withdrawalReason,
+            criteriaVersion,
+            academicVersion,
+            resumeVersionId,
+            List.of(),
+            events
+        );
+    }
+
     public record TimelineEvent(
         Long auditId,
         String eventType,
