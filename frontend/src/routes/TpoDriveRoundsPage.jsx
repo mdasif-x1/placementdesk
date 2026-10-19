@@ -10,7 +10,11 @@ import {
   publishRoundResults,
   fetchRoundPreview,
   fetchTpoDriveDraft,
+  uploadRoundResultsCsv,
+  getRoundResultsCsvTemplateUrl,
+  fetchStagingBatches,
 } from '../api/authApi';
+
 import './TpoDriveRoundsPage.css';
 
 const ROUND_TYPES = [
@@ -50,6 +54,15 @@ export default function TpoDriveRoundsPage() {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [previewData, setPreviewData] = useState(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
+
+  // CSV Staging state (Day 15 T30)
+  const [showCsvModal, setShowCsvModal] = useState(false);
+  const [csvFile, setCsvFile] = useState(null);
+  const [uploadingCsv, setUploadingCsv] = useState(false);
+  const [csvError, setCsvError] = useState('');
+  const [stagingBatch, setStagingBatch] = useState(null);
+  const [_stagingBatches, setStagingBatches] = useState([]);
+
 
   const [_loadingDrive, setLoadingDrive] = useState(true);
   const [loadingRounds, setLoadingRounds] = useState(false);
@@ -338,8 +351,59 @@ export default function TpoDriveRoundsPage() {
     }
   };
 
+  const handleOpenCsvModal = async () => {
+    if (!selectedRound) return;
+    setShowCsvModal(true);
+    setCsvError('');
+    setCsvFile(null);
+    try {
+      const batches = await fetchStagingBatches(driveId, selectedRound.id);
+      setStagingBatches(batches || []);
+      if (batches && batches.length > 0) {
+        setStagingBatch(batches[0]);
+      } else {
+        setStagingBatch(null);
+      }
+    } catch {
+      // non-blocking
+    }
+  };
+
+  const handleCloseCsvModal = () => {
+    setShowCsvModal(false);
+    setCsvError('');
+    setCsvFile(null);
+  };
+
+  const handleCsvFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setCsvFile(e.target.files[0]);
+      setCsvError('');
+    }
+  };
+
+  const handleUploadCsv = async () => {
+    if (!csvFile || !selectedRound) return;
+    setUploadingCsv(true);
+    setCsvError('');
+    try {
+      const batch = await uploadRoundResultsCsv(driveId, selectedRound.id, csvFile);
+      setStagingBatch(batch);
+      setStagingBatches((prev) => [batch, ...prev.filter((b) => b.batchId !== batch.batchId)]);
+      setCsvFile(null);
+      setSuccessMessage(
+        `CSV staged successfully: ${batch.validRows} valid rows, ${batch.invalidRows} invalid rows. Live results remain untouched.`,
+      );
+    } catch (err) {
+      setCsvError(err.message || 'Failed to upload and stage CSV file');
+    } finally {
+      setUploadingCsv(false);
+    }
+  };
+
   return (
     <div className="tpo-rounds-page">
+
       <header className="tpo-rounds-header">
         <div className="tpo-rounds-breadcrumb">
           <Link to="/tpo/drive-drafts">← Back to Drives</Link>
@@ -474,6 +538,15 @@ export default function TpoDriveRoundsPage() {
                     <>
                       <button
                         type="button"
+                        className="tpo-rounds-btn secondary csv-btn"
+                        onClick={handleOpenCsvModal}
+                        disabled={submitting}
+                        title="Upload and validate candidate results from CSV in a staging sandbox"
+                      >
+                        📂 CSV Staging
+                      </button>
+                      <button
+                        type="button"
                         className="tpo-rounds-btn secondary"
                         onClick={handleSaveResults}
                         disabled={submitting}
@@ -489,6 +562,7 @@ export default function TpoDriveRoundsPage() {
                         {loadingPreview ? 'Loading Preview...' : 'Review & Publish Results'}
                       </button>
                     </>
+
                   ) : (
                     <div className="locked-badge">
                       🔒 Results Published &amp; Locked ({selectedRound.publishedAt?.slice(0, 10)})
@@ -941,6 +1015,247 @@ export default function TpoDriveRoundsPage() {
                 disabled={submitting}
               >
                 {submitting ? 'Publishing Atomically...' : 'Confirm & Atomically Publish'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CSV Result Staging Modal (Day 15 T30) */}
+      {showCsvModal && selectedRound && (
+        <div className="modal-backdrop" onClick={handleCloseCsvModal}>
+          <div
+            className="modal-content csv-staging-modal"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '850px' }}
+          >
+            <div className="modal-header">
+              <div>
+                <h3>
+                  CSV Result Staging — Round {selectedRound.roundSequence}: {selectedRound.name}
+                </h3>
+                <span className="staging-subtitle" style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                  Upload candidate evaluation CSV into staging sandbox for validation
+                </span>
+              </div>
+              <button
+                type="button"
+                className="close-btn"
+                onClick={handleCloseCsvModal}
+                disabled={uploadingCsv}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="csv-staging-modal-body" style={{ padding: '20px 24px' }}>
+              {/* Sandbox Disclaimer */}
+              <div
+                className="staging-sandbox-notice"
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '12px',
+                  background: '#f0fdf4',
+                  border: '1px solid #86efac',
+                  borderRadius: '8px',
+                  padding: '12px 16px',
+                  marginBottom: '18px',
+                  color: '#166534',
+                }}
+              >
+                <span style={{ fontSize: '1.25rem' }}>🛡️</span>
+                <div>
+                  <strong>Staging Sandbox Guarantee:</strong>
+                  <p style={{ margin: '3px 0 0', fontSize: '0.88rem', lineHeight: '1.4' }}>
+                    Uploading a CSV stages and validates candidate evaluation rows in an isolated sandbox.
+                    <strong> Live drive round results, student statuses, and qualification states are NOT modified during upload.</strong>
+                  </p>
+                </div>
+              </div>
+
+              {/* Upload & Template Control Row */}
+              <div
+                className="csv-upload-controls"
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  padding: '14px 16px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <label htmlFor="csv-file-input" style={{ fontWeight: '600', fontSize: '0.9rem' }}>
+                    CSV File:
+                  </label>
+                  <input
+                    id="csv-file-input"
+                    type="file"
+                    accept=".csv"
+                    onChange={handleCsvFileChange}
+                    disabled={uploadingCsv}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <a
+                    href={getRoundResultsCsvTemplateUrl(driveId, selectedRound.id)}
+                    download
+                    className="tpo-rounds-btn secondary"
+                    title="Download a blank CSV template with required columns"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    📥 Template
+                  </a>
+                  <button
+                    type="button"
+                    className="tpo-rounds-btn primary"
+                    onClick={handleUploadCsv}
+                    disabled={!csvFile || uploadingCsv}
+                  >
+                    {uploadingCsv ? 'Validating...' : 'Upload & Validate'}
+                  </button>
+                </div>
+              </div>
+
+              {csvError && (
+                <div className="preview-warnings-box" style={{ marginTop: '16px' }}>
+                  <div className="warning-title">❌ Upload Error:</div>
+                  <p style={{ margin: '4px 0 0' }}>{csvError}</p>
+                </div>
+              )}
+
+              {/* Batch Summary */}
+              {stagingBatch && (
+                <div className="staging-batch-result" style={{ marginTop: '20px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '10px',
+                    }}
+                  >
+                    <h4 style={{ margin: 0 }}>Staged Batch Summary ({stagingBatch.originalFilename})</h4>
+                    <span
+                      className={`status-badge ${
+                        stagingBatch.status === 'VALIDATED' ? 'qualified' : 'rejected'
+                      }`}
+                    >
+                      {stagingBatch.status}
+                    </span>
+                  </div>
+
+                  <div className="preview-stats-grid" style={{ marginTop: '10px' }}>
+                    <div className="stat-card">
+                      <div className="stat-label">Total Rows</div>
+                      <div className="stat-val">{stagingBatch.totalRows}</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-label">Valid Rows</div>
+                      <div className="stat-val success">{stagingBatch.validRows}</div>
+                    </div>
+                    <div className="stat-card">
+                      <div className="stat-label">Invalid Rows</div>
+                      <div
+                        className={`stat-val ${
+                          stagingBatch.invalidRows > 0 ? 'danger' : 'highlight'
+                        }`}
+                      >
+                        {stagingBatch.invalidRows}
+                      </div>
+                    </div>
+                  </div>
+
+                  {stagingBatch.invalidRows > 0 && (
+                    <div className="preview-warnings-box" style={{ marginTop: '14px' }}>
+                      <div className="warning-title">⚠️ Validation Issues Detected:</div>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.88rem' }}>
+                        {stagingBatch.invalidRows} row(s) contain validation errors (e.g. roll mismatch,
+                        unknown ID, duplicate entry). Correct the CSV and re-upload.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Rows Table */}
+                  <div className="table-responsive" style={{ marginTop: '16px', maxHeight: '300px', overflowY: 'auto' }}>
+                    <table className="participants-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '60px' }}>Row #</th>
+                          <th>App ID</th>
+                          <th>Roll</th>
+                          <th>Status</th>
+                          <th>Note</th>
+                          <th>Validation Result</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {stagingBatch.rows && stagingBatch.rows.length > 0 ? (
+                          stagingBatch.rows.map((row) => (
+                            <tr
+                              key={row.rowId || row.rowIndex}
+                              style={{
+                                backgroundColor: row.valid ? 'inherit' : '#fff5f5',
+                              }}
+                            >
+                              <td>{row.rowIndex}</td>
+                              <td>{row.applicationId || '—'}</td>
+                              <td>{row.studentRoll || '—'}</td>
+                              <td>
+                                <span
+                                  className={`status-badge ${
+                                    row.status === 'QUALIFIED'
+                                      ? 'qualified'
+                                      : row.status === 'REJECTED'
+                                      ? 'rejected'
+                                      : 'pending'
+                                  }`}
+                                >
+                                  {row.status || '—'}
+                                </span>
+                              </td>
+                              <td>{row.note || '—'}</td>
+                              <td>
+                                {row.valid ? (
+                                  <span style={{ color: '#16a34a', fontWeight: '600' }}>
+                                    ✓ Valid
+                                  </span>
+                                ) : (
+                                  <span style={{ color: '#dc2626', fontWeight: '600', fontSize: '0.82rem' }}>
+                                    ✕ {row.errorMessage}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan="6" style={{ textAlign: 'center', padding: '16px' }}>
+                              No rows in this batch.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="modal-actions" style={{ padding: '14px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="tpo-rounds-btn secondary"
+                onClick={handleCloseCsvModal}
+                disabled={uploadingCsv}
+              >
+                Close
               </button>
             </div>
           </div>

@@ -941,3 +941,38 @@ export async function fetchRoundPreview(driveId, roundId) {
   );
   return readResponse(response, 'Unable to load round preview');
 }
+
+export async function uploadRoundResultsCsv(driveId, roundId, file) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/csv/upload`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    },
+  );
+  return readResponse(response, 'Unable to upload and stage CSV results');
+}
+
+export function getRoundResultsCsvTemplateUrl(driveId, roundId) {
+  return `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/csv/template`;
+}
+
+export async function fetchStagingBatch(driveId, roundId, batchId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/csv/batches/${batchId}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load staging batch details');
+}
+
+export async function fetchStagingBatches(driveId, roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/csv/batches`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load staging batches');
+}

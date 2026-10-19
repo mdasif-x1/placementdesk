@@ -454,3 +454,123 @@ All endpoints require `ROLE_TPO` and authenticated session.
     ]
   }
   ```
+
+---
+
+## 17. Student Result Timeline & CSV Result Staging (Day 15: T29, T30)
+
+### `GET /api/student/applications/{applicationId}/timeline`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Returns the complete student application journey including drive/company details, audit events, and student-authorized published round outcomes.
+* **Security & Isolation Invariants:**
+  1. Student can only access their own application details (`student.getId().equals(application.getStudent().getId())`). Non-owner access returns `400 Bad Request` (`{"message": "Application not found"}`).
+  2. Draft/unpublished round outcomes are masked: if `results_published == false`, student status is masked to `"PENDING"`, score to `null`, and displayCopy to `"Result pending"`.
+  3. Private TPO remarks (`remarks` on `drive_round_results`) are strictly excluded from the DTO.
+  4. Rejected students cannot see later-round schedules: once a candidate is `REJECTED` or `ABSENT` in Round $K$, subsequent rounds ($K+1\dots$) are truncated and concealed from the payload.
+* **Success `200 OK`:** `DriveApplicationTimelineResponse`
+  ```json
+  {
+    "applicationId": 1001,
+    "driveId": 100,
+    "companyName": "Acme Technologies",
+    "driveTitle": "Software Development Engineer",
+    "role": "Backend Developer",
+    "location": "Bangalore",
+    "currentStatus": "SHORTLISTED",
+    "appliedAt": "2026-10-17T18:23:00",
+    "withdrawnAt": null,
+    "withdrawalReason": null,
+    "criteriaVersion": 1,
+    "academicVersion": 1,
+    "resumeVersionId": 77,
+    "rounds": [
+      {
+        "roundId": 1,
+        "roundSequence": 1,
+        "roundName": "Online Coding Assessment",
+        "roundType": "ONLINE_TEST",
+        "description": "DSA and problem solving",
+        "roundStatus": "COMPLETED",
+        "resultsPublished": true,
+        "publishedAt": "2026-10-18T12:00:00",
+        "studentResultStatus": "QUALIFIED",
+        "studentScore": "92/100",
+        "displayCopy": "Qualified for next round",
+        "nextStepAdvice": "You have advanced to Round 2 (Technical Interview). Prepare for the upcoming schedule."
+      }
+    ],
+    "events": [
+      {
+        "auditId": 10,
+        "eventType": "APPLIED",
+        "fromStatus": null,
+        "toStatus": "SUBMITTED",
+        "actorRole": "STUDENT",
+        "actorEmail": "student@college.edu",
+        "reason": "Application submitted",
+        "timestamp": "2026-10-17T18:23:00"
+      }
+    ]
+  }
+  ```
+
+### `POST /api/tpo/drives/{driveId}/rounds/{roundId}/results/csv/upload`
+* **Role:** `ROLE_TPO`
+* **Description:** Parses and validates an uploaded candidate evaluation CSV in a staging sandbox.
+* **Transactional Invariant:** Uploading a CSV **does not directly mutate** live results (`drive_round_results` and `drive_applications` remain 100% untouched). Staging records are written only to `csv_result_staging_batches` and `csv_result_staging_rows`.
+* **Required CSV Columns:** `application_id,student_roll,status,note`
+* **Validation Engine:** Detects unknown application IDs, duplicate rows within batch, invalid status strings (allowed: `QUALIFIED`, `REJECTED`, `ON_HOLD`, `ATTENDED`, `ABSENT`), student roll mismatches against academic profiles, and candidates ineligible for Round N.
+* **Formula Injection Safety:** Neutralizes formula execution triggers (`=`, `+`, `-`, `@`, `\t`, `\r`) via `CsvFormulaSanitizer`.
+* **Payload:** `multipart/form-data` with parameter `file`.
+* **Success `201 CREATED`:** `CsvStagingBatchResponse`
+  ```json
+  {
+    "batchId": 50,
+    "roundId": 1,
+    "roundSequence": 1,
+    "roundName": "Online Coding Assessment",
+    "originalFilename": "results.csv",
+    "totalRows": 25,
+    "validRows": 24,
+    "invalidRows": 1,
+    "status": "STAGED",
+    "createdAt": "2026-10-19T23:30:00",
+    "rows": [
+      {
+        "rowId": 101,
+        "rowIndex": 1,
+        "applicationId": 1001,
+        "studentRoll": "21CS001",
+        "status": "QUALIFIED",
+        "note": "Strong performance",
+        "valid": true,
+        "errorMessage": null
+      },
+      {
+        "rowId": 102,
+        "rowIndex": 2,
+        "applicationId": 9999,
+        "studentRoll": "21CS099",
+        "status": "QUALIFIED",
+        "note": null,
+        "valid": false,
+        "errorMessage": "Unknown application_id: 9999"
+      }
+    ]
+  }
+  ```
+
+### `GET /api/tpo/drives/{driveId}/rounds/{roundId}/results/csv/template`
+* **Role:** `ROLE_TPO`
+* **Description:** Generates and downloads a standardized CSV template containing the exact required columns (`application_id,student_roll,status,note`) matching parser expectations.
+* **Headers:** `Content-Type: text/csv; charset=UTF-8`, `Content-Disposition: attachment; filename="round-{roundId}-results-template.csv"`.
+
+### `GET /api/tpo/drives/{driveId}/rounds/{roundId}/results/csv/batches/{batchId}`
+* **Role:** `ROLE_TPO`
+* **Description:** Retrieves staging batch summary and row-level validation reports.
+* **Success `200 OK`:** `CsvStagingBatchResponse`.
+
+### `GET /api/tpo/drives/{driveId}/rounds/{roundId}/results/csv/batches`
+* **Role:** `ROLE_TPO`
+* **Description:** Lists all staging batches uploaded for the target round ordered by `createdAt DESC`.
+* **Success `200 OK`:** Array of `CsvStagingBatchResponse`.
