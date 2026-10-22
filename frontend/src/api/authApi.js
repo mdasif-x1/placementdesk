@@ -998,3 +998,62 @@ export async function publishStagedResultsBatch(driveId, roundId, batchId, batch
   );
   return readResponse(response, 'Unable to publish staged CSV results');
 }
+
+// Day 17 (T33): Result Corrections and Version History
+export async function correctRoundResult(driveId, roundId, resultId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/${resultId}/correct`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to submit result correction');
+}
+
+export async function fetchResultCorrections(driveId, roundId, resultId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/${resultId}/corrections`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load result correction history');
+}
+
+// Day 17 (T34): Result Reliability, Reconciliation and Review Queue
+export async function fetchReviewQueue(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/review-queue`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load review work queue');
+}
+
+export async function resolveReviewItem(driveId, itemId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/review-queue/${itemId}/resolve`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to resolve review work item');
+}
+
+export async function triggerReconciliation(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/review-queue/reconcile`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to run reconciliation scan');
+}

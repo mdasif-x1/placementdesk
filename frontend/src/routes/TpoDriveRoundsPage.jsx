@@ -15,9 +15,16 @@ import {
   fetchStagingBatches,
   getStagingBatchErrorsCsvUrl,
   publishStagedResultsBatch,
+  correctRoundResult,
+  fetchResultCorrections,
+  fetchReviewQueue,
+  resolveReviewItem,
+  triggerReconciliation,
 } from '../api/authApi';
 
 import RoundPublicationPreviewModal from '../components/RoundPublicationPreviewModal';
+import ResultCorrectionModal from '../components/ResultCorrectionModal';
+import TpoReviewQueueModal from '../components/TpoReviewQueueModal';
 
 import './TpoDriveRoundsPage.css';
 
@@ -69,6 +76,21 @@ export default function TpoDriveRoundsPage() {
   const [onlyErrorsFilter, setOnlyErrorsFilter] = useState(false);
   const [publishingBatch, setPublishingBatch] = useState(false);
   const [publishConfirmation, setPublishConfirmation] = useState(false);
+
+  // Result correction state (Day 17 T33)
+  const [selectedCorrectionParticipant, setSelectedCorrectionParticipant] = useState(null);
+  const [showCorrectionModal, setShowCorrectionModal] = useState(false);
+  const [correctionHistory, setCorrectionHistory] = useState([]);
+  const [loadingCorrectionHistory, setLoadingCorrectionHistory] = useState(false);
+  const [submittingCorrection, setSubmittingCorrection] = useState(false);
+  const [correctionError, setCorrectionError] = useState('');
+
+  // Selection reliability review queue state (Day 17 T34)
+  const [showReviewQueueModal, setShowReviewQueueModal] = useState(false);
+  const [reviewQueueItems, setReviewQueueItems] = useState([]);
+  const [loadingReviewQueue, setLoadingReviewQueue] = useState(false);
+  const [reviewQueueError, setReviewQueueError] = useState('');
+  const [reconcilingQueue, setReconcilingQueue] = useState(false);
 
 
   const [_loadingDrive, setLoadingDrive] = useState(true);
@@ -135,7 +157,8 @@ export default function TpoDriveRoundsPage() {
         setLoadingParticipants(true);
         setError('');
         setSelectedStudentIds(new Set());
-        const data = await fetchRoundParticipants(driveId, round.id);
+        const roundId = typeof round === 'object' && round !== null ? round.id : round;
+        const data = await fetchRoundParticipants(driveId, roundId);
         setParticipants(data || []);
 
         // Initialize draft state for editing
@@ -156,6 +179,116 @@ export default function TpoDriveRoundsPage() {
     },
     [driveId],
   );
+
+  // T33 Result Correction Handlers
+  const handleOpenCorrection = async (participant) => {
+    setSelectedCorrectionParticipant(participant);
+    setShowCorrectionModal(true);
+    setCorrectionError('');
+    setCorrectionHistory([]);
+    if (participant.resultId) {
+      try {
+        setLoadingCorrectionHistory(true);
+        const history = await fetchResultCorrections(driveId, selectedRound.id, participant.resultId);
+        setCorrectionHistory(history || []);
+      } catch (err) {
+        console.error('Failed to load correction history', err);
+      } finally {
+        setLoadingCorrectionHistory(false);
+      }
+    }
+  };
+
+  const handleCloseCorrection = () => {
+    setShowCorrectionModal(false);
+    setSelectedCorrectionParticipant(null);
+    setCorrectionHistory([]);
+    setCorrectionError('');
+  };
+
+  const handleSubmitCorrection = async ({ newStatus, newScore, reason }) => {
+    if (!selectedCorrectionParticipant || !selectedCorrectionParticipant.resultId) {
+      setCorrectionError('Cannot correct a result without a valid result ID.');
+      return;
+    }
+    try {
+      setSubmittingCorrection(true);
+      setCorrectionError('');
+      await correctRoundResult(driveId, selectedRound.id, selectedCorrectionParticipant.resultId, {
+        newStatus,
+        newScore,
+        reason,
+        expectedVersion: selectedCorrectionParticipant.version,
+      });
+      setSuccessMessage(`Successfully updated result for ${selectedCorrectionParticipant.fullName}`);
+      setShowCorrectionModal(false);
+      setSelectedCorrectionParticipant(null);
+      await loadParticipants(selectedRound);
+      await loadRounds();
+      await loadReviewQueueCount();
+    } catch (err) {
+      setCorrectionError(err.message || 'Failed to submit result correction');
+    } finally {
+      setSubmittingCorrection(false);
+    }
+  };
+
+  // T34 Review Work Queue Handlers
+  const loadReviewQueue = useCallback(async () => {
+    if (!driveId) return;
+    try {
+      setLoadingReviewQueue(true);
+      setReviewQueueError('');
+      const items = await fetchReviewQueue(driveId);
+      setReviewQueueItems(items || []);
+    } catch (err) {
+      setReviewQueueError(err.message || 'Failed to load review queue');
+    } finally {
+      setLoadingReviewQueue(false);
+    }
+  }, [driveId]);
+
+  const loadReviewQueueCount = useCallback(async () => {
+    if (!driveId) return;
+    try {
+      const items = await fetchReviewQueue(driveId);
+      setReviewQueueItems(items || []);
+    } catch {
+      // Background count fetch safe ignore
+    }
+  }, [driveId]);
+
+  useEffect(() => {
+    loadReviewQueueCount();
+  }, [loadReviewQueueCount]);
+
+  const handleOpenReviewQueue = () => {
+    setShowReviewQueueModal(true);
+    loadReviewQueue();
+  };
+
+  const handleResolveReviewItem = async (itemId, { resolution, notes }) => {
+    await resolveReviewItem(driveId, itemId, { resolution, notes });
+    setSuccessMessage('Review item resolved successfully');
+    await loadReviewQueue();
+    if (selectedRound) {
+      await loadParticipants(selectedRound);
+    }
+    await loadRounds();
+  };
+
+  const handleTriggerReconciliation = async () => {
+    try {
+      setReconcilingQueue(true);
+      await triggerReconciliation(driveId);
+      setSuccessMessage('Reconciliation scan complete');
+      await loadReviewQueue();
+    } catch (err) {
+      setReviewQueueError(err.message || 'Failed to run reconciliation');
+    } finally {
+      setReconcilingQueue(false);
+    }
+  };
 
   useEffect(() => {
     loadDriveDetails();
@@ -465,14 +598,39 @@ export default function TpoDriveRoundsPage() {
               </p>
             )}
           </div>
-          <button
-            type="button"
-            className="tpo-rounds-btn primary"
-            onClick={() => setShowCreateModal(true)}
-            disabled={submitting}
-          >
-            + Add New Round
-          </button>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="tpo-rounds-btn secondary"
+              onClick={handleOpenReviewQueue}
+              title="Review queue for candidate invalidation and reconciliation alerts"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <span>⚠️ Review Queue</span>
+              {reviewQueueItems.filter((it) => it.status === 'REQUIRES_REVIEW').length > 0 && (
+                <span
+                  style={{
+                    background: '#dc2626',
+                    color: '#fff',
+                    borderRadius: '10px',
+                    padding: '1px 7px',
+                    fontSize: '0.75rem',
+                    fontWeight: 'bold',
+                  }}
+                >
+                  {reviewQueueItems.filter((it) => it.status === 'REQUIRES_REVIEW').length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              className="tpo-rounds-btn primary"
+              onClick={() => setShowCreateModal(true)}
+              disabled={submitting}
+            >
+              + Add New Round
+            </button>
+          </div>
         </div>
       </header>
 
@@ -709,6 +867,7 @@ export default function TpoDriveRoundsPage() {
                         <th>Qualification Status</th>
                         <th>Score</th>
                         <th>Remarks / Feedback</th>
+                        {selectedRound.resultsPublished && <th>Actions</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -740,9 +899,28 @@ export default function TpoDriveRoundsPage() {
                             </td>
                             <td>
                               {isLocked ? (
-                                <span className={`status-pill ${p.qualificationStatus.toLowerCase()}`}>
-                                  {p.qualificationStatus}
-                                </span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span className={`status-pill ${p.qualificationStatus.toLowerCase()}`}>
+                                    {p.qualificationStatus}
+                                  </span>
+                                  {p.isCorrected && (
+                                    <span
+                                      className="corrected-badge"
+                                      title="This result was corrected after publication"
+                                      style={{
+                                        background: '#fef3c7',
+                                        color: '#92400e',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 600,
+                                        padding: '2px 5px',
+                                        borderRadius: '4px',
+                                        border: '1px solid #fde68a',
+                                      }}
+                                    >
+                                      Corrected
+                                    </span>
+                                  )}
+                                </div>
                               ) : (
                                 <select
                                   value={draft.qualificationStatus || 'PENDING'}
@@ -787,6 +965,23 @@ export default function TpoDriveRoundsPage() {
                                 />
                               )}
                             </td>
+                            {isLocked && (
+                              <td>
+                                <button
+                                  type="button"
+                                  className="tpo-rounds-btn secondary"
+                                  style={{
+                                    fontSize: '0.75rem',
+                                    padding: '4px 8px',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                  onClick={() => handleOpenCorrection(p)}
+                                  title="Auditable result correction for published round"
+                                >
+                                  ✎ Correct
+                                </button>
+                              </td>
+                            )}
                           </tr>
                         );
                       })}
@@ -1326,6 +1521,31 @@ export default function TpoDriveRoundsPage() {
           </div>
         </div>
       )}
+      {/* Result Correction Modal (Day 17 T33) */}
+      <ResultCorrectionModal
+        isOpen={showCorrectionModal}
+        participant={selectedCorrectionParticipant}
+        round={selectedRound}
+        corrections={correctionHistory}
+        loadingCorrections={loadingCorrectionHistory}
+        submitting={submittingCorrection}
+        error={correctionError}
+        onClose={handleCloseCorrection}
+        onSubmit={handleSubmitCorrection}
+      />
+
+      {/* Selection Reliability Review Queue Modal (Day 17 T34) */}
+      <TpoReviewQueueModal
+        isOpen={showReviewQueueModal}
+        driveTitle={drive?.title || 'Drive'}
+        items={reviewQueueItems}
+        loading={loadingReviewQueue}
+        error={reviewQueueError}
+        onClose={() => setShowReviewQueueModal(false)}
+        onResolveItem={handleResolveReviewItem}
+        onTriggerReconciliation={handleTriggerReconciliation}
+        reconciling={reconcilingQueue}
+      />
 
     </div>
   );
