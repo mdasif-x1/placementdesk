@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -155,6 +156,19 @@ class TpoDriveRoundControllerTest {
     }
 
     @Test
+    @DisplayName("POST /api/tpo/drives/{driveId}/rounds/{roundId}/publish when already published returns 409 Conflict")
+    @WithMockUser(username = "tpo@test.com", roles = "TPO")
+    void publishResults_whenAlreadyPublished_returns409Conflict() throws Exception {
+        when(driveRoundService.publishRoundResults(eq(100L), eq(1L), any()))
+                .thenThrow(new IllegalStateException("Round results are already published"));
+
+        mockMvc.perform(post("/api/tpo/drives/100/rounds/1/publish")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Round results are already published"));
+    }
+
+    @Test
     @DisplayName("GET /api/tpo/drives/{driveId}/rounds/{roundId}/preview returns 200 with preview distribution")
     @WithMockUser(username = "tpo@test.com", roles = "TPO")
     void getPreview_Success() throws Exception {
@@ -175,5 +189,52 @@ class TpoDriveRoundControllerTest {
                 .andExpect(jsonPath("$.unevaluatedCount").value(2))
                 .andExpect(jsonPath("$.shortlistedCount").value(6))
                 .andExpect(jsonPath("$.warnings[0]").value("2 candidate(s) still have PENDING status"));
+    }
+
+    @Test
+    @DisplayName("PUT /api/tpo/drives/{driveId}/rounds/{roundId} updates round details successfully for TPO")
+    @WithMockUser(username = "tpo@test.com", roles = "TPO")
+    void updateRound_Success() throws Exception {
+        com.placementdesk.placementdesk_backend.companyDrive.dto.UpdateRoundRequest request =
+                new com.placementdesk.placementdesk_backend.companyDrive.dto.UpdateRoundRequest(
+                        "Updated Assessment", "ONLINE_TEST", "Updated description"
+                );
+
+        DriveRoundResponse response = new DriveRoundResponse(
+                1L, 100L, 1, "Updated Assessment", "ONLINE_TEST", "Updated description",
+                "PREREQUISITE_NONE", "SCHEDULED", false, null, 15, 0, LocalDateTime.now()
+        );
+
+        when(driveRoundService.updateRound(eq(100L), eq(1L), any(), any())).thenReturn(response);
+
+        mockMvc.perform(put("/api/tpo/drives/100/rounds/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated Assessment"));
+    }
+
+    @Test
+    @DisplayName("PUT /api/tpo/drives/{driveId}/rounds/{roundId} returns 403 Forbidden for STUDENT")
+    @WithMockUser(username = "student@test.com", roles = "STUDENT")
+    void updateRound_StudentRole_Returns403() throws Exception {
+        com.placementdesk.placementdesk_backend.companyDrive.dto.UpdateRoundRequest request =
+                new com.placementdesk.placementdesk_backend.companyDrive.dto.UpdateRoundRequest(
+                        "Updated Assessment", "ONLINE_TEST", "Updated description"
+                );
+
+        mockMvc.perform(put("/api/tpo/drives/100/rounds/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("POST /api/tpo/drives/{driveId}/rounds/{roundId}/publish returns 403 Forbidden for STUDENT")
+    @WithMockUser(username = "student@test.com", roles = "STUDENT")
+    void publishResults_StudentRole_Returns403() throws Exception {
+        mockMvc.perform(post("/api/tpo/drives/100/rounds/1/publish")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
     }
 }

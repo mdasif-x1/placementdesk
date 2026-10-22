@@ -976,3 +976,25 @@ export async function fetchStagingBatches(driveId, roundId) {
   );
   return readResponse(response, 'Unable to load staging batches');
 }
+
+export function getStagingBatchErrorsCsvUrl(driveId, roundId, batchId) {
+  return `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/csv/batches/${batchId}/errors/csv`;
+}
+
+export async function publishStagedResultsBatch(driveId, roundId, batchId, batchVersion, roundVersion) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/drives/${driveId}/rounds/${roundId}/results/csv/batches/${batchId}/publish`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        batchVersion: batchVersion ?? 0,
+        roundVersion: roundVersion ?? null,
+      }),
+    },
+  );
+  return readResponse(response, 'Unable to publish staged CSV results');
+}

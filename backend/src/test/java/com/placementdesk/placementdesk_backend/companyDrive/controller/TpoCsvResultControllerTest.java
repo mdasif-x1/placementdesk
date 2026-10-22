@@ -62,7 +62,7 @@ class TpoCsvResultControllerTest {
         );
 
         CsvStagingBatchResponse response = new CsvStagingBatchResponse(
-            50L, 10L, 1, "Online Test", "results.csv", 1, 1, 0, "VALIDATED", LocalDateTime.now(), List.of(row)
+            50L, 10L, 1, "Online Test", "results.csv", 1, 1, 0, "VALIDATED", 0, LocalDateTime.now(), List.of(row)
         );
 
         when(csvResultStagingService.uploadAndStageCsv(eq(100L), eq(10L), any(), eq("tpo@test.com")))
@@ -112,7 +112,7 @@ class TpoCsvResultControllerTest {
     @WithMockUser(username = "tpo@test.com", roles = "TPO")
     void getBatch_Success() throws Exception {
         CsvStagingBatchResponse response = new CsvStagingBatchResponse(
-            50L, 10L, 1, "Online Test", "results.csv", 2, 1, 1, "STAGED", LocalDateTime.now(), List.of()
+            50L, 10L, 1, "Online Test", "results.csv", 2, 1, 1, "STAGED", 0, LocalDateTime.now(), List.of()
         );
 
         when(csvResultStagingService.getStagingBatch(100L, 10L, 50L)).thenReturn(response);
@@ -122,5 +122,57 @@ class TpoCsvResultControllerTest {
                 .andExpect(jsonPath("$.batchId").value(50))
                 .andExpect(jsonPath("$.status").value("STAGED"))
                 .andExpect(jsonPath("$.invalidRows").value(1));
+    }
+
+    @Test
+    @DisplayName("GET /batches/{id}/errors/csv returns error CSV with text/csv attachment for TPO")
+    @WithMockUser(username = "tpo@test.com", roles = "TPO")
+    void downloadErrorReport_SuccessForTpo() throws Exception {
+        String errorCsv = "row_index,application_id,student_roll,status,note,error_message\n2,,21CS002,INVALID,,Invalid status\n";
+        when(csvResultStagingService.exportErrorRowsCsv(100L, 10L, 50L)).thenReturn(errorCsv);
+
+        mockMvc.perform(get("/api/tpo/drives/100/rounds/10/results/csv/batches/50/errors/csv"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, containsString("text/csv")))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("batch-50-errors.csv")))
+                .andExpect(content().string(containsString("row_index,application_id,student_roll")))
+                .andExpect(content().string(containsString("Invalid status")));
+    }
+
+    @Test
+    @DisplayName("GET /batches/{id}/errors/csv is forbidden (403) for STUDENT")
+    @WithMockUser(username = "student@test.com", roles = "STUDENT")
+    void downloadErrorReport_ForbiddenForStudent() throws Exception {
+        mockMvc.perform(get("/api/tpo/drives/100/rounds/10/results/csv/batches/50/errors/csv"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("POST /batches/{id}/publish publishes READY batch for TPO")
+    @WithMockUser(username = "tpo@test.com", roles = "TPO")
+    void publishBatch_SuccessForTpo() throws Exception {
+        CsvStagingBatchResponse published = new CsvStagingBatchResponse(
+            50L, 10L, 1, "Online Test", "results.csv", 2, 2, 0, "PUBLISHED", 1, LocalDateTime.now(), List.of()
+        );
+
+        when(csvResultStagingService.publishStagedResults(eq(100L), eq(10L), eq(50L), any(), eq("tpo@test.com")))
+            .thenReturn(published);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/tpo/drives/100/rounds/10/results/csv/batches/50/publish")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"batchVersion\":0,\"roundVersion\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PUBLISHED"))
+                .andExpect(jsonPath("$.validRows").value(2));
+    }
+
+    @Test
+    @DisplayName("POST /batches/{id}/publish is forbidden (403) for STUDENT")
+    @WithMockUser(username = "student@test.com", roles = "STUDENT")
+    void publishBatch_ForbiddenForStudent() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/tpo/drives/100/rounds/10/results/csv/batches/50/publish")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"batchVersion\":0}"))
+                .andExpect(status().isForbidden());
     }
 }

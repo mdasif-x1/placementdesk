@@ -86,6 +86,14 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/**")
                 .hasRole("TPO")
 
+                // TPO-only company drive and result management APIs
+                .requestMatchers("/api/tpo/**")
+                .hasRole("TPO")
+
+                // Student-only APIs (defense-in-depth at perimeter)
+                .requestMatchers("/api/student/**")
+                .hasRole("STUDENT")
+
                 // Public operational endpoints
                 .requestMatchers("/actuator/**")
                 .permitAll()

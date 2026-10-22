@@ -1,10 +1,10 @@
 package com.placementdesk.placementdesk_backend.companyDrive.entity;
 
 import com.placementdesk.placementdesk_backend.identity.entity.User;
-import com.placementdesk.placementdesk_backend.shared.entity.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,16 +17,21 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "csv_result_staging_batches")
+@EntityListeners(AuditingEntityListener.class)
 @Getter
 @Setter
 @NoArgsConstructor
-public class CsvResultStagingBatch extends BaseEntity {
+public class CsvResultStagingBatch {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -52,8 +57,26 @@ public class CsvResultStagingBatch extends BaseEntity {
     @Column(name = "invalid_rows", nullable = false)
     private int invalidRows = 0;
 
+    public static final String STATUS_UPLOADED = "UPLOADED";
+    public static final String STATUS_VALIDATED_WITH_ERRORS = "VALIDATED_WITH_ERRORS";
+    public static final String STATUS_READY = "READY";
+    public static final String STATUS_EXPIRED = "EXPIRED";
+    public static final String STATUS_PUBLISHED = "PUBLISHED";
+
+    @jakarta.persistence.Version
+    @Column(name = "version", nullable = false)
+    private Integer version = 0;
+
     @Column(nullable = false, length = 30)
-    private String status = "STAGED"; // STAGED, VALIDATED, PUBLISHED, DISCARDED
+    private String status = STATUS_UPLOADED; // UPLOADED, VALIDATED_WITH_ERRORS, READY, EXPIRED, PUBLISHED
+
+    @CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @LastModifiedDate
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "batch", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("rowIndex ASC")
@@ -67,7 +90,7 @@ public class CsvResultStagingBatch extends BaseEntity {
         this.round = round;
         this.uploadedBy = uploadedBy;
         this.originalFilename = originalFilename;
-        this.status = "STAGED";
+        this.status = STATUS_UPLOADED;
     }
 
     public void addRow(CsvResultStagingRow row) {

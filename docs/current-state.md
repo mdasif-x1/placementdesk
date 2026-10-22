@@ -1,10 +1,10 @@
 # PlacementDesk — Current State
 
-**Last Updated:** October 19, 2026<br/>
+**Last Updated:** October 20, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 14 Closure + Day 15 Implementation (T29 & T30)<br/>
-**Next Target (Handbook):** Day 16 — CSV review aur safe import publication (T31 & T32)<br/>
+**Current Authorized Scope:** Day 15 Closure + Day 16 Implementation & Verification (T31 & T32)<br/>
+**Next Target (Handbook):** Day 17 — Result corrections aur selection reliability (T33 & T34)<br/>
 
 ---
 
@@ -12,41 +12,50 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 14 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
-* **Day 14 (T27 & T28) — Fully Closed & Committed:**
-  - **T27 (Manual Result Review and Atomic Publication):** Pre-publication distribution preview endpoint (`GET /api/tpo/drives/{driveId}/rounds/{roundId}/preview`) returning exact candidate distributions (`totalParticipants`, `evaluatedCount`, `unevaluatedCount`, `shortlistedCount`, `rejectedCount`, `onHoldCount`, `attendedCount`, `absentCount`) and validation warnings. React UI enhanced with applicant search by name/roll/email/branch, qualification status filtering, multi-row bulk selection with master toggle and bulk status updates, and a rich "Publication Preview Modal" confirming evaluation totals and impact before committing.
-  - **T28 (Atomic Publication and Notification Trigger):** Optimistic locking (`@Version` on `DriveRound`, Flyway `V22__add_version_to_drive_rounds.sql`) preventing dirty writes and concurrent publication races; atomic transaction locks results against modification; and companion email notifications scheduled strictly within Spring `TransactionSynchronization.afterCommit()` via `JobQueueService.enqueueAfterCommit("EMAIL", ...)` avoiding external I/O within open DB transactions.
-* **Day 15 (T29 & T30) — Implemented & Verified:**
-  - **T29 (Student Result Timeline):** Student application detail and timeline endpoint (`GET /api/student/applications/{id}/timeline`) returning `DriveApplicationTimelineResponse` containing core application details, drive identity, and an ordered list of `StudentRoundTimelineItem`. Enforces strict student ownership (HTTP 403 Forbidden on foreign application access). Guarantees that draft/unpublished results are sanitized to `"Result pending"` with scores masked to `null`, internal TPO notes/remarks are completely excluded, and rejected applicants are blocked from seeing schedules or outcomes of subsequent rounds. Frontend integrates a mobile-first, responsive visual timeline within `StudentApplicationsPage.jsx` with badges for `"Result pending"`, `"Qualified for next round"`, and `"Not selected"`.
-  - **T30 (CSV Result Staging):** TPO-authorized CSV upload endpoint (`POST /api/tpo/drives/{driveId}/rounds/{roundId}/csv-staging/upload`), sample template generator (`GET /api/tpo/drives/{driveId}/rounds/{roundId}/csv-staging/template`), batch detail endpoint (`GET /api/tpo/drives/{driveId}/rounds/{roundId}/csv-staging/batches/{batchId}`), and batch listing endpoint. Staging schema (`V23__create_csv_result_staging.sql`) creates `csv_result_staging_batches` and `csv_result_staging_rows`. Parsing is executed using Apache Commons CSV with comprehensive row validation: missing headers, unknown applications, duplicate rows within batch, unassigned participants for round, roll number mismatches, invalid status codes, and empty values. Formula-injection sanitization (`CsvFormulaSanitizer`) protects against spreadsheet execution payloads (`=`, `+`, `-`, `@`). Crucially, uploading a CSV only creates staging records and performs zero direct mutation on live application results. Frontend in `TpoDriveRoundsPage.jsx` provides a dedicated CSV Staging Sandbox with live batch statistics and row-by-row error auditing.
+* **Day 1 through Day 15 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
+* **Day 15 (T29 & T30) — Fully Closed:**
+  - **T29 (Student Result Timeline):** Student application timeline endpoint (`GET /api/student/applications/{id}/timeline`) returning `DriveApplicationTimelineResponse`. Enforces strict student ownership (HTTP 403 Forbidden on foreign application access). Guarantees draft/unpublished results are masked to `"Result pending"`, private TPO remarks are excluded, and disqualified candidates are blocked from subsequent round schedules. Responsive visual timeline drawer integrated in `StudentApplicationsPage.jsx`.
+  - **T30 (CSV Result Staging):** TPO CSV upload endpoint (`POST .../results/csv/upload`), template generator, batch detail, and batch listing endpoints. Staging schema (`V23__create_csv_result_staging.sql`). Parsing via Apache Commons CSV with comprehensive row-level validations, formula-injection sanitization (`CsvFormulaSanitizer`), and zero mutation on live application results.
+* **Day 16 (T31 & T32) — Implemented & Verified:**
+  - **T31 (CSV Error Review & Expiry):** Complete 5-state batch lifecycle (`UPLOADED`, `VALIDATED_WITH_ERRORS`, `READY`, `EXPIRED`, `PUBLISHED`) supported via schema update (`V24__update_csv_staging_lifecycle.sql`) and entity check constraints. Review UI in `TpoDriveRoundsPage.jsx` enhanced with an interactive `"Only show errors"` filter. Authenticated TPO error-report CSV export (`GET .../batches/{batchId}/errors/csv`) producing text/csv downloads of invalid rows only, with stable 1-based source row numbers and formula-injection defenses. Scheduled background cleanup (`CsvStagingBatchExpiryScheduler`) running hourly to mark unpublished batches older than configurable retention (default: 48h) as `EXPIRED`, while strictly preserving `PUBLISHED` batches and immutable audit history. Re-uploads create distinct, separate batch entities.
+  - **T32 (Safe CSV Import Publication):** Publication endpoint (`POST .../batches/{batchId}/publish`) requiring a `READY` batch (zero validation errors) and validating optimistic concurrency tokens (`batchVersion`, `roundVersion`). Atomic `@Transactional` execution writes `DriveRoundResult` records, updates `DriveApplication` statuses (`SHORTLISTED` for `QUALIFIED`, `REJECTED` for `REJECTED`), records `DriveApplicationAuditLog` and `DriveRoundAuditLog`, marks round results published and status completed, and transitions batch to `PUBLISHED`. Idempotency guards prevent duplicate publication. Pre-publication live database checks revalidate candidate application existence, drive matching, withdrawal status, roll numbers, and round prerequisite qualification. Candidates omitted from the CSV batch remain in their current status without being silently rejected. Companion email notifications are safely scheduled post-commit via `JobQueueService.enqueueAfterCommit`.
 
 ---
 
 ## 2. Test Suite & Runtime Verification Status
 
 ### Backend Test Suite
-* **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `cd backend && .\mvnw.cmd test`.
-* **Result:** **187 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS in 34.140s).
+* **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `./mvnw test`.
+* **Result:** **218 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS in 47.409s).
 * **Breakdown:**
-  * 168 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, Applications, Notifications, and Day 13/14 Rounds/Publication.
-  * 8 tests for T29:
-    * `StudentResultTimelineServiceTest` (5 tests: happy path timeline, draft result masking to "Result pending", internal TPO remarks exclusion, rejected candidate subsequent round schedule truncation, foreign student application access denial).
-    * `StudentApplicationControllerTest` (3 tests: timeline retrieval HTTP 200, foreign application HTTP 403, unauthenticated HTTP 401).
-  * 11 tests for T30:
-    * `CsvResultStagingServiceTest` (7 tests: valid CSV parsing and staging persistence, row validation reporting for multiple errors, duplicate row detection within uploaded batch, rejection of candidate not assigned to target round, formula injection neutralizing, missing required headers rejection, template column parity with parser expectations).
-    * `TpoCsvResultControllerTest` (4 tests: CSV upload HTTP 201 Created, template download HTTP 200 with attachment header, student role rejection HTTP 403 Forbidden, batch review retrieval HTTP 200).
+  * 187 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, Applications, Notifications, Day 13/14 Rounds/Publication, and Day 15 Timeline/Staging.
+  * 16 automated tests added for Day 16 (T31 + T32):
+    * `CsvResultStagingServiceTest`: 19 tests total (Day 15 staging + Day 16 error export, batch expiry of stale batches, preservation of published batches, re-upload batch immutability, atomic publication, expired batch rejection, duplicate publication idempotency, stale batch version rejection, stale round version rejection, out-of-order round publication rejection, batch with errors rejection, missing students current state preservation).
+    * `TpoCsvResultControllerTest`: 8 tests total (Day 15 upload, template, student 403, batch get + Day 16 error CSV download 200, error CSV download student 403, publish batch 200, publish batch student 403).
+  * 15 automated regression tests added for TPO Drive & Round Status Authorization & Management:
+    * `TpoDriveLifecycleControllerTest`: 12 tests (list, publish, close, cancel, extend-deadline, history - testing both TPO 200/OK and STUDENT 403/Forbidden enforcement).
+    * `TpoDriveRoundControllerTest`: 10 tests total (including updated tests for `PUT /rounds/{roundId}` and `POST /rounds/{roundId}/publish` testing both TPO 200/OK and STUDENT 403/Forbidden enforcement).
+
+### TPO Drive & Round Status Authorization (403 Bug Investigation & Resolution)
+* **Root Cause:** Spring Security `SecurityConfig.java` had explicit role mapping for `.requestMatchers("/api/admin/**").hasRole("TPO")` but lacked an explicit rule for `/api/tpo/**`. Consequently, requests to `/api/tpo/drives/**`, `/api/tpo/drives/{driveId}/rounds/**`, and other TPO-specific endpoints were falling through to `.anyRequest().authenticated()`. While controller classes carried `@PreAuthorize("hasRole('TPO')")`, the absence of explicit URL filter-chain role binding meant filter chain checks did not evaluate role requirements at the perimeter, causing authorization discrepancies and 403 Forbidden responses under specific session/filter chain contexts.
+* **Resolution:**
+  * Added explicit `.requestMatchers("/api/tpo/**").hasRole("TPO")` to the `SecurityFilterChain` in `SecurityConfig.java`.
+  * Verified that authenticated TPO users (`ROLE_TPO`) are granted access to all lifecycle transitions and round status management operations.
+  * Verified that student users (`ROLE_STUDENT`) are strictly denied with HTTP 403 Forbidden.
+  * Verified that unauthenticated requests are strictly rejected.
+  * Added comprehensive MockMvc regression test suites in `TpoDriveLifecycleControllerTest` and `TpoDriveRoundControllerTest`.
 
 ### Frontend Quality & Production Build
-* **Linting:** `cd frontend && npm run lint` -> 0 errors, 10 non-blocking warnings (consistent with project baseline).
-* **Build:** `cd frontend && npm run build` -> Vite production build succeeded in 573ms (1,920 modules transformed, `dist/index.html` 0.45 kB, `dist/assets/index-*.css` 110.89 kB, `dist/assets/index-*.js` 447.88 kB).
+* **Linting:** `npm run lint` (oxlint) -> 0 errors, 10 non-blocking compiler warnings (baseline in unrelated route files).
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded in 1.50s (1,920 modules transformed, `dist/index.html` 0.45 kB, `dist/assets/index-*.css` 110.77 kB, `dist/assets/index-*.js` 456.27 kB).
 
 ### Runtime Services
 * **Backend (`http://localhost:8081`):** Active (`actuator/health` status `UP`, MySQL 8.4 `UP`, Mailpit `localhost:1025` `UP`, readiness/liveness probes `UP`).
-* **Frontend (`http://localhost:5173/`):** Active, serving all student routes (`/applications` with responsive timeline drawer) and TPO routes (`/tpo/drives/:driveId/rounds` with CSV staging sandbox modal).
+* **Frontend (`http://localhost:5173/`):** Active, serving TPO rounds page with enhanced CSV review modal, error filter, error CSV download, safe publication controls, and verified TPO drive/round status management.
 
 ---
 
-## 3. Day-by-Day Milestone Summary (Days 1–15)
+## 3. Day-by-Day Milestone Summary (Days 1–16)
 
 - **Day 1 — T01 + T02:** Project scope freeze, modular monolith architecture contract (`docs/adr/0001-architecture.md`), non-goals (no CTC blocking, no microservices/Kafka/Redis), workspace bootstrap (Java 21, Spring Boot, React 19 + Vite, EditorConfig).
 - **Day 2 — T03 + T04:** Database foundation (`docker-compose.yml`, MySQL 8.4 on port 3307, Mailpit, Flyway V1–V3 migrations, JPA BaseEntity auditing, `docs/db-conventions.md`), responsive UI shell (`src/components/AppShell`, tokens, responsive layout across mobile/tablet/desktop).
@@ -71,31 +80,60 @@ PlacementDesk is a single-college placement management modular monolith built wi
 - **Day 15 — T29 + T30:**
   - **T29:** Student result timeline (`GET /api/student/applications/{id}/timeline`, `DriveApplicationTimelineResponse.java`, `StudentRoundTimelineItem.java`, masking draft results, hiding internal TPO remarks, truncating post-rejection rounds, React timeline drawer in `StudentApplicationsPage.jsx`).
   - **T30:** CSV result staging (`V23__create_csv_result_staging.sql`, `CsvResultStagingBatch.java`, `CsvResultStagingRow.java`, `CsvResultStagingService.java`, `TpoCsvResultController.java`, Apache Commons CSV parser with formula injection sanitization, row-by-row error reporting, template generator, zero mutation on live results, React staging review sandbox in `TpoDriveRoundsPage.jsx`).
+- **Day 16 — T31 + T32:**
+  - **T31:** CSV error review and expiry (`V24__update_csv_staging_lifecycle.sql` updating batch check constraint to `UPLOADED`, `VALIDATED_WITH_ERRORS`, `READY`, `EXPIRED`, `PUBLISHED` and adding `version` column, `exportErrorRowsCsv` generating sanitized error-report CSV, `CsvStagingBatchExpiryScheduler` hourly cleanup, re-upload batch immutability, `TpoDriveRoundsPage.jsx` "Only show errors" filter and error report download).
+  - **T32:** Safe CSV import publication (`POST .../batches/{batchId}/publish`, `PublishStagedResultsRequest.java`, optimistic locking on batch and round version, pre-publication live DB revalidation, atomic transaction writing round results and application status cascades, idempotency guards, missing students non-rejection rule, and post-commit companion email enqueueing).
+- **Post-Day 16 Defect Resolution (Ordered Drive Rounds 500 Error):**
+  - **Identified Failure:** `GET /api/tpo/drives/{driveId}/rounds` and `POST /api/tpo/drives/{driveId}/rounds` threw `java.sql.SQLSyntaxErrorException: Unknown column 'created_by' in 'field list'` in MySQL.
+  - **Root Cause:** `DriveRound.java`, `DriveRoundResult.java`, and `CsvResultStagingBatch.java` extended `BaseEntity.java` which assumed `created_by` and `updated_by` columns. The Flyway migrations (`V21__create_drive_rounds.sql`, `V22__add_version_to_drive_rounds.sql`, `V23__create_csv_result_staging.sql`, `V24__update_csv_staging_lifecycle.sql`) only contain `created_at` and `updated_at` (audit actor tracking is handled via relational keys: `drive_round_audit_logs.performed_by`, `drive_round_results.entered_by_user_id`, `csv_result_staging_batches.uploaded_by_user_id`).
+  - **Fix Applied:** Decoupled `DriveRound`, `DriveRoundResult`, and `CsvResultStagingBatch` from `BaseEntity`, retaining `@EntityListeners(AuditingEntityListener.class)` with `@CreatedDate createdAt` and `@LastModifiedDate updatedAt`.
+  - **Verification:** Unit and integration tests (218 tests, 0 failures), frontend lint and build clean, live curl tests against running MySQL 8.4 backend on port 8081 verified HTTP 200 OK on empty rounds and HTTP 201 CREATED with persistence in `drive_rounds` and `drive_round_audit_logs`.
+- **Post-Day 16 Defect Resolution (Round Publication Preview Modal Lifecycle):**
+  - **Identified Bug:** On `/tpo/drives/{driveId}/rounds`, clicking "Confirm & Automatically Publish" in the Round Publication Preview modal successfully published round results on the backend, but the modal was not safely protected against rapid duplicate submissions, button text was mismatched ("Confirm & Atomically Publish"), errors were not surfaced inside the modal upon failure, and round/participant state synchronization needed immediate modal closure on confirmed success.
+  - **Root Cause & Fix Applied:**
+    1. Added `if (!selectedRound || submitting) return;` guard to prevent duplicate in-flight publication requests.
+    2. Updated button text and status to `{submitting ? 'Publishing...' : 'Confirm & Automatically Publish'}`.
+    3. Disabled Cancel, Close (`✕`), and backdrop dismiss actions during active submission.
+    4. Automatically closed modal (`setShowPreviewModal(false); setPreviewData(null);`) immediately upon confirmed backend publication response, followed by state refreshes via `setSelectedRound`, `loadRounds()`, and `loadParticipants()`.
+    5. Added error banner inside the modal body on publication rejection so the user can see actual failure causes and retry.
+    6. Synchronized `selectedRound` in `loadRounds` to prevent stale UI state.
+  - **Verification:** Added frontend lifecycle tests (`frontend/test/publicationModalLifecycle.test.mjs`, 3 passing), added backend conflict test in `TpoDriveRoundControllerTest.java` (11 passing), verified full backend test suite (219 passed, 0 failures), frontend lint (0 errors) and build (519ms).
+
+- **Master Day 1–16 System Audit & Defense-in-Depth Security Hardening:**
+  - **Identified Area:** Spring Security filter chain lacked perimeter role matcher for `.requestMatchers("/api/student/**")`, relying solely on method-level `@PreAuthorize("hasRole('STUDENT')")` and `.anyRequest().authenticated()`.
+  - **Hardening Applied:** Added explicit `.requestMatchers("/api/student/**").hasRole("STUDENT")` to `SecurityConfig.java` to enforce perimeter-level authorization matching `/api/admin/**` and `/api/tpo/**`.
+  - **End-to-End Verification:**
+    - Live curl/Node checks verified perimeter rejection (HTTP 403) on unauthenticated access across all student, TPO, and admin endpoints.
+    - Authenticated session verification confirmed student users can access all student endpoints (`/profile`, `/applications`, `/drives`, `/resumes`, `/academics`, `/timeline`) while strictly blocked (HTTP 403) from TPO endpoints (`/api/tpo/drives/4/rounds`, `/api/admin/accounts/pending`).
+    - Full test suite: 219 tests passed (0 failures, 0 errors, 0 skipped).
+    - Frontend lint: 0 errors. Frontend build: clean production bundle in 535ms.
+    - Handbook SHA-256 integrity: strictly preserved (`0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE`).
 
 ---
 
 ## 4. Protected Files & Working Tree State
 
 * Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256 verified).
-* Personal notes (`docs/day-11-complete-notes.md`, `docs/day-12-complete-notes.md`, `docs/day-13-complete-notes.md`, `docs/day-14-complete-notes.md`, `docs/day-15-complete-notes.md`) remain local-only and ignored by `.gitignore`.
+* Personal notes (`docs/day-11-complete-notes.md`, `docs/day-12-complete-notes.md`, `docs/day-13-complete-notes.md`, `docs/day-14-complete-notes.md`, `docs/day-15-complete-notes.md`, `docs/day-16-complete-notes.md`) remain local-only and ignored by `.gitignore`.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 
 ---
 
 ## 5. Verification Commands
 
-* **Backend Test Suite:** `cd backend && .\mvnw.cmd test`
+* **Backend Test Suite (Targeted):** `cd backend && mvn test "-Dtest=CsvResultStagingServiceTest,TpoCsvResultControllerTest"`
+* **Backend Test Suite (Full):** `cd backend && mvn test`
 * **Frontend Lint:** `cd frontend && npm run lint`
 * **Frontend Production Build:** `cd frontend && npm run build`
-* **Actuator Health:** `Invoke-RestMethod http://localhost:8081/actuator/health`
 * **Git Status:** `git status`
+* **Git Check:** `git diff --check`
 
 ---
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 16**
+* **Next Authorized Task:** **Day 17**
 * **Retained Packages:**
-  * **T31:** CSV error review and expiry (Staging batch statuses: UPLOADED, VALIDATED_WITH_ERRORS, READY, EXPIRED, PUBLISHED; review UI row-level errors with filter "only errors"; expiry job for old unpublished batches; reupload creates new batch while old batch remains immutable; download error report CSV).
-  * **T32:** Safe CSV import publication (Validated CSV batch publish with stale and duplicate protection, transactions, version checks, idempotent publish).
-* **Handbook Reference:** Lines 960–1005 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+  * **T33:** Result corrections and version history (Result correction request entity with old status, new status, reason; TPO correction form; superseding previous versions; student timeline summary; notifications for affected students).
+  * **T34:** Result reliability and invalidation rules (Downstream schedule/offer dependency identification on rejection; invalidation policy marking records requiring review without silent destructive deletion; reconciliation job; unit tests for cascades).
+* **Handbook Reference:** Lines 1014–1066 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`

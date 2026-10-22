@@ -13,6 +13,7 @@ public record CsvStagingBatchResponse(
     int validRows,
     int invalidRows,
     String status,
+    Integer version,
     LocalDateTime createdAt,
     List<CsvStagingRowResponse> rows
 ) {}

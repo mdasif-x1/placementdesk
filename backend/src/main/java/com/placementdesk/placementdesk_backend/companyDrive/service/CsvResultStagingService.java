@@ -2,18 +2,24 @@ package com.placementdesk.placementdesk_backend.companyDrive.service;
 
 import com.placementdesk.placementdesk_backend.companyDrive.dto.CsvStagingBatchResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.CsvStagingRowResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.PublishStagedResultsRequest;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.CsvResultStagingBatch;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.CsvResultStagingRow;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplication;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplicationAuditLog;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveRound;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveRoundAuditLog;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveRoundResult;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.CsvResultStagingBatchRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.CsvResultStagingRowRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationAuditLogRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundAuditLogRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.notification.service.JobQueueService;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
 import org.apache.commons.csv.CSVFormat;
@@ -28,12 +34,16 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -55,6 +65,9 @@ public class CsvResultStagingService {
     private final UserRepository userRepository;
     private final CsvResultStagingBatchRepository stagingBatchRepository;
     private final CsvResultStagingRowRepository stagingRowRepository;
+    private final DriveRoundAuditLogRepository driveRoundAuditLogRepository;
+    private final DriveApplicationAuditLogRepository driveApplicationAuditLogRepository;
+    private final JobQueueService jobQueueService;
 
     public CsvResultStagingService(
         DriveRoundRepository driveRoundRepository,
@@ -63,7 +76,10 @@ public class CsvResultStagingService {
         StudentProfileRepository studentProfileRepository,
         UserRepository userRepository,
         CsvResultStagingBatchRepository stagingBatchRepository,
-        CsvResultStagingRowRepository stagingRowRepository
+        CsvResultStagingRowRepository stagingRowRepository,
+        DriveRoundAuditLogRepository driveRoundAuditLogRepository,
+        DriveApplicationAuditLogRepository driveApplicationAuditLogRepository,
+        JobQueueService jobQueueService
     ) {
         this.driveRoundRepository = driveRoundRepository;
         this.driveRoundResultRepository = driveRoundResultRepository;
@@ -72,6 +88,9 @@ public class CsvResultStagingService {
         this.userRepository = userRepository;
         this.stagingBatchRepository = stagingBatchRepository;
         this.stagingRowRepository = stagingRowRepository;
+        this.driveRoundAuditLogRepository = driveRoundAuditLogRepository;
+        this.driveApplicationAuditLogRepository = driveApplicationAuditLogRepository;
+        this.jobQueueService = jobQueueService;
     }
 
     public CsvStagingBatchResponse uploadAndStageCsv(
@@ -280,7 +299,8 @@ public class CsvResultStagingService {
         batch.setTotalRows(totalCount);
         batch.setValidRows(validCount);
         batch.setInvalidRows(invalidCount);
-        batch.setStatus(invalidCount == 0 ? "VALIDATED" : "STAGED");
+        // T31: Batch lifecycle: READY if zero validation errors, else VALIDATED_WITH_ERRORS
+        batch.setStatus(invalidCount == 0 ? CsvResultStagingBatch.STATUS_READY : CsvResultStagingBatch.STATUS_VALIDATED_WITH_ERRORS);
 
         CsvResultStagingBatch saved = stagingBatchRepository.save(batch);
 
@@ -306,7 +326,7 @@ public class CsvResultStagingService {
 
     @Transactional(readOnly = true)
     public String generateCsvTemplate(Long driveId, Long roundId) {
-        DriveRound round = verifyRound(driveId, roundId);
+        verifyRound(driveId, roundId);
 
         StringWriter sw = new StringWriter();
         try (CSVPrinter printer = new CSVPrinter(sw, CSVFormat.DEFAULT)) {
@@ -320,6 +340,268 @@ public class CsvResultStagingService {
         }
 
         return sw.toString();
+    }
+
+    /**
+     * T31: Export error report CSV for a staging batch.
+     * Includes stable 1-based source row numbers, row context, validation errors, and formula sanitization.
+     */
+    @Transactional(readOnly = true)
+    public String exportErrorRowsCsv(Long driveId, Long roundId, Long batchId) {
+        verifyRound(driveId, roundId);
+        CsvResultStagingBatch batch = stagingBatchRepository.findByIdAndRound_Id(batchId, roundId)
+            .orElseThrow(() -> new IllegalArgumentException("Staging batch not found with id: " + batchId));
+
+        StringWriter sw = new StringWriter();
+        try (CSVPrinter printer = new CSVPrinter(sw, CSVFormat.DEFAULT)) {
+            printer.printRecord("row_index", "application_id", "student_roll", "status", "note", "error_message");
+
+            for (CsvResultStagingRow row : batch.getRows()) {
+                if (!row.isValid()) {
+                    printer.printRecord(
+                        row.getRowIndex(),
+                        row.getParsedApplicationId() != null ? String.valueOf(row.getParsedApplicationId()) : "",
+                        CsvFormulaSanitizer.sanitize(row.getParsedStudentRoll()),
+                        CsvFormulaSanitizer.sanitize(row.getParsedStatus()),
+                        CsvFormulaSanitizer.sanitize(row.getParsedNote()),
+                        CsvFormulaSanitizer.sanitize(row.getErrorMessage())
+                    );
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to export error report CSV: " + e.getMessage(), e);
+        }
+
+        return sw.toString();
+    }
+
+    /**
+     * T31: Scheduled expiry for stale unpublished staging batches.
+     * Never expires published batches. Expired batches cannot be published.
+     */
+    public int expireOldUnpublishedBatches(int retentionHours) {
+        LocalDateTime cutoff = LocalDateTime.now().minusHours(retentionHours);
+        List<String> eligibleStatuses = List.of(
+            CsvResultStagingBatch.STATUS_UPLOADED,
+            CsvResultStagingBatch.STATUS_VALIDATED_WITH_ERRORS,
+            CsvResultStagingBatch.STATUS_READY
+        );
+        List<CsvResultStagingBatch> expiredBatches = stagingBatchRepository
+            .findByStatusInAndCreatedAtBefore(eligibleStatuses, cutoff);
+
+        for (CsvResultStagingBatch batch : expiredBatches) {
+            batch.setStatus(CsvResultStagingBatch.STATUS_EXPIRED);
+        }
+        stagingBatchRepository.saveAll(expiredBatches);
+        return expiredBatches.size();
+    }
+
+    /**
+     * T32: Safe CSV Import Publication.
+     * Atomic final result write + application state update, optimistic locking, idempotent publish,
+     * post-commit notifications, and missing students remain pending.
+     */
+    public CsvStagingBatchResponse publishStagedResults(
+        Long driveId,
+        Long roundId,
+        Long batchId,
+        PublishStagedResultsRequest request,
+        String tpoEmail
+    ) {
+        DriveRound round = driveRoundRepository.findByIdAndDrive_Id(roundId, driveId)
+            .orElseThrow(() -> new IllegalArgumentException("Round not found with id: " + roundId));
+
+        if (round.isResultsPublished()) {
+            throw new IllegalStateException("Round results are already published");
+        }
+
+        // Prevent out-of-order publish: Round N can only be published if Round (N - 1) is already published
+        DriveRound previousRound = null;
+        if (round.getRoundSequence() > 1) {
+            previousRound = driveRoundRepository
+                .findByDrive_IdAndRoundSequence(driveId, round.getRoundSequence() - 1)
+                .orElseThrow(() -> new IllegalStateException(
+                    "Previous round (sequence " + (round.getRoundSequence() - 1) + ") not found"
+                ));
+
+            if (!previousRound.isResultsPublished()) {
+                throw new IllegalStateException(
+                    "Cannot publish results for Round " + round.getRoundSequence() +
+                    " before Round " + previousRound.getRoundSequence() + " results are published"
+                );
+            }
+        }
+
+        // Concurrency token / optimistic lock check on DriveRound
+        if (request != null && request.roundVersion() != null) {
+            if (!request.roundVersion().equals(round.getVersion())) {
+                throw new IllegalStateException("Stale round version: round was modified concurrently. Please refresh.");
+            }
+        }
+
+        CsvResultStagingBatch batch = stagingBatchRepository.findByIdAndRound_Id(batchId, roundId)
+            .orElseThrow(() -> new IllegalArgumentException("Staging batch not found with id: " + batchId));
+
+        // Concurrency token / optimistic lock check on CsvResultStagingBatch
+        if (request != null && request.batchVersion() != null) {
+            if (!request.batchVersion().equals(batch.getVersion())) {
+                throw new IllegalStateException("Stale batch version: batch was modified concurrently. Please refresh.");
+            }
+        }
+
+        // Check batch lifecycle constraints
+        if (CsvResultStagingBatch.STATUS_PUBLISHED.equals(batch.getStatus())) {
+            throw new IllegalStateException("Staging batch has already been published");
+        }
+
+        if (CsvResultStagingBatch.STATUS_EXPIRED.equals(batch.getStatus())) {
+            throw new IllegalStateException("Cannot publish an expired staging batch. Please upload a new CSV.");
+        }
+
+        if (!CsvResultStagingBatch.STATUS_READY.equals(batch.getStatus())) {
+            throw new IllegalStateException(
+                "Batch is not in READY state (current status: " + batch.getStatus() +
+                "). Only batches with zero validation errors can be published."
+            );
+        }
+
+        if (batch.getInvalidRows() > 0) {
+            throw new IllegalStateException("Cannot publish batch with " + batch.getInvalidRows() + " invalid rows");
+        }
+
+        List<CsvResultStagingRow> rows = batch.getRows();
+        if (rows.isEmpty()) {
+            throw new IllegalStateException("Cannot publish an empty batch");
+        }
+
+        User tpo = userRepository.findByEmail(tpoEmail).orElse(null);
+
+        // Pre-publication revalidation against current live persisted state
+        Set<Long> processedStudents = new HashSet<>();
+        for (CsvResultStagingRow row : rows) {
+            if (!row.isValid()) {
+                throw new IllegalStateException("Cannot publish batch containing invalid row at index " + row.getRowIndex());
+            }
+
+            Long appId = row.getParsedApplicationId();
+            DriveApplication app = driveApplicationRepository.findById(appId)
+                .orElseThrow(() -> new IllegalStateException("Application " + appId + " no longer exists"));
+
+            if (!app.getDrive().getId().equals(driveId)) {
+                throw new IllegalStateException("Application " + appId + " does not belong to drive " + driveId);
+            }
+
+            if ("WITHDRAWN".equals(app.getStatus())) {
+                throw new IllegalStateException("Application " + appId + " has been withdrawn by candidate");
+            }
+
+            Long studentUserId = app.getStudent().getId();
+            if (!processedStudents.add(studentUserId)) {
+                throw new IllegalStateException("Duplicate student evaluation in batch for student ID: " + studentUserId);
+            }
+
+            // Student roll verification against live profile
+            Optional<StudentProfile> profileOpt = studentProfileRepository.findByUser_Id(studentUserId);
+            if (profileOpt.isPresent()) {
+                String expectedRoll = profileOpt.get().getRollNumber();
+                if (expectedRoll != null && row.getParsedStudentRoll() != null &&
+                    !expectedRoll.trim().equalsIgnoreCase(row.getParsedStudentRoll().trim())) {
+                    throw new IllegalStateException("Student roll mismatch for application " + appId);
+                }
+            }
+
+            // Round eligibility revalidation
+            if (round.getRoundSequence() > 1 && previousRound != null) {
+                Optional<DriveRoundResult> prevResult = driveRoundResultRepository
+                    .findByRound_IdAndStudent_Id(previousRound.getId(), studentUserId);
+                if (prevResult.isEmpty() || !"QUALIFIED".equals(prevResult.get().getStatus())) {
+                    throw new IllegalStateException("Student ID " + studentUserId + " is not qualified for Round " + round.getRoundSequence());
+                }
+            }
+        }
+
+        // Atomic publish: Write DriveRoundResult, update DriveApplication status, enqueue companion notifications
+        Map<Long, DriveRoundResult> existingResults = driveRoundResultRepository.findByRound_Id(roundId)
+            .stream()
+            .collect(Collectors.toMap(r -> r.getStudent().getId(), Function.identity(), (a, b) -> a));
+
+        for (CsvResultStagingRow row : rows) {
+            DriveApplication app = driveApplicationRepository.findById(row.getParsedApplicationId()).get();
+            User student = app.getStudent();
+            String status = row.getParsedStatus();
+            String note = row.getParsedNote();
+
+            DriveRoundResult result = existingResults.get(student.getId());
+            if (result == null) {
+                result = new DriveRoundResult(
+                    round,
+                    student,
+                    status,
+                    null,
+                    note,
+                    tpo
+                );
+            } else {
+                result.setStatus(status);
+                result.setRemarks(note);
+                result.setEnteredBy(tpo);
+            }
+            driveRoundResultRepository.save(result);
+
+            // Update application status according to domain rules
+            // Missing students remain in their existing state - no hidden reject!
+            String oldStatus = app.getStatus();
+            String newStatus = null;
+            if ("REJECTED".equals(status)) {
+                newStatus = "REJECTED";
+            } else if ("QUALIFIED".equals(status)) {
+                newStatus = "SHORTLISTED";
+            }
+
+            if (newStatus != null && !newStatus.equals(oldStatus) && !"WITHDRAWN".equals(oldStatus)) {
+                app.setStatus(newStatus);
+                driveApplicationRepository.save(app);
+
+                if (tpo != null) {
+                    DriveApplicationAuditLog appAudit = new DriveApplicationAuditLog();
+                    appAudit.setApplication(app);
+                    appAudit.setActor(tpo);
+                    appAudit.setEventType("STATUS_CHANGE");
+                    appAudit.setFromStatus(oldStatus);
+                    appAudit.setToStatus(newStatus);
+                    appAudit.setReason("Round " + round.getRoundSequence() + " CSV results published: " + status);
+                    driveApplicationAuditLogRepository.save(appAudit);
+                }
+            }
+
+            // Enqueue companion notification after commit
+            if (student.getEmail() != null) {
+                String studentEmail = student.getEmail();
+                String payload = "{\"to\":\"" + studentEmail + "\",\"subject\":\"Results Published: " + round.getName() + "\",\"body\":\"Results for round '" + round.getName() + "' have been published from CSV import. Your status is: " + status + "\"}";
+                jobQueueService.enqueueAfterCommit("EMAIL", payload, Instant.now());
+            }
+        }
+
+        // Update Round state
+        round.setResultsPublished(true);
+        round.setPublishedAt(LocalDateTime.now());
+        round.setStatus("COMPLETED");
+        driveRoundRepository.save(round);
+
+        // Update Batch state to PUBLISHED
+        batch.setStatus(CsvResultStagingBatch.STATUS_PUBLISHED);
+        CsvResultStagingBatch publishedBatch = stagingBatchRepository.save(batch);
+
+        if (tpo != null) {
+            driveRoundAuditLogRepository.save(new DriveRoundAuditLog(
+                round,
+                "CSV_RESULTS_PUBLISHED",
+                "Published " + rows.size() + " staged result(s) from batch ID " + batch.getId() + " (" + batch.getOriginalFilename() + ")",
+                tpo
+            ));
+        }
+
+        return mapToResponse(publishedBatch);
     }
 
     private DriveRound verifyRound(Long driveId, Long roundId) {
@@ -351,6 +633,7 @@ public class CsvResultStagingService {
             batch.getValidRows(),
             batch.getInvalidRows(),
             batch.getStatus(),
+            batch.getVersion(),
             batch.getCreatedAt(),
             rowResponses
         );

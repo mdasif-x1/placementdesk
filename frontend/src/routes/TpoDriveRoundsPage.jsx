@@ -13,7 +13,11 @@ import {
   uploadRoundResultsCsv,
   getRoundResultsCsvTemplateUrl,
   fetchStagingBatches,
+  getStagingBatchErrorsCsvUrl,
+  publishStagedResultsBatch,
 } from '../api/authApi';
+
+import RoundPublicationPreviewModal from '../components/RoundPublicationPreviewModal';
 
 import './TpoDriveRoundsPage.css';
 
@@ -55,13 +59,16 @@ export default function TpoDriveRoundsPage() {
   const [previewData, setPreviewData] = useState(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
 
-  // CSV Staging state (Day 15 T30)
+  // CSV Staging state (Day 15 T30 + Day 16 T31/T32)
   const [showCsvModal, setShowCsvModal] = useState(false);
   const [csvFile, setCsvFile] = useState(null);
   const [uploadingCsv, setUploadingCsv] = useState(false);
   const [csvError, setCsvError] = useState('');
   const [stagingBatch, setStagingBatch] = useState(null);
   const [_stagingBatches, setStagingBatches] = useState([]);
+  const [onlyErrorsFilter, setOnlyErrorsFilter] = useState(false);
+  const [publishingBatch, setPublishingBatch] = useState(false);
+  const [publishConfirmation, setPublishConfirmation] = useState(false);
 
 
   const [_loadingDrive, setLoadingDrive] = useState(true);
@@ -99,16 +106,24 @@ export default function TpoDriveRoundsPage() {
       setLoadingRounds(true);
       setError('');
       const data = await fetchDriveRounds(driveId);
-      setRounds(data || []);
+      const roundsList = data || [];
+      setRounds(roundsList);
       // Suggest next sequence
-      if (data && data.length > 0) {
-        const maxSeq = Math.max(...data.map((r) => r.roundSequence));
+      if (roundsList.length > 0) {
+        const maxSeq = Math.max(...roundsList.map((r) => r.roundSequence));
         setNewRoundSequence(maxSeq + 1);
+        setSelectedRound((current) => {
+          if (!current) return current;
+          const refreshed = roundsList.find((r) => r.id === current.id);
+          return refreshed || current;
+        });
       } else {
         setNewRoundSequence(1);
       }
+      return roundsList;
     } catch (err) {
       setError(err.message || 'Failed to load drive rounds');
+      return [];
     } finally {
       setLoadingRounds(false);
     }
@@ -333,15 +348,16 @@ export default function TpoDriveRoundsPage() {
   };
 
   const handleConfirmPublish = async () => {
-    if (!selectedRound) return;
+    if (!selectedRound || submitting) return;
     try {
       setSubmitting(true);
       setError('');
       const updated = await publishRoundResults(driveId, selectedRound.id);
-      setSuccessMessage('Results published successfully! Next round participants are now unlocked.');
-      setSelectedRound(updated);
+      // Close modal and clear preview only after backend confirms success
       setShowPreviewModal(false);
       setPreviewData(null);
+      setSuccessMessage('Results published successfully! Next round participants are now unlocked.');
+      setSelectedRound(updated);
       await loadRounds();
       await loadParticipants(updated);
     } catch (err) {
@@ -373,6 +389,8 @@ export default function TpoDriveRoundsPage() {
     setShowCsvModal(false);
     setCsvError('');
     setCsvFile(null);
+    setOnlyErrorsFilter(false);
+    setPublishConfirmation(false);
   };
 
   const handleCsvFileChange = (e) => {
@@ -386,6 +404,7 @@ export default function TpoDriveRoundsPage() {
     if (!csvFile || !selectedRound) return;
     setUploadingCsv(true);
     setCsvError('');
+    setPublishConfirmation(false);
     try {
       const batch = await uploadRoundResultsCsv(driveId, selectedRound.id, csvFile);
       setStagingBatch(batch);
@@ -398,6 +417,32 @@ export default function TpoDriveRoundsPage() {
       setCsvError(err.message || 'Failed to upload and stage CSV file');
     } finally {
       setUploadingCsv(false);
+    }
+  };
+
+  const handlePublishStagedResults = async () => {
+    if (!stagingBatch || !selectedRound) return;
+    setPublishingBatch(true);
+    setCsvError('');
+    try {
+      const updatedBatch = await publishStagedResultsBatch(
+        driveId,
+        selectedRound.id,
+        stagingBatch.batchId,
+        stagingBatch.version,
+        selectedRound.version,
+      );
+      setStagingBatch(updatedBatch);
+      setPublishConfirmation(false);
+      setSuccessMessage(
+        `Successfully published ${updatedBatch.validRows} result(s) from CSV. Candidate records and round status updated atomically.`,
+      );
+      await loadRounds();
+      await loadParticipants(selectedRound);
+    } catch (err) {
+      setCsvError(err.message || 'Failed to publish staged results');
+    } finally {
+      setPublishingBatch(false);
     }
   };
 
@@ -924,102 +969,16 @@ export default function TpoDriveRoundsPage() {
       )}
 
       {/* Modal for Publication Preview & Confirmation (Day 14) */}
-      {showPreviewModal && previewData && (
-        <div className="modal-backdrop" onClick={() => setShowPreviewModal(false)}>
-          <div className="modal-content preview-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Round Publication Preview</h3>
-              <button
-                type="button"
-                className="close-btn"
-                onClick={() => setShowPreviewModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="preview-modal-body">
-              <p className="preview-intro">
-                Review candidate evaluation distribution for <strong>{previewData.roundName}</strong> (Round {previewData.roundSequence}) before finalizing publication:
-              </p>
-
-              {previewData.warnings && previewData.warnings.length > 0 && (
-                <div className="preview-warnings-box">
-                  <div className="warning-title">⚠️ Attention Required:</div>
-                  <ul>
-                    {previewData.warnings.map((w, idx) => (
-                      <li key={idx}>{w}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="preview-stats-grid">
-                <div className="stat-card">
-                  <div className="stat-label">Total Participants</div>
-                  <div className="stat-val">{previewData.totalParticipants}</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-label">Evaluated</div>
-                  <div className="stat-val highlight">{previewData.evaluatedCount}</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-label">Unevaluated (Pending)</div>
-                  <div className="stat-val warning">{previewData.unevaluatedCount}</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-label">Qualified (Next Round)</div>
-                  <div className="stat-val success">{previewData.shortlistedCount}</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-label">Eliminated / Rejected</div>
-                  <div className="stat-val danger">{previewData.rejectedCount}</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-label">On Hold</div>
-                  <div className="stat-val">{previewData.onHoldCount}</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-label">Attended</div>
-                  <div className="stat-val">{previewData.attendedCount}</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-label">Absent</div>
-                  <div className="stat-val">{previewData.absentCount}</div>
-                </div>
-              </div>
-
-              <div className="preview-impact-notice">
-                <strong>Publication Impact:</strong>
-                <ul>
-                  <li>Round results will be <strong>permanently locked</strong> and cannot be modified.</li>
-                  <li><strong>{previewData.shortlistedCount}</strong> qualified candidates will be unlocked for Round {previewData.roundSequence + 1}.</li>
-                  <li>Candidate email and in-app notifications will be atomically queued via the durable job processor.</li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="tpo-rounds-btn secondary"
-                onClick={() => setShowPreviewModal(false)}
-                disabled={submitting}
-              >
-                Cancel &amp; Continue Editing
-              </button>
-              <button
-                type="button"
-                className="tpo-rounds-btn primary confirm-publish-btn"
-                onClick={handleConfirmPublish}
-                disabled={submitting}
-              >
-                {submitting ? 'Publishing Atomically...' : 'Confirm & Atomically Publish'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <RoundPublicationPreviewModal
+        isOpen={showPreviewModal}
+        previewData={previewData}
+        submitting={submitting}
+        error={error}
+        onClose={() => {
+          if (!submitting) setShowPreviewModal(false);
+        }}
+        onConfirm={handleConfirmPublish}
+      />
 
       {/* CSV Result Staging Modal (Day 15 T30) */}
       {showCsvModal && selectedRound && (
@@ -1141,10 +1100,16 @@ export default function TpoDriveRoundsPage() {
                       marginBottom: '10px',
                     }}
                   >
-                    <h4 style={{ margin: 0 }}>Staged Batch Summary ({stagingBatch.originalFilename})</h4>
+                    <h4 style={{ margin: 0 }}>Staged Batch #{stagingBatch.batchId} ({stagingBatch.originalFilename})</h4>
                     <span
                       className={`status-badge ${
-                        stagingBatch.status === 'VALIDATED' ? 'qualified' : 'rejected'
+                        stagingBatch.status === 'PUBLISHED'
+                          ? 'qualified'
+                          : stagingBatch.status === 'READY'
+                          ? 'highlight'
+                          : stagingBatch.status === 'EXPIRED'
+                          ? 'pending'
+                          : 'rejected'
                       }`}
                     >
                       {stagingBatch.status}
@@ -1172,13 +1137,105 @@ export default function TpoDriveRoundsPage() {
                     </div>
                   </div>
 
+                  {/* Actions Bar: Error Report Download & Filter */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginTop: '14px',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {stagingBatch.invalidRows > 0 && (
+                        <a
+                          href={getStagingBatchErrorsCsvUrl(driveId, selectedRound.id, stagingBatch.batchId)}
+                          download
+                          className="tpo-rounds-btn secondary"
+                          style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', padding: '6px 12px' }}
+                          title="Download CSV report containing only invalid rows with row numbers and exact error reasons"
+                        >
+                          📥 Download Error Report CSV
+                        </a>
+                      )}
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', cursor: 'pointer', userSelect: 'none' }}>
+                        <input
+                          type="checkbox"
+                          checked={onlyErrorsFilter}
+                          onChange={(e) => setOnlyErrorsFilter(e.target.checked)}
+                          disabled={stagingBatch.invalidRows === 0}
+                        />
+                        <span>Only show errors ({stagingBatch.invalidRows})</span>
+                      </label>
+                    </div>
+
+                    {/* Safe Publication Controls */}
+                    {stagingBatch.status === 'READY' && !selectedRound.resultsPublished && (
+                      <div>
+                        {!publishConfirmation ? (
+                          <button
+                            type="button"
+                            className="tpo-rounds-btn primary confirm-publish-btn"
+                            onClick={() => setPublishConfirmation(true)}
+                            disabled={publishingBatch}
+                          >
+                            🚀 Publish {stagingBatch.validRows} Result(s) to Live
+                          </button>
+                        ) : (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '0.82rem', color: '#166534', fontWeight: 600 }}>Confirm publish?</span>
+                            <button
+                              type="button"
+                              className="tpo-rounds-btn primary confirm-publish-btn"
+                              onClick={handlePublishStagedResults}
+                              disabled={publishingBatch}
+                            >
+                              {publishingBatch ? 'Publishing...' : 'Yes, Publish Live'}
+                            </button>
+                            <button
+                              type="button"
+                              className="tpo-rounds-btn secondary"
+                              onClick={() => setPublishConfirmation(false)}
+                              disabled={publishingBatch}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {stagingBatch.status === 'PUBLISHED' && (
+                    <div className="preview-impact-notice" style={{ marginTop: '14px' }}>
+                      <strong>✓ Published Batch:</strong> Results from this batch have been written to live round evaluations. Duplicate publication is blocked.
+                    </div>
+                  )}
+
+                  {stagingBatch.status === 'EXPIRED' && (
+                    <div className="preview-warnings-box" style={{ marginTop: '14px' }}>
+                      <div className="warning-title">⌛ Batch Expired:</div>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.88rem' }}>
+                        This staging batch was created over 48 hours ago and has expired. Upload a fresh CSV to proceed.
+                      </p>
+                    </div>
+                  )}
+
                   {stagingBatch.invalidRows > 0 && (
                     <div className="preview-warnings-box" style={{ marginTop: '14px' }}>
                       <div className="warning-title">⚠️ Validation Issues Detected:</div>
                       <p style={{ margin: '4px 0 0', fontSize: '0.88rem' }}>
-                        {stagingBatch.invalidRows} row(s) contain validation errors (e.g. roll mismatch,
-                        unknown ID, duplicate entry). Correct the CSV and re-upload.
+                        {stagingBatch.invalidRows} row(s) contain validation errors (e.g. roll mismatch, unknown ID, duplicate entry). Correct the CSV or download the Error Report CSV to fix and re-upload. Only batches with zero validation errors (READY status) can be published.
                       </p>
+                    </div>
+                  )}
+
+                  {/* Inform user regarding missing candidates */}
+                  {stagingBatch.status === 'READY' && (
+                    <div className="preview-impact-notice" style={{ marginTop: '14px' }}>
+                      <strong>ℹ️ Missing Candidate Safety Rule:</strong> Any eligible round candidates not listed in this CSV batch will <em>remain in their current status</em> without being silently rejected.
                     </div>
                   )}
 
@@ -1196,8 +1253,22 @@ export default function TpoDriveRoundsPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {stagingBatch.rows && stagingBatch.rows.length > 0 ? (
-                          stagingBatch.rows.map((row) => (
+                        {(() => {
+                          const displayedRows = (stagingBatch.rows || []).filter(
+                            (r) => !onlyErrorsFilter || !r.valid,
+                          );
+
+                          if (displayedRows.length === 0) {
+                            return (
+                              <tr>
+                                <td colSpan="6" style={{ textAlign: 'center', padding: '16px' }}>
+                                  {onlyErrorsFilter ? 'No error rows in this batch.' : 'No rows in this batch.'}
+                                </td>
+                              </tr>
+                            );
+                          }
+
+                          return displayedRows.map((row) => (
                             <tr
                               key={row.rowId || row.rowIndex}
                               style={{
@@ -1233,14 +1304,8 @@ export default function TpoDriveRoundsPage() {
                                 )}
                               </td>
                             </tr>
-                          ))
-                        ) : (
-                          <tr>
-                            <td colSpan="6" style={{ textAlign: 'center', padding: '16px' }}>
-                              No rows in this batch.
-                            </td>
-                          </tr>
-                        )}
+                          ));
+                        })()}
                       </tbody>
                     </table>
                   </div>
@@ -1253,7 +1318,7 @@ export default function TpoDriveRoundsPage() {
                 type="button"
                 className="tpo-rounds-btn secondary"
                 onClick={handleCloseCsvModal}
-                disabled={uploadingCsv}
+                disabled={uploadingCsv || publishingBatch}
               >
                 Close
               </button>
@@ -1261,6 +1326,7 @@ export default function TpoDriveRoundsPage() {
           </div>
         </div>
       )}
+
     </div>
   );
 }

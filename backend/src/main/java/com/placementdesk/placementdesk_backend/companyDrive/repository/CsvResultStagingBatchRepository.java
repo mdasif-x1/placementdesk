@@ -13,4 +13,6 @@ public interface CsvResultStagingBatchRepository extends JpaRepository<CsvResult
     List<CsvResultStagingBatch> findByRound_IdOrderByCreatedAtDesc(Long roundId);
 
     Optional<CsvResultStagingBatch> findByIdAndRound_Id(Long batchId, Long roundId);
+
+    List<CsvResultStagingBatch> findByStatusInAndCreatedAtBefore(List<String> statuses, java.time.LocalDateTime cutoff);
 }
