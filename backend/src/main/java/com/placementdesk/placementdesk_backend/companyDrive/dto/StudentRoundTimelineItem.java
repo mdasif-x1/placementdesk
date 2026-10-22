@@ -14,5 +14,39 @@ public record StudentRoundTimelineItem(
     String studentResultStatus,
     String studentScore,
     String displayCopy,
-    String nextStepAdvice
-) {}
+    String nextStepAdvice,
+    boolean isCorrected,
+    String correctionSummary
+) {
+    public StudentRoundTimelineItem(
+        Long roundId,
+        Integer roundSequence,
+        String roundName,
+        String roundType,
+        String description,
+        String roundStatus,
+        boolean resultsPublished,
+        LocalDateTime publishedAt,
+        String studentResultStatus,
+        String studentScore,
+        String displayCopy,
+        String nextStepAdvice
+    ) {
+        this(
+            roundId,
+            roundSequence,
+            roundName,
+            roundType,
+            description,
+            roundStatus,
+            resultsPublished,
+            publishedAt,
+            studentResultStatus,
+            studentScore,
+            displayCopy,
+            nextStepAdvice,
+            false,
+            null
+        );
+    }
+}

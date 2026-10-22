@@ -419,9 +419,25 @@ export default function StudentApplicationsPage() {
                                 <h4 className="student-apps__round-name">{round.roundName}</h4>
                               </div>
 
-                              <span className={`student-apps__badge ${getRoundBadgeClass(round.displayCopy)}`}>
-                                {round.displayCopy}
-                              </span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <span className={`student-apps__badge ${getRoundBadgeClass(round.displayCopy)}`}>
+                                  {round.displayCopy}
+                                </span>
+                                {round.isCorrected && (
+                                  <span
+                                    className="student-apps__badge"
+                                    style={{
+                                      background: '#fef3c7',
+                                      color: '#92400e',
+                                      border: '1px solid #fde68a',
+                                      fontSize: '0.75rem',
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    Updated
+                                  </span>
+                                )}
+                              </div>
                             </div>
 
                             {round.description && (
@@ -451,6 +467,22 @@ export default function StudentApplicationsPage() {
                                 </span>
                               </div>
                             </div>
+
+                            {round.isCorrected && round.correctionSummary && (
+                              <div
+                                className="student-apps__round-advice"
+                                style={{
+                                  marginTop: '8px',
+                                  borderLeftColor: '#f59e0b',
+                                  background: '#fffbeb',
+                                  color: '#92400e',
+                                }}
+                              >
+                                <p>
+                                  <strong>Notice:</strong> {round.correctionSummary}
+                                </p>
+                              </div>
+                            )}
 
                             {round.nextStepAdvice && (
                               <div className="student-apps__round-advice">

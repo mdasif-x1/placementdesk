@@ -17,6 +17,15 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveAppl
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundAuditLogRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.CorrectRoundResultRequest;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.ResultCorrectionResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.ReviewWorkItemResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.ResolveReviewItemRequest;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplicationAuditLog;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveRoundResultCorrection;
+import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveReviewWorkItem;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultCorrectionRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveReviewWorkItemRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
@@ -32,6 +41,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -68,6 +78,37 @@ public class DriveRoundService {
     private final StudentProfileRepository studentProfileRepository;
     private final AcademicRecordRepository academicRecordRepository;
     private final JobQueueService jobQueueService;
+    private final DriveRoundResultCorrectionRepository driveRoundResultCorrectionRepository;
+    private final DriveReviewWorkItemRepository driveReviewWorkItemRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public DriveRoundService(
+        DriveDraftRepository driveDraftRepository,
+        DriveRoundRepository driveRoundRepository,
+        DriveRoundResultRepository driveRoundResultRepository,
+        DriveRoundAuditLogRepository driveRoundAuditLogRepository,
+        DriveApplicationRepository driveApplicationRepository,
+        com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationAuditLogRepository driveApplicationAuditLogRepository,
+        UserRepository userRepository,
+        StudentProfileRepository studentProfileRepository,
+        AcademicRecordRepository academicRecordRepository,
+        JobQueueService jobQueueService,
+        DriveRoundResultCorrectionRepository driveRoundResultCorrectionRepository,
+        DriveReviewWorkItemRepository driveReviewWorkItemRepository
+    ) {
+        this.driveDraftRepository = driveDraftRepository;
+        this.driveRoundRepository = driveRoundRepository;
+        this.driveRoundResultRepository = driveRoundResultRepository;
+        this.driveRoundAuditLogRepository = driveRoundAuditLogRepository;
+        this.driveApplicationRepository = driveApplicationRepository;
+        this.driveApplicationAuditLogRepository = driveApplicationAuditLogRepository;
+        this.userRepository = userRepository;
+        this.studentProfileRepository = studentProfileRepository;
+        this.academicRecordRepository = academicRecordRepository;
+        this.jobQueueService = jobQueueService;
+        this.driveRoundResultCorrectionRepository = driveRoundResultCorrectionRepository;
+        this.driveReviewWorkItemRepository = driveReviewWorkItemRepository;
+    }
 
     public DriveRoundService(
         DriveDraftRepository driveDraftRepository,
@@ -81,16 +122,20 @@ public class DriveRoundService {
         AcademicRecordRepository academicRecordRepository,
         JobQueueService jobQueueService
     ) {
-        this.driveDraftRepository = driveDraftRepository;
-        this.driveRoundRepository = driveRoundRepository;
-        this.driveRoundResultRepository = driveRoundResultRepository;
-        this.driveRoundAuditLogRepository = driveRoundAuditLogRepository;
-        this.driveApplicationRepository = driveApplicationRepository;
-        this.driveApplicationAuditLogRepository = driveApplicationAuditLogRepository;
-        this.userRepository = userRepository;
-        this.studentProfileRepository = studentProfileRepository;
-        this.academicRecordRepository = academicRecordRepository;
-        this.jobQueueService = jobQueueService;
+        this(
+            driveDraftRepository,
+            driveRoundRepository,
+            driveRoundResultRepository,
+            driveRoundAuditLogRepository,
+            driveApplicationRepository,
+            driveApplicationAuditLogRepository,
+            userRepository,
+            studentProfileRepository,
+            academicRecordRepository,
+            jobQueueService,
+            null,
+            null
+        );
     }
 
     @Transactional(readOnly = true)
@@ -294,7 +339,10 @@ public class DriveRoundService {
                 app != null ? app.getId() : null,
                 currentResult != null ? currentResult.getStatus() : "PENDING",
                 currentResult != null ? currentResult.getScore() : null,
-                currentResult != null ? currentResult.getRemarks() : null
+                currentResult != null ? currentResult.getRemarks() : null,
+                currentResult != null ? currentResult.getId() : null,
+                currentResult != null ? currentResult.getVersion() : null,
+                currentResult != null && currentResult.isCorrected()
             ));
         }
 
@@ -523,6 +571,318 @@ public class DriveRoundService {
                 .map(prev -> driveRoundResultRepository.countByRound_IdAndStatus(prev.getId(), "QUALIFIED"))
                 .orElse(0L);
         }
+    }
+
+    public ResultCorrectionResponse correctResult(
+        Long driveId,
+        Long roundId,
+        Long resultId,
+        CorrectRoundResultRequest request,
+        String tpoEmail
+    ) {
+        DriveDraft drive = driveDraftRepository.findById(driveId)
+            .orElseThrow(() -> new IllegalArgumentException("Drive not found: " + driveId));
+
+        DriveRound round = driveRoundRepository.findByIdAndDrive_Id(roundId, driveId)
+            .orElseThrow(() -> new IllegalArgumentException("Round not found with id: " + roundId));
+
+        if (!round.isResultsPublished()) {
+            throw new IllegalStateException("Cannot correct results for an unpublished round. Use result recording instead.");
+        }
+
+        User tpo = userRepository.findByEmail(tpoEmail)
+            .orElseThrow(() -> new IllegalArgumentException("TPO user not found"));
+
+        DriveRoundResult result = driveRoundResultRepository.findById(resultId)
+            .orElseThrow(() -> new IllegalArgumentException("Result not found with id: " + resultId));
+
+        if (!result.getRound().getId().equals(roundId)) {
+            throw new IllegalArgumentException("Result " + resultId + " does not belong to round " + roundId);
+        }
+
+        // Concurrency token / optimistic lock check
+        if (request.expectedVersion() != null && !request.expectedVersion().equals(result.getVersion())) {
+            throw new IllegalStateException("Stale result version. The result was modified concurrently. Please refresh.");
+        }
+
+        String rawReason = request.reason() != null ? request.reason().trim() : "";
+        if (rawReason.length() < 5) {
+            throw new IllegalArgumentException("Correction reason is mandatory and must be at least 5 characters");
+        }
+
+        String newStatus = request.newStatus() != null ? request.newStatus().trim().toUpperCase() : "";
+        if (!ALLOWED_RESULT_STATUSES.contains(newStatus)) {
+            throw new IllegalArgumentException("Invalid qualification status: " + request.newStatus());
+        }
+
+        String oldStatus = result.getStatus();
+        if (newStatus.equals(oldStatus)) {
+            throw new IllegalArgumentException("New status (" + newStatus + ") must be different from current status");
+        }
+
+        User student = result.getStudent();
+        String oldScore = result.getScore();
+        String newScore = request.newScore() != null && !request.newScore().isBlank()
+            ? request.newScore().trim()
+            : oldScore;
+
+        int nextVersion = (result.getVersion() != null ? result.getVersion() : 1) + 1;
+
+        // 1. Create immutable historical correction record (T33: Previous published result physically delete na ho)
+        DriveRoundResultCorrection correction = new DriveRoundResultCorrection(
+            result,
+            round,
+            student,
+            nextVersion,
+            oldStatus,
+            newStatus,
+            oldScore,
+            newScore,
+            rawReason,
+            tpo
+        );
+        if (driveRoundResultCorrectionRepository != null) {
+            driveRoundResultCorrectionRepository.save(correction);
+        }
+
+        // 2. Mutate active DriveRoundResult
+        result.setStatus(newStatus);
+        result.setScore(newScore);
+        result.setCorrected(true);
+        result.setEnteredBy(tpo);
+        driveRoundResultRepository.save(result);
+
+        // 3. Log round audit
+        driveRoundAuditLogRepository.save(new DriveRoundAuditLog(
+            round,
+            "RESULT_CORRECTED",
+            "Corrected result for student ID " + student.getId() + " from " + oldStatus + " to " + newStatus + ". Reason: " + rawReason,
+            tpo
+        ));
+
+        // 4. Recalculate downstream application status and handle invalidation (T33 + T34)
+        DriveApplication app = driveApplicationRepository.findByDrive_IdAndStudent_Id(driveId, student.getId()).orElse(null);
+        if (app != null && !"WITHDRAWN".equals(app.getStatus())) {
+            if ("REJECTED".equals(newStatus) || "ABSENT".equals(newStatus)) {
+                // If student is now rejected in round N:
+                // Check if they already have results in later rounds (sequence > roundSequence)
+                List<DriveRound> subsequentRounds = driveRoundRepository
+                    .findByDrive_IdAndRoundSequenceGreaterThanOrderByRoundSequenceAsc(driveId, round.getRoundSequence());
+
+                for (DriveRound subRound : subsequentRounds) {
+                    Optional<DriveRoundResult> subResult = driveRoundResultRepository
+                        .findByRound_IdAndStudent_Id(subRound.getId(), student.getId());
+                    if (subResult.isPresent() && driveReviewWorkItemRepository != null) {
+                        // Flag downstream dependency in review work queue (idempotent)
+                        boolean alreadyFlagged = driveReviewWorkItemRepository.existsByDrive_IdAndStudent_IdAndIssueTypeAndStatus(
+                            driveId,
+                            student.getId(),
+                            "DOWNSTREAM_DISCREPANCY",
+                            DriveReviewWorkItem.STATUS_REQUIRES_REVIEW
+                        );
+                        if (!alreadyFlagged) {
+                            DriveReviewWorkItem reviewItem = new DriveReviewWorkItem(
+                                drive,
+                                round,
+                                subRound,
+                                student,
+                                app,
+                                "DOWNSTREAM_DISCREPANCY",
+                                "Candidate rejected in Round " + round.getRoundSequence() + " (" + round.getName() +
+                                ") but already has recorded result in downstream Round " + subRound.getRoundSequence() +
+                                " (" + subRound.getName() + "). Requires TPO resolution."
+                            );
+                            driveReviewWorkItemRepository.save(reviewItem);
+                        }
+                    }
+                }
+
+                // Recalculate application status to REJECTED if currently SHORTLISTED or IN_PROCESS
+                String oldAppStatus = app.getStatus();
+                if (!"REJECTED".equals(oldAppStatus)) {
+                    app.setStatus("REJECTED");
+                    driveApplicationRepository.save(app);
+
+                    DriveApplicationAuditLog appAudit = new DriveApplicationAuditLog();
+                    appAudit.setApplication(app);
+                    appAudit.setActor(tpo);
+                    appAudit.setEventType("STATUS_CHANGE");
+                    appAudit.setFromStatus(oldAppStatus);
+                    appAudit.setToStatus("REJECTED");
+                    appAudit.setReason("Result corrected to " + newStatus + " in Round " + round.getRoundSequence() + ": " + rawReason);
+                    driveApplicationAuditLogRepository.save(appAudit);
+                }
+            } else if ("QUALIFIED".equals(newStatus)) {
+                // If candidate corrected to QUALIFIED:
+                String oldAppStatus = app.getStatus();
+                long totalRoundsInDrive = driveRoundRepository.countByDrive_Id(driveId);
+                boolean isLastRound = round.getRoundSequence() >= totalRoundsInDrive;
+                String targetAppStatus = isLastRound ? "SELECTED" : "SHORTLISTED";
+
+                if (!targetAppStatus.equals(oldAppStatus) && !"WITHDRAWN".equals(oldAppStatus)) {
+                    app.setStatus(targetAppStatus);
+                    driveApplicationRepository.save(app);
+
+                    DriveApplicationAuditLog appAudit = new DriveApplicationAuditLog();
+                    appAudit.setApplication(app);
+                    appAudit.setActor(tpo);
+                    appAudit.setEventType("STATUS_CHANGE");
+                    appAudit.setFromStatus(oldAppStatus);
+                    appAudit.setToStatus(targetAppStatus);
+                    appAudit.setReason("Result corrected to QUALIFIED in Round " + round.getRoundSequence() + ": " + rawReason);
+                    driveApplicationAuditLogRepository.save(appAudit);
+                }
+            }
+        }
+
+        // 5. Post-commit notification ONLY for the affected student
+        if (student.getEmail() != null) {
+            String studentEmail = student.getEmail();
+            String payload = "{\"to\":\"" + studentEmail +
+                "\",\"subject\":\"Result Correction: Round " + round.getRoundSequence() + " (" + round.getName() + ")\"" +
+                ",\"body\":\"Your result for round '" + round.getName() + "' has been updated from " + oldStatus +
+                " to " + newStatus + ". Reason: " + rawReason + "\"}";
+            jobQueueService.enqueueAfterCommit("EMAIL", payload, Instant.now());
+        }
+
+        // 6. Map to response
+        StudentProfile profile = studentProfileRepository.findByUser_Id(student.getId()).orElse(null);
+        String studentName = profile != null && profile.getFullName() != null ? profile.getFullName() : student.getEmail();
+        String studentRoll = profile != null ? profile.getRollNumber() : null;
+
+        return new ResultCorrectionResponse(
+            correction.getId(),
+            result.getId(),
+            round.getId(),
+            round.getRoundSequence(),
+            round.getName(),
+            student.getId(),
+            studentName,
+            student.getEmail(),
+            studentRoll,
+            correction.getVersionNumber(),
+            oldStatus,
+            newStatus,
+            oldScore,
+            newScore,
+            rawReason,
+            tpo.getEmail(),
+            correction.getCreatedAt()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResultCorrectionResponse> getCorrectionsForResult(Long driveId, Long roundId, Long resultId) {
+        verifyDriveExists(driveId);
+        DriveRound round = driveRoundRepository.findByIdAndDrive_Id(roundId, driveId)
+            .orElseThrow(() -> new IllegalArgumentException("Round not found with id: " + roundId));
+
+        DriveRoundResult result = driveRoundResultRepository.findById(resultId)
+            .orElseThrow(() -> new IllegalArgumentException("Result not found with id: " + resultId));
+
+        if (!result.getRound().getId().equals(roundId)) {
+            throw new IllegalArgumentException("Result " + resultId + " does not belong to round " + roundId);
+        }
+
+        if (driveRoundResultCorrectionRepository == null) {
+            return List.of();
+        }
+
+        List<DriveRoundResultCorrection> corrections =
+            driveRoundResultCorrectionRepository.findByResult_IdOrderByVersionNumberAsc(resultId);
+
+        StudentProfile profile = studentProfileRepository.findByUser_Id(result.getStudent().getId()).orElse(null);
+        String studentName = profile != null && profile.getFullName() != null ? profile.getFullName() : result.getStudent().getEmail();
+        String studentRoll = profile != null ? profile.getRollNumber() : null;
+
+        return corrections.stream()
+            .map(c -> new ResultCorrectionResponse(
+                c.getId(),
+                result.getId(),
+                round.getId(),
+                round.getRoundSequence(),
+                round.getName(),
+                result.getStudent().getId(),
+                studentName,
+                result.getStudent().getEmail(),
+                studentRoll,
+                c.getVersionNumber(),
+                c.getOldStatus(),
+                c.getNewStatus(),
+                c.getOldScore(),
+                c.getNewScore(),
+                c.getReason(),
+                c.getRequestedBy() != null ? c.getRequestedBy().getEmail() : "system",
+                c.getCreatedAt()
+            ))
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReviewWorkItemResponse> getReviewWorkQueue(Long driveId) {
+        verifyDriveExists(driveId);
+        if (driveReviewWorkItemRepository == null) {
+            return List.of();
+        }
+        List<DriveReviewWorkItem> items = driveReviewWorkItemRepository.findByDrive_IdOrderByCreatedAtDesc(driveId);
+        return items.stream().map(this::mapToReviewItemResponse).toList();
+    }
+
+    public ReviewWorkItemResponse resolveReviewItem(Long itemId, ResolveReviewItemRequest request, String tpoEmail) {
+        if (driveReviewWorkItemRepository == null) {
+            throw new IllegalStateException("Review work item repository is not configured");
+        }
+
+        DriveReviewWorkItem item = driveReviewWorkItemRepository.findById(itemId)
+            .orElseThrow(() -> new IllegalArgumentException("Review item not found: " + itemId));
+
+        User tpo = userRepository.findByEmail(tpoEmail)
+            .orElseThrow(() -> new IllegalArgumentException("TPO user not found"));
+
+        String rawAction = request.resolution() != null ? request.resolution().trim().toUpperCase() : "RESOLVED";
+        if (!DriveReviewWorkItem.STATUS_RESOLVED.equals(rawAction) && !DriveReviewWorkItem.STATUS_DISMISSED.equals(rawAction)) {
+            rawAction = DriveReviewWorkItem.STATUS_RESOLVED;
+        }
+
+        item.setStatus(rawAction);
+        item.setResolvedBy(tpo);
+        item.setResolutionNotes(request.notes() != null ? request.notes().trim() : "Resolved by TPO");
+        item.setResolvedAt(LocalDateTime.now());
+
+        DriveReviewWorkItem saved = driveReviewWorkItemRepository.save(item);
+        return mapToReviewItemResponse(saved);
+    }
+
+    private ReviewWorkItemResponse mapToReviewItemResponse(DriveReviewWorkItem item) {
+        User student = item.getStudent();
+        StudentProfile profile = studentProfileRepository.findByUser_Id(student.getId()).orElse(null);
+        String studentName = profile != null && profile.getFullName() != null ? profile.getFullName() : student.getEmail();
+        String studentRoll = profile != null ? profile.getRollNumber() : null;
+
+        return new ReviewWorkItemResponse(
+            item.getId(),
+            item.getDrive().getId(),
+            item.getDrive().getTitle(),
+            item.getDrive().getCompany() != null ? item.getDrive().getCompany().getName() : "Company",
+            item.getRound() != null ? item.getRound().getId() : null,
+            item.getRound() != null ? item.getRound().getRoundSequence() : null,
+            item.getRound() != null ? item.getRound().getName() : null,
+            item.getDownstreamRound() != null ? item.getDownstreamRound().getId() : null,
+            item.getDownstreamRound() != null ? item.getDownstreamRound().getRoundSequence() : null,
+            item.getDownstreamRound() != null ? item.getDownstreamRound().getName() : null,
+            student.getId(),
+            studentName,
+            student.getEmail(),
+            studentRoll,
+            item.getApplication() != null ? item.getApplication().getId() : null,
+            item.getIssueType(),
+            item.getReason(),
+            item.getStatus(),
+            item.getResolutionNotes(),
+            item.getResolvedBy() != null ? item.getResolvedBy().getEmail() : null,
+            item.getResolvedAt(),
+            item.getCreatedAt()
+        );
     }
 
     private void verifyDriveExists(Long driveId) {

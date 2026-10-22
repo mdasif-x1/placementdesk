@@ -237,4 +237,66 @@ class TpoDriveRoundControllerTest {
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("POST /api/tpo/drives/{driveId}/rounds/{roundId}/results/{resultId}/correct returns 200 for TPO")
+    @WithMockUser(username = "tpo@test.com", roles = "TPO")
+    void correctResult_TpoRole_Returns200() throws Exception {
+        var request = new com.placementdesk.placementdesk_backend.companyDrive.dto.CorrectRoundResultRequest(
+                "REJECTED", "45", "Moderation score update", 1
+        );
+
+        var response = new com.placementdesk.placementdesk_backend.companyDrive.dto.ResultCorrectionResponse(
+                1L, 10L, 1L, 1, "Technical Round", 50L, "Alice Smith", "student@test.com", "CS-01",
+                2, "QUALIFIED", "REJECTED", "85", "45", "Moderation score update", "tpo@test.com", LocalDateTime.now()
+        );
+
+        when(driveRoundService.correctResult(eq(100L), eq(1L), eq(10L), any(), any())).thenReturn(response);
+
+        mockMvc.perform(post("/api/tpo/drives/100/rounds/1/results/10/correct")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.newStatus").value("REJECTED"))
+                .andExpect(jsonPath("$.versionNumber").value(2));
+    }
+
+    @Test
+    @DisplayName("POST /api/tpo/drives/{driveId}/rounds/{roundId}/results/{resultId}/correct returns 403 Forbidden for STUDENT")
+    @WithMockUser(username = "student@test.com", roles = "STUDENT")
+    void correctResult_StudentRole_Returns403() throws Exception {
+        var request = new com.placementdesk.placementdesk_backend.companyDrive.dto.CorrectRoundResultRequest(
+                "REJECTED", "45", "Moderation score update", 1
+        );
+
+        mockMvc.perform(post("/api/tpo/drives/100/rounds/1/results/10/correct")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("GET /api/tpo/drives/{driveId}/rounds/{roundId}/results/{resultId}/corrections returns 200 for TPO")
+    @WithMockUser(username = "tpo@test.com", roles = "TPO")
+    void getCorrections_TpoRole_Returns200() throws Exception {
+        var response = new com.placementdesk.placementdesk_backend.companyDrive.dto.ResultCorrectionResponse(
+                1L, 10L, 1L, 1, "Technical Round", 50L, "Alice Smith", "student@test.com", "CS-01",
+                2, "QUALIFIED", "REJECTED", "85", "45", "Moderation score update", "tpo@test.com", LocalDateTime.now()
+        );
+
+        when(driveRoundService.getCorrectionsForResult(eq(100L), eq(1L), eq(10L))).thenReturn(List.of(response));
+
+        mockMvc.perform(get("/api/tpo/drives/100/rounds/1/results/10/corrections"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].versionNumber").value(2))
+                .andExpect(jsonPath("$[0].oldStatus").value("QUALIFIED"));
+    }
+
+    @Test
+    @DisplayName("GET /api/tpo/drives/{driveId}/rounds/{roundId}/results/{resultId}/corrections returns 403 Forbidden for STUDENT")
+    @WithMockUser(username = "student@test.com", roles = "STUDENT")
+    void getCorrections_StudentRole_Returns403() throws Exception {
+        mockMvc.perform(get("/api/tpo/drives/100/rounds/1/results/10/corrections"))
+                .andExpect(status().isForbidden());
+    }
 }

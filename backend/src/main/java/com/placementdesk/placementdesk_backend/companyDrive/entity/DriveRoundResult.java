@@ -60,6 +60,13 @@ public class DriveRoundResult {
     @JoinColumn(name = "entered_by_user_id")
     private User enteredBy;
 
+    @jakarta.persistence.Version
+    @Column(nullable = false)
+    private Integer version = 1;
+
+    @Column(name = "is_corrected", nullable = false)
+    private boolean isCorrected = false;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

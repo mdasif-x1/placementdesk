@@ -18,5 +18,7 @@ public interface DriveRoundRepository extends JpaRepository<DriveRound, Long> {
 
     Optional<DriveRound> findByIdAndDrive_Id(Long roundId, Long driveId);
 
+    List<DriveRound> findByDrive_IdAndRoundSequenceGreaterThanOrderByRoundSequenceAsc(Long driveId, Integer roundSequence);
+
     long countByDrive_Id(Long driveId);
 }

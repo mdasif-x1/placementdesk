@@ -470,6 +470,9 @@ public class DriveApplicationService {
             }
 
             // Security rule: remarks (private TPO notes) is NEVER passed into StudentRoundTimelineItem
+            boolean isCorrected = result.isCorrected();
+            String correctionSummary = isCorrected ? "Result status was updated based on an official review." : null;
+
             timelineItems.add(new StudentRoundTimelineItem(
                 round.getId(),
                 round.getRoundSequence(),
@@ -482,7 +485,9 @@ public class DriveApplicationService {
                 status,
                 result.getScore(),
                 displayCopy,
-                nextStepAdvice
+                nextStepAdvice,
+                isCorrected,
+                correctionSummary
             ));
 
             // Mandatory security rule: Rejected candidates must NEVER see later-round schedules or details

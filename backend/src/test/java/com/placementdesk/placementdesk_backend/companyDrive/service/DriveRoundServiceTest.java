@@ -9,6 +9,8 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraf
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundAuditLogRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultCorrectionRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveReviewWorkItemRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.Role;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
@@ -63,6 +65,12 @@ class DriveRoundServiceTest {
 
     @Mock
     private JobQueueService jobQueueService;
+
+    @Mock
+    private DriveRoundResultCorrectionRepository driveRoundResultCorrectionRepository;
+
+    @Mock
+    private DriveReviewWorkItemRepository driveReviewWorkItemRepository;
 
     @InjectMocks
     private DriveRoundService driveRoundService;
@@ -400,5 +408,230 @@ class DriveRoundServiceTest {
         assertThatThrownBy(() -> driveRoundService.publishRoundResults(100L, 1L, "tpo@test.com"))
                 .isInstanceOf(jakarta.persistence.OptimisticLockException.class)
                 .hasMessageContaining("Concurrent modification detected");
+    }
+
+    @Test
+    @DisplayName("T33: Valid result correction creates historical version, mutates active result, recalculates app status, and notifies student")
+    void correctResult_Success() {
+        DriveRound round = new DriveRound(testDrive, 1, "Technical Round", "TECHNICAL_INTERVIEW", null, "PREREQUISITE_NONE");
+        round.setId(1L);
+        round.setResultsPublished(true);
+
+        DriveRoundResult result = new DriveRoundResult(round, testUser, "QUALIFIED", "85", "Good", testUser);
+        result.setId(10L);
+        result.setVersion(1);
+
+        DriveApplication app = new DriveApplication();
+        app.setId(500L);
+        app.setDrive(testDrive);
+        app.setStudent(testUser);
+        app.setStatus("SHORTLISTED");
+
+        when(driveDraftRepository.findById(100L)).thenReturn(Optional.of(testDrive));
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round));
+        when(userRepository.findByEmail("tpo@test.com")).thenReturn(Optional.of(testUser));
+        when(driveRoundResultRepository.findById(10L)).thenReturn(Optional.of(result));
+        when(driveApplicationRepository.findByDrive_IdAndStudent_Id(100L, 50L)).thenReturn(Optional.of(app));
+        when(driveRoundRepository.findByDrive_IdAndRoundSequenceGreaterThanOrderByRoundSequenceAsc(100L, 1))
+                .thenReturn(List.of());
+        when(studentProfileRepository.findByUser_Id(50L)).thenReturn(Optional.of(testProfile));
+
+        CorrectRoundResultRequest request = new CorrectRoundResultRequest(
+                "REJECTED",
+                "45",
+                "Score re-evaluated after moderation review",
+                1
+        );
+
+        ResultCorrectionResponse response = driveRoundService.correctResult(100L, 1L, 10L, request, "tpo@test.com");
+
+        assertThat(response).isNotNull();
+        assertThat(response.oldStatus()).isEqualTo("QUALIFIED");
+        assertThat(response.newStatus()).isEqualTo("REJECTED");
+        assertThat(response.oldScore()).isEqualTo("85");
+        assertThat(response.newScore()).isEqualTo("45");
+        assertThat(response.versionNumber()).isEqualTo(2);
+        assertThat(response.reason()).isEqualTo("Score re-evaluated after moderation review");
+
+        // Verify active result updated
+        assertThat(result.getStatus()).isEqualTo("REJECTED");
+        assertThat(result.getScore()).isEqualTo("45");
+        assertThat(result.isCorrected()).isTrue();
+
+        // Verify historical snapshot saved (Previous published result physically delete na ho)
+        verify(driveRoundResultCorrectionRepository).save(any(DriveRoundResultCorrection.class));
+
+        // Verify application status recalculated
+        assertThat(app.getStatus()).isEqualTo("REJECTED");
+        verify(driveApplicationRepository).save(app);
+        verify(driveApplicationAuditLogRepository).save(any(DriveApplicationAuditLog.class));
+
+        // Verify notification enqueued strictly for affected candidate
+        verify(jobQueueService).enqueueAfterCommit(eq("EMAIL"), contains("student@test.com"), any());
+    }
+
+    @Test
+    @DisplayName("T33: Correction reason is mandatory and must be at least 5 characters")
+    void correctResult_BlankReason_ThrowsException() {
+        DriveRound round = new DriveRound(testDrive, 1, "Technical Round", "TECHNICAL_INTERVIEW", null, "PREREQUISITE_NONE");
+        round.setId(1L);
+        round.setResultsPublished(true);
+
+        DriveRoundResult result = new DriveRoundResult(round, testUser, "QUALIFIED", "85", "Good", testUser);
+        result.setId(10L);
+
+        when(driveDraftRepository.findById(100L)).thenReturn(Optional.of(testDrive));
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round));
+        when(userRepository.findByEmail("tpo@test.com")).thenReturn(Optional.of(testUser));
+        when(driveRoundResultRepository.findById(10L)).thenReturn(Optional.of(result));
+
+        CorrectRoundResultRequest request = new CorrectRoundResultRequest("REJECTED", "40", "   ", 1);
+
+        assertThatThrownBy(() -> driveRoundService.correctResult(100L, 1L, 10L, request, "tpo@test.com"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Correction reason is mandatory");
+    }
+
+    @Test
+    @DisplayName("T33: Changing result to the same status is rejected")
+    void correctResult_SameStatus_ThrowsException() {
+        DriveRound round = new DriveRound(testDrive, 1, "Technical Round", "TECHNICAL_INTERVIEW", null, "PREREQUISITE_NONE");
+        round.setId(1L);
+        round.setResultsPublished(true);
+
+        DriveRoundResult result = new DriveRoundResult(round, testUser, "QUALIFIED", "85", "Good", testUser);
+        result.setId(10L);
+
+        when(driveDraftRepository.findById(100L)).thenReturn(Optional.of(testDrive));
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round));
+        when(userRepository.findByEmail("tpo@test.com")).thenReturn(Optional.of(testUser));
+        when(driveRoundResultRepository.findById(10L)).thenReturn(Optional.of(result));
+
+        CorrectRoundResultRequest request = new CorrectRoundResultRequest("QUALIFIED", "85", "Mistake entered", 1);
+
+        assertThatThrownBy(() -> driveRoundService.correctResult(100L, 1L, 10L, request, "tpo@test.com"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("must be different from current status");
+    }
+
+    @Test
+    @DisplayName("T33: Stale expectedVersion is rejected to prevent concurrent overwrite")
+    void correctResult_StaleVersion_ThrowsException() {
+        DriveRound round = new DriveRound(testDrive, 1, "Technical Round", "TECHNICAL_INTERVIEW", null, "PREREQUISITE_NONE");
+        round.setId(1L);
+        round.setResultsPublished(true);
+
+        DriveRoundResult result = new DriveRoundResult(round, testUser, "QUALIFIED", "85", "Good", testUser);
+        result.setId(10L);
+        result.setVersion(2);
+
+        when(driveDraftRepository.findById(100L)).thenReturn(Optional.of(testDrive));
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round));
+        when(userRepository.findByEmail("tpo@test.com")).thenReturn(Optional.of(testUser));
+        when(driveRoundResultRepository.findById(10L)).thenReturn(Optional.of(result));
+
+        CorrectRoundResultRequest request = new CorrectRoundResultRequest("REJECTED", "45", "Correction reason", 1);
+
+        assertThatThrownBy(() -> driveRoundService.correctResult(100L, 1L, 10L, request, "tpo@test.com"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Stale result version");
+    }
+
+    @Test
+    @DisplayName("T33: Cannot correct unpublished round results")
+    void correctResult_UnpublishedRound_ThrowsException() {
+        DriveRound round = new DriveRound(testDrive, 1, "Technical Round", "TECHNICAL_INTERVIEW", null, "PREREQUISITE_NONE");
+        round.setId(1L);
+        round.setResultsPublished(false);
+
+        when(driveDraftRepository.findById(100L)).thenReturn(Optional.of(testDrive));
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round));
+
+        CorrectRoundResultRequest request = new CorrectRoundResultRequest("REJECTED", "45", "Correction reason", 1);
+
+        assertThatThrownBy(() -> driveRoundService.correctResult(100L, 1L, 10L, request, "tpo@test.com"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Cannot correct results for an unpublished round");
+    }
+
+    @Test
+    @DisplayName("T34: Earlier round rejection flags existing downstream round result in review work queue without deletion")
+    void correctResult_Cascade_FlagsDownstreamRoundsInReviewQueue() {
+        DriveRound round1 = new DriveRound(testDrive, 1, "Round 1", "ONLINE_TEST", null, "PREREQUISITE_NONE");
+        round1.setId(1L);
+        round1.setResultsPublished(true);
+
+        DriveRound round2 = new DriveRound(testDrive, 2, "Round 2", "TECHNICAL_INTERVIEW", null, "PREREQUISITE_NONE");
+        round2.setId(2L);
+        round2.setResultsPublished(false);
+
+        DriveRoundResult result1 = new DriveRoundResult(round1, testUser, "QUALIFIED", "90", "Good", testUser);
+        result1.setId(10L);
+
+        DriveRoundResult result2 = new DriveRoundResult(round2, testUser, "ATTENDED", "70", "Pending", testUser);
+        result2.setId(20L);
+
+        DriveApplication app = new DriveApplication();
+        app.setId(500L);
+        app.setDrive(testDrive);
+        app.setStudent(testUser);
+        app.setStatus("SHORTLISTED");
+
+        when(driveDraftRepository.findById(100L)).thenReturn(Optional.of(testDrive));
+        when(driveRoundRepository.findByIdAndDrive_Id(1L, 100L)).thenReturn(Optional.of(round1));
+        when(userRepository.findByEmail("tpo@test.com")).thenReturn(Optional.of(testUser));
+        when(driveRoundResultRepository.findById(10L)).thenReturn(Optional.of(result1));
+        when(driveApplicationRepository.findByDrive_IdAndStudent_Id(100L, 50L)).thenReturn(Optional.of(app));
+        when(driveRoundRepository.findByDrive_IdAndRoundSequenceGreaterThanOrderByRoundSequenceAsc(100L, 1))
+                .thenReturn(List.of(round2));
+        when(driveRoundResultRepository.findByRound_IdAndStudent_Id(2L, 50L))
+                .thenReturn(Optional.of(result2));
+        when(driveReviewWorkItemRepository.existsByDrive_IdAndStudent_IdAndIssueTypeAndStatus(100L, 50L, "DOWNSTREAM_DISCREPANCY", "REQUIRES_REVIEW"))
+                .thenReturn(false);
+        when(studentProfileRepository.findByUser_Id(50L)).thenReturn(Optional.of(testProfile));
+
+        CorrectRoundResultRequest request = new CorrectRoundResultRequest(
+                "REJECTED",
+                "35",
+                "Plagiarism detected in Round 1 submission",
+                1
+        );
+
+        driveRoundService.correctResult(100L, 1L, 10L, request, "tpo@test.com");
+
+        // Verify review work item was created for downstream dependency
+        verify(driveReviewWorkItemRepository).save(argThat(item ->
+                "DOWNSTREAM_DISCREPANCY".equals(item.getIssueType()) &&
+                "REQUIRES_REVIEW".equals(item.getStatus()) &&
+                item.getDownstreamRound().getId().equals(2L)
+        ));
+
+        // Verify downstream round result was NOT deleted
+        verify(driveRoundResultRepository, never()).delete(any());
+        verify(driveRoundResultRepository, never()).deleteById(any());
+    }
+
+    @Test
+    @DisplayName("T34: TPO can resolve an item in the review queue")
+    void resolveReviewItem_Success() {
+        DriveReviewWorkItem item = new DriveReviewWorkItem(
+                testDrive, null, null, testUser, null, "DOWNSTREAM_DISCREPANCY", "Discrepancy reason"
+        );
+        item.setId(99L);
+        item.setStatus("REQUIRES_REVIEW");
+
+        when(driveReviewWorkItemRepository.findById(99L)).thenReturn(Optional.of(item));
+        when(userRepository.findByEmail("tpo@test.com")).thenReturn(Optional.of(testUser));
+        when(driveReviewWorkItemRepository.save(any(DriveReviewWorkItem.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(studentProfileRepository.findByUser_Id(50L)).thenReturn(Optional.of(testProfile));
+
+        ResolveReviewItemRequest request = new ResolveReviewItemRequest("RESOLVED", "Reviewed and confirmed");
+
+        ReviewWorkItemResponse response = driveRoundService.resolveReviewItem(99L, request, "tpo@test.com");
+
+        assertThat(response).isNotNull();
+        assertThat(response.status()).isEqualTo("RESOLVED");
+        assertThat(response.resolutionNotes()).isEqualTo("Reviewed and confirmed");
+        assertThat(item.getResolvedAt()).isNotNull();
     }
 }

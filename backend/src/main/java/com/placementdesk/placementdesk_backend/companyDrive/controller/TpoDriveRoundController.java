@@ -121,4 +121,36 @@ public class TpoDriveRoundController {
         );
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/{roundId}/results/{resultId}/correct")
+    public ResponseEntity<com.placementdesk.placementdesk_backend.companyDrive.dto.ResultCorrectionResponse> correctResult(
+        @PathVariable Long driveId,
+        @PathVariable Long roundId,
+        @PathVariable Long resultId,
+        @Valid @RequestBody com.placementdesk.placementdesk_backend.companyDrive.dto.CorrectRoundResultRequest request,
+        Authentication authentication
+    ) {
+        var response = driveRoundService.correctResult(
+            driveId,
+            roundId,
+            resultId,
+            request,
+            authentication.getName()
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{roundId}/results/{resultId}/corrections")
+    public ResponseEntity<List<com.placementdesk.placementdesk_backend.companyDrive.dto.ResultCorrectionResponse>> getCorrections(
+        @PathVariable Long driveId,
+        @PathVariable Long roundId,
+        @PathVariable Long resultId
+    ) {
+        var responses = driveRoundService.getCorrectionsForResult(
+            driveId,
+            roundId,
+            resultId
+        );
+        return ResponseEntity.ok(responses);
+    }
 }
