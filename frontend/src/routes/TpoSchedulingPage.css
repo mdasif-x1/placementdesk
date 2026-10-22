@@ -1,0 +1,432 @@
+/* TpoSchedulingPage.css - PlacementDesk TPO Scheduling Resource Management */
+
+.tpo-scheduling-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.tpo-scheduling-header {
+  margin-bottom: 24px;
+}
+
+.tpo-scheduling-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary, #64748b);
+  margin-bottom: 12px;
+}
+
+.tpo-scheduling-breadcrumb a {
+  color: var(--color-primary, #2563eb);
+  text-decoration: none;
+}
+
+.tpo-scheduling-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.tpo-scheduling-breadcrumb .separator {
+  color: var(--color-border, #cbd5e1);
+}
+
+.tpo-scheduling-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.tpo-scheduling-title-row h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--color-text-primary, #0f172a);
+  margin: 0;
+}
+
+.tpo-scheduling-subtitle {
+  color: var(--color-text-secondary, #64748b);
+  font-size: 0.95rem;
+  margin: 4px 0 0 0;
+}
+
+.tpo-scheduling-tz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-primary-light, #eff6ff);
+  color: var(--color-primary, #2563eb);
+  border: 1px solid #bfdbfe;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Tabs */
+.tpo-scheduling-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid var(--color-border, #e2e8f0);
+  margin-bottom: 24px;
+  overflow-x: auto;
+}
+
+.tpo-tab-btn {
+  padding: 10px 18px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text-secondary, #64748b);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.tpo-tab-btn:hover {
+  color: var(--color-text-primary, #0f172a);
+}
+
+.tpo-tab-btn.active {
+  color: var(--color-primary, #2563eb);
+  border-bottom-color: var(--color-primary, #2563eb);
+}
+
+/* Alerts */
+.tpo-scheduling-alert {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tpo-scheduling-alert.error {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.tpo-scheduling-alert.success {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.tpo-scheduling-alert.info {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.tpo-scheduling-alert button {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+/* Action Bars */
+.tpo-section-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tpo-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tpo-btn.primary {
+  background: var(--color-primary, #2563eb);
+  color: #ffffff;
+}
+
+.tpo-btn.primary:hover {
+  background: var(--color-primary-dark, #1d4ed8);
+}
+
+.tpo-btn.secondary {
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text-primary, #0f172a);
+  border-color: var(--color-border, #cbd5e1);
+}
+
+.tpo-btn.secondary:hover {
+  background: #f8fafc;
+}
+
+.tpo-btn.sm {
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+}
+
+.tpo-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Cards & Grid */
+.tpo-resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 20px;
+}
+
+.tpo-card {
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tpo-card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.tpo-card.inactive {
+  opacity: 0.75;
+  background: #f8fafc;
+  border-style: dashed;
+}
+
+.tpo-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.tpo-card-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary, #0f172a);
+  margin: 0;
+}
+
+.tpo-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.tpo-badge.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.tpo-badge.inactive {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.tpo-card-body {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary, #475569);
+  line-height: 1.5;
+}
+
+.tpo-card-field {
+  margin-bottom: 8px;
+}
+
+.tpo-card-field strong {
+  color: var(--color-text-primary, #0f172a);
+}
+
+.tpo-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border, #f1f5f9);
+}
+
+/* Modals */
+.tpo-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.tpo-modal {
+  background: var(--color-surface, #ffffff);
+  border-radius: 12px;
+  max-width: 540px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  padding: 24px;
+}
+
+.tpo-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.tpo-modal-header h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--color-text-primary, #0f172a);
+}
+
+.tpo-form-group {
+  margin-bottom: 16px;
+}
+
+.tpo-form-group label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary, #334155);
+  margin-bottom: 6px;
+}
+
+.tpo-input,
+.tpo-select,
+.tpo-textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border, #cbd5e1);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--color-text-primary, #0f172a);
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.tpo-input:focus,
+.tpo-select:focus,
+.tpo-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary, #2563eb);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.tpo-form-help {
+  font-size: 0.775rem;
+  color: var(--color-text-secondary, #64748b);
+  margin-top: 4px;
+}
+
+.tpo-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+/* Tables */
+.tpo-table-container {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 8px;
+}
+
+.tpo-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.tpo-table th {
+  background: #f8fafc;
+  padding: 12px 16px;
+  font-weight: 600;
+  color: var(--color-text-primary, #334155);
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.tpo-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border, #f1f5f9);
+  color: var(--color-text-secondary, #475569);
+}
+
+.tpo-table tr:hover td {
+  background: #f8fafc;
+}
+
+.tpo-table tr.inactive td {
+  opacity: 0.6;
+}
+
+/* Empty & Loading States */
+.tpo-empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px dashed var(--color-border, #cbd5e1);
+  color: var(--color-text-secondary, #64748b);
+}
+
+.tpo-empty-state h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-text-primary, #1e293b);
+  margin: 0 0 8px 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .tpo-scheduling-page {
+    padding: 16px;
+  }
+
+  .tpo-resource-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tpo-scheduling-title-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tpo-section-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

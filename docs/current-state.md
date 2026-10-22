@@ -1,10 +1,10 @@
 # PlacementDesk — Current State
 
-**Last Updated:** October 22, 2026<br/>
+**Last Updated:** October 23, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 17 Implementation & Verification (T33 & T34)<br/>
-**Next Target (Handbook):** Day 18 — Scheduling resources aur conflict-safe bookings (T35 & T36)<br/>
+**Current Authorized Scope:** Day 18 Implementation & Verification (T35 Completed; T36 Pending Explicit Approval)<br/>
+**Next Target (Handbook):** Day 18 — T36: Conflict-safe availability and locks<br/>
 
 ---
 
@@ -12,10 +12,24 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 16 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
-* **Day 17 (T33 & T34) — Implemented & Verified:**
-  - **T33 (Result Corrections & Version History):** Auditable result correction path supported by migration `V25__add_result_correction_history.sql`, extending `drive_round_results` with `@Version Integer version` and `is_corrected` flag, and adding immutable `drive_round_result_corrections` audit ledger. TPO correction endpoint (`POST /api/tpo/drives/{driveId}/rounds/{roundId}/results/{resultId}/correct`) enforces mandatory justification reasons (min 5 chars), optimistic concurrency control, and physical result retention (zero SQL `DELETE`). Recalculates application downstream statuses (`REJECTED`, `SHORTLISTED`, `SELECTED`) with audit entries. Updates student application timeline (`GET /api/student/applications/{id}/timeline`) exposing `isCorrected: true` and polite review summaries without leaking internal TPO remarks. Companion email notifications are enqueued post-commit strictly for the affected candidate.
-  - **T34 (Result Reliability, Invalidation Rules & Reconciliation):** Non-destructive invalidation policy. Rejecting an earlier round outcome detects downstream dependencies without silent destructive deletion, creating review items in `drive_review_work_items` with status `REQUIRES_REVIEW` and issue type `DOWNSTREAM_DISCREPANCY`. TPO Review Work Queue UI modal in `TpoDriveRoundsPage.jsx` provides pending badges, discrepancy inspection, manual resolution workflow (`POST .../review-queue/{itemId}/resolve`), and on-demand reconciliation scan trigger. Idempotent `ResultReconciliationService` and scheduled runner `ResultReconciliationScheduler` (`${placementdesk.reconciliation.cron:0 0 */4 * * *}`, running every 4 hours by default) detect impossible state combinations across drives without creating duplicate work items.
+* **Day 1 through Day 17 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
+* **Day 18 (T35) — Scheduling Resource Model — Implemented & Verified:**
+  - **Migration & Schema (`V26__create_scheduling_resources.sql`):** Creates structured tables: `interview_rooms`, `interview_panels`, `interview_panel_members`, and `interview_availability_slots`. Start and end times use MySQL `DATETIME(6) NOT NULL` to preserve campus-local wall-clock calendar time (IST / UTC+5:30) without UTC shifting, mapping directly to Java `LocalDateTime`. Enforces table-level check constraint `chk_interview_availability_slots_time_order CHECK (end_time > start_time)`.
+  - **JPA Entities & Spring Data Repositories:** Implemented `InterviewRoom`, `InterviewPanel` (with optional links to `DriveDraft` and `DriveRound`), `InterviewPanelMember` (unique constraint on `(panel_id, email)`), and `InterviewAvailabilitySlot`. Entities use JPA auditing (`@CreatedDate`, `@LastModifiedDate` on `LocalDateTime`) and decoupled from `BaseEntity` to match exact V26 migration schema.
+  - **Service-Layer Business Rules (`SchedulingResourceService`):**
+    - Enforces half-open interval overlap detection (`start1 < end2 && end1 > start2`) for active slots of the same panel member.
+    - Permits adjacent, non-overlapping intervals (`end1 == start2`).
+    - Excludes self-ID during availability slot updates.
+    - Reactivation of an inactive slot executes full overlap validation against all currently active slots.
+    - Disallows assigning new availability slots to inactive panel members or panels.
+    - Filters inactive resources from active scheduling selection queries.
+  - **REST Controller & Security (`TpoSchedulingController`):** Exposes 17 scheduling endpoints under `/api/tpo/scheduling/...` guarded by `@PreAuthorize("hasRole('TPO')")` and Spring Security perimeter matcher `/api/tpo/**`. Clean DTO mapping and validation error handling (`GlobalExceptionHandler` handles `MethodArgumentNotValidException` with structured field errors).
+  - **Frontend UI & Navigation:**
+    - `TpoSchedulingPage.jsx` & `TpoSchedulingPage.css` at `/tpo/scheduling`: Provides a 3-tab management interface for Panels & Rosters, Rooms & Locations, and Interviewer Availability.
+    - Displays campus-local calendar time indicator (`Campus Local Time (IST / UTC+5:30)`).
+    - Navigation link added in `AppShell.jsx` (with Calendar icon for TPO role).
+    - Deep-link entry points added to `TpoDriveRoundsPage.jsx` (top action bar and per-round action bar).
+    - Responsive layout tested across mobile, tablet, and desktop widths.
 
 ---
 
@@ -23,23 +37,24 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `./mvnw test`.
-* **Result:** **237 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **257 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS in 40.109s).
 * **Breakdown:**
-  * 219 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, Applications, Notifications, Day 13/14 Rounds/Publication, Day 15 Timeline/Staging, and Day 16 CSV Review/Publication.
-  * 18 automated tests added for Day 17 (T33 + T34):
-    * `DriveRoundServiceTest`: 18 tests total (including result correction validation, version increments, immutable correction history persistence, mandatory reason rejection, downstream discrepancy detection, and application status recalculation).
-    * `ResultReconciliationServiceTest`: 3 tests (idempotent discrepancy detection, consistent drive bypass, multi-drive reconciliation scans).
-    * `TpoDriveRoundControllerTest`: 15 tests (result correction 200 OK, validation errors 400 Bad Request, correction history 200 OK, student 403 Forbidden enforcement).
-    * `TpoReviewQueueControllerTest`: 4 tests (review work queue retrieval, resolution actions, reconciliation scan triggers, and role-based access control).
+  * 237 pre-existing tests across Auth, Student Profile, Resumes, Academic Verification, Drives, Applications, Notifications, Day 13/14 Rounds/Publication, Day 15 Timeline/Staging, Day 16 CSV Review/Publication, and Day 17 Corrections/Reconciliation.
+  * 20 automated tests added for Day 18 T35:
+    * `SchedulingResourceServiceTest`: 14 tests (room creation, capacity validation, panel creation, member assignment, duplicate email rejection, valid availability slot creation, end-before-start rejection, overlap detection for same member, adjacent slot allowance, slot update without self-overlap, slot reactivation overlap rejection, inactive member availability rejection, inactive panel member assignment rejection, active resource filtering).
+    * `TpoSchedulingControllerIntegrationTest`: 6 MockMvc integration tests (TPO room creation 201 Created, invalid capacity 400 Bad Request with field errors, student 403 Forbidden enforcement, unauthenticated 403 Forbidden enforcement, panel creation 201 Created, availability creation and overlap rejection 400 Bad Request).
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `node --test test/day17ModalsLifecycle.test.mjs test/publicationModalLifecycle.test.mjs` -> **19 tests pass, 0 failures** in 274ms.
-* **Linting:** `npm run lint` (oxlint) -> 0 errors, 12 non-blocking compiler warnings.
-* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded in 662ms (1,923 modules transformed, `dist/index.html` 0.45 kB, `dist/assets/index-*.css` 110.77 kB, `dist/assets/index-*.js` 474.62 kB).
+* **Component Lifecycle Tests:** `node --test test/*.test.mjs` -> **22 tests pass, 0 failures** in 336ms.
+  * `test/day18SchedulingLifecycle.test.mjs`: 3 tests verifying `TpoSchedulingPage` layout, header, campus timezone indicator, tabs, and accessibility labels.
+  * `test/day17ModalsLifecycle.test.mjs`: 9 tests.
+  * `test/publicationModalLifecycle.test.mjs`: 10 tests.
+* **Linting:** `npm run lint` (oxlint) -> 0 errors, 15 non-blocking warnings.
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded in 570ms (1,925 modules transformed, `dist/index.html` 0.45 kB, `dist/assets/index-*.css` 117.04 kB, `dist/assets/index-*.js` 503.91 kB).
 
 ### Runtime Services
 * **Backend (`http://localhost:8081`):** Active (`actuator/health` status `UP`, MySQL 8.4 `UP`, Mailpit `localhost:1025` `UP`, readiness/liveness probes `UP`).
-* **Frontend (`http://localhost:5173/`):** Active, serving TPO rounds page with enhanced CSV review modal, error filter, error CSV download, safe publication controls, and verified TPO drive/round status management.
+* **Frontend (`http://localhost:5173/`):** Active, serving TPO scheduling resource management and drive rounds with integrated scheduling setup links.
 
 ---
 
@@ -102,16 +117,16 @@ PlacementDesk is a single-college placement management modular monolith built wi
 ## 4. Protected Files & Working Tree State
 
 * Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256 verified).
-* Personal notes (`docs/day-11-complete-notes.md`, `docs/day-12-complete-notes.md`, `docs/day-13-complete-notes.md`, `docs/day-14-complete-notes.md`, `docs/day-15-complete-notes.md`, `docs/day-16-complete-notes.md`, `docs/day-17-complete-notes.md`) remain local-only and ignored by `.gitignore`.
+* Personal notes (`docs/day-11-complete-notes.md`, `docs/day-12-complete-notes.md`, `docs/day-13-complete-notes.md`, `docs/day-14-complete-notes.md`, `docs/day-15-complete-notes.md`, `docs/day-16-complete-notes.md`, `docs/day-17-complete-notes.md`, `docs/day-18-complete-notes.md`) remain local-only and ignored by `.gitignore`.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 
 ---
 
 ## 5. Verification Commands
 
-* **Backend Test Suite (Targeted):** `cd backend && mvn test "-Dtest=DriveRoundServiceTest,ResultReconciliationServiceTest,TpoDriveRoundControllerTest,TpoReviewQueueControllerTest"`
+* **Backend Test Suite (Targeted Scheduling):** `cd backend && mvn test "-Dtest=SchedulingResourceServiceTest,TpoSchedulingControllerIntegrationTest"`
 * **Backend Test Suite (Full):** `cd backend && mvn test`
-* **Frontend Component Lifecycle Tests:** `cd frontend && node --test test/day17ModalsLifecycle.test.mjs test/publicationModalLifecycle.test.mjs`
+* **Frontend Component Lifecycle Tests:** `cd frontend && node --test test/*.test.mjs`
 * **Frontend Lint:** `cd frontend && npm run lint`
 * **Frontend Production Build:** `cd frontend && npm run build`
 * **Git Status:** `git status`
@@ -121,8 +136,11 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 18**
-* **Retained Packages:**
-  * **T35:** Scheduling resource model (Interview panels, members, rooms, and availability structured data; JPA, Flyway, admin UI).
-  * **T36:** Conflict-safe availability and locks (Prevent double-booking interviewer/room/student; MySQL locks, transactions, unique constraints).
-* **Handbook Reference:** Lines 1068–1120 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Next Authorized Task:** **Day 18 — T36** (Pending Explicit Approval)
+* **Scope for T36:**
+  * Conflict-safe availability and locks (prevent double-booking interviewer/room/student; MySQL locks, transactions, unique constraints).
+  * Cross-resource booking locks and deterministic lock ordering.
+  * T36 allocation tables and scheduling endpoints.
+  * Allocation booking UI.
+* **Stop Gate:** T35 is complete, verified, and committed. T36 must NOT be started until explicit user authorization.
+* **Handbook Reference:** Lines 1095–1120 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`

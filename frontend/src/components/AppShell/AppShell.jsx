@@ -13,6 +13,7 @@ import {
   BriefcaseBusiness,
   Bell,
   Megaphone,
+  Calendar,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -73,6 +74,12 @@ const NAV_ITEMS = [
       label: 'Announcements',
       path: '/tpo/announcements',
       icon: Megaphone,
+      roles: ['TPO'],
+    },
+    {
+      label: 'Scheduling',
+      path: '/tpo/scheduling',
+      icon: Calendar,
       roles: ['TPO'],
     },
   {

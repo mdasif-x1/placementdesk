@@ -599,6 +599,14 @@ export default function TpoDriveRoundsPage() {
             )}
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <Link
+              to={`/tpo/scheduling?driveId=${driveId}${selectedRound ? `&roundId=${selectedRound.id}` : ''}`}
+              className="tpo-rounds-btn secondary"
+              title="Set up interview panels, rooms, and interviewer availability"
+              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              📅 Scheduling Setup
+            </Link>
             <button
               type="button"
               className="tpo-rounds-btn secondary"
@@ -737,6 +745,14 @@ export default function TpoDriveRoundsPage() {
                   </p>
                 </div>
                 <div className="round-actions-bar">
+                  <Link
+                    to={`/tpo/scheduling?driveId=${driveId}&roundId=${selectedRound.id}`}
+                    className="tpo-rounds-btn secondary"
+                    title="Configure interview panels and availability for this round"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    📅 Scheduling Setup
+                  </Link>
                   {!selectedRound.resultsPublished ? (
                     <>
                       <button

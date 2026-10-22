@@ -1057,3 +1057,212 @@ export async function triggerReconciliation(driveId) {
   );
   return readResponse(response, 'Unable to run reconciliation scan');
 }
+
+// Day 18 (T35): Scheduling Resource Model (Rooms, Panels, Members, Availability)
+export async function fetchRooms({ activeOnly = false } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rooms?activeOnly=${activeOnly}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load rooms');
+}
+
+export async function createRoom(payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rooms`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to create room');
+}
+
+export async function updateRoom(roomId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rooms/${roomId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to update room');
+}
+
+export async function toggleRoomStatus(roomId, active) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rooms/${roomId}/status`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active }),
+    },
+  );
+  return readResponse(response, 'Unable to update room status');
+}
+
+export async function fetchPanels({ driveId, roundId, activeOnly = false } = {}) {
+  const params = new URLSearchParams();
+  if (driveId) params.set('driveId', driveId);
+  if (roundId) params.set('roundId', roundId);
+  if (activeOnly) params.set('activeOnly', 'true');
+
+  const query = params.toString() ? `?${params.toString()}` : '';
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/panels${query}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load interview panels');
+}
+
+export async function fetchPanel(panelId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/panels/${panelId}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load panel details');
+}
+
+export async function createPanel(payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/panels`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to create interview panel');
+}
+
+export async function updatePanel(panelId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/panels/${panelId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to update interview panel');
+}
+
+export async function togglePanelStatus(panelId, active) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/panels/${panelId}/status`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active }),
+    },
+  );
+  return readResponse(response, 'Unable to update panel status');
+}
+
+export async function addPanelMember(panelId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/panels/${panelId}/members`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to assign interviewer to panel');
+}
+
+export async function fetchPanelMembers(panelId, { activeOnly = false } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/panels/${panelId}/members?activeOnly=${activeOnly}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load panel interviewers');
+}
+
+export async function updatePanelMember(memberId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/members/${memberId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to update panel member');
+}
+
+export async function togglePanelMemberStatus(memberId, active) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/members/${memberId}/status`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active }),
+    },
+  );
+  return readResponse(response, 'Unable to update panel member status');
+}
+
+export async function addAvailabilitySlot(memberId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/members/${memberId}/availability`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to save availability slot');
+}
+
+export async function fetchMemberAvailabilitySlots(memberId, { activeOnly = false, startDate, endDate } = {}) {
+  const params = new URLSearchParams();
+  if (activeOnly) params.set('activeOnly', 'true');
+  if (startDate) params.set('startDate', startDate);
+  if (endDate) params.set('endDate', endDate);
+
+  const query = params.toString() ? `?${params.toString()}` : '';
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/members/${memberId}/availability${query}`,
+    { credentials: 'include' },
+  );
+  return readResponse(response, 'Unable to load member availability slots');
+}
+
+export async function updateAvailabilitySlot(slotId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/availability/${slotId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to update availability slot');
+}
+
+export async function toggleAvailabilitySlotStatus(slotId, active) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/availability/${slotId}/status`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active }),
+    },
+  );
+  return readResponse(response, 'Unable to update availability slot status');
+}
