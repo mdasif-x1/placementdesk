@@ -66,4 +66,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
         @Param("studentId") Long studentId,
         @Param("roleName") String roleName
     );
+
+    long countByRole_NameAndAccountState(String roleName, String accountState);
 }

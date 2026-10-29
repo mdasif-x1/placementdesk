@@ -28,6 +28,7 @@ import TpoPlacementBoardPage from './routes/TpoPlacementBoardPage';
 import TpoFailedWorkQueuePage from './routes/TpoFailedWorkQueuePage';
 import StudentOffersPage from './routes/StudentOffersPage';
 import TpoOffersPage from './routes/TpoOffersPage';
+import TpoDashboardPage from './routes/TpoDashboardPage';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -37,7 +38,7 @@ function LoginPage() {
     login(user);
 
     if (user.role === 'TPO') {
-      navigate('/admin/students');
+      navigate('/tpo/dashboard');
       return;
     }
 
@@ -141,6 +142,15 @@ function App() {
                 element={
                   <ProtectedRoute allowedRole="STUDENT">
                     <StudentAcademicCorrectionPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/tpo/dashboard"
+                element={
+                  <ProtectedRoute allowedRole="TPO">
+                    <TpoDashboardPage />
                   </ProtectedRoute>
                 }
               />

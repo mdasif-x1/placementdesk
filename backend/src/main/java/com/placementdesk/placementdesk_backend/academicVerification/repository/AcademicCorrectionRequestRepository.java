@@ -39,4 +39,6 @@ public interface AcademicCorrectionRequestRepository
         Long id,
         String studentEmail
     );
+
+    long countByStatus(AcademicCorrectionStatus status);
 }

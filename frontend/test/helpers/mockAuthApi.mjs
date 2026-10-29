@@ -386,3 +386,88 @@ export const fetchTpoLifecycleDrives = async () => ({
 export const publishTpoDrive = async () => ({});
 export const startTpoDrive = async () => ({});
 export const updateTpoDriveDraft = async () => ({ id: 1 });
+
+// Day 25: Actionable Dashboards mocks (T49)
+export const fetchStudentDashboardSummary = async () => ({
+  profile: {
+    profileState: 'SUBMITTED',
+    completenessPercentage: 100,
+    isComplete: true,
+    missingRequiredSections: [],
+    nextAction: 'Profile ready for campus placements',
+    targetUrl: '/profile',
+  },
+  academics: {
+    status: 'VERIFIED',
+    statusLabel: 'Verified by Placement Office',
+    hasPendingCorrection: false,
+    targetUrl: '/academics',
+  },
+  activeDrives: {
+    eligibleCount: 3,
+    urgentDeadlineCount: 1,
+    targetUrl: '/drives',
+  },
+  upcomingSchedule: {
+    count: 1,
+    nextInterview: {
+      allocationId: 10,
+      companyName: 'Acme Corp',
+      roundName: 'Technical Interview',
+      startTime: '2026-11-01T10:00:00',
+      endTime: '2026-11-01T11:00:00',
+      roomName: 'Room 101',
+      panelName: 'Panel Alpha',
+      targetUrl: '/schedules',
+    },
+    targetUrl: '/schedules',
+  },
+  offers: {
+    pendingCount: 1,
+    acceptedCount: 0,
+    hasExpiringSoon: false,
+    nextExpiry: '2026-11-10T18:00:00',
+    targetUrl: '/offers',
+  },
+});
+
+export const fetchTpoDashboardSummary = async () => ({
+  accountApprovals: {
+    pendingCount: 12,
+    actionLabel: 'Review 12 pending student accounts',
+    targetUrl: '/admin/students?state=pending',
+  },
+  academicReviews: {
+    pendingVerificationCount: 8,
+    pendingCorrectionCount: 2,
+    totalPendingCount: 10,
+    actionLabel: 'Review 10 pending academic submissions',
+    targetUrl: '/admin/academics?status=SUBMITTED',
+  },
+  drives: {
+    activePublishedCount: 4,
+    draftsCount: 2,
+    completedCount: 1,
+    actionLabel: '2 draft drives awaiting publication',
+    targetUrl: '/tpo/drive-drafts',
+  },
+  reliability: {
+    openIssuesCount: 3,
+    hasActionRequired: true,
+    actionLabel: 'Resolve 3 operational scheduling issues',
+    targetUrl: '/tpo/failed-work?status=OPEN',
+  },
+  offers: {
+    pendingDecisionCount: 5,
+    acceptedCount: 15,
+    withdrawnCount: 1,
+    actionLabel: '5 active offers awaiting candidate decision',
+    targetUrl: '/tpo/offers?status=ISSUED',
+  },
+  operations: {
+    activeSessionsCount: 6,
+    completedSessionsCount: 20,
+    actionLabel: '6 interview sessions active today',
+    targetUrl: '/tpo/placement-day',
+  },
+});

@@ -4,6 +4,7 @@ import com.placementdesk.placementdesk_backend.scheduling.entity.InterviewAlloca
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -162,4 +163,31 @@ public interface InterviewAllocationRepository extends JpaRepository<InterviewAl
         ORDER BY a.startTime ASC
     """)
     List<InterviewAllocation> findPublishedSchedulesForApplication(@Param("applicationId") Long applicationId);
+
+    @Query("""
+        SELECT count(a) FROM InterviewAllocation a
+        WHERE a.student.id = :studentId
+          AND a.isPublished = true
+          AND a.status = 'SCHEDULED'
+          AND a.startTime >= :now
+    """)
+    long countUpcomingSchedulesForStudent(@Param("studentId") Long studentId, @Param("now") LocalDateTime now);
+
+    @Query("""
+        SELECT a FROM InterviewAllocation a
+        JOIN FETCH a.room r
+        JOIN FETCH a.panel p
+        JOIN FETCH a.round rd
+        JOIN FETCH a.drive d
+        WHERE a.student.id = :studentId
+          AND a.isPublished = true
+          AND a.status = 'SCHEDULED'
+          AND a.startTime >= :now
+        ORDER BY a.startTime ASC
+    """)
+    List<InterviewAllocation> findNextUpcomingSchedulesForStudent(
+        @Param("studentId") Long studentId,
+        @Param("now") LocalDateTime now,
+        Pageable pageable
+    );
 }

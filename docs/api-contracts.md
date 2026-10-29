@@ -1108,3 +1108,104 @@ All TPO scheduling endpoints require `ROLE_TPO` and authenticated session.
   * **Strict Architectural Invariant:** **Zero mutation on `drive_round_results`**. Interview operational states remain strictly decoupled from academic round outcomes.
 * **Success `200 OK`:** `DriveCompletionReadinessResponse` with `driveStatus: "COMPLETED"`.
 * **Errors:** `400 Bad Request` / `409 Conflict` (unresolved blocking prerequisites or invalid state), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+
+## 31. Actionable Dashboards (Day 25 / T49)
+
+### `GET /api/student/dashboard/summary`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Returns an indexed, high-performance aggregated operational summary for the authenticated student candidate. Summarizes profile completeness, verified academic standing, eligible drives with impending deadlines, upcoming interview schedules with next slot details, and active placement offers.
+* **Success `200 OK`:**
+  ```json
+  {
+    "profile": {
+      "profileState": "SUBMITTED",
+      "completenessPercentage": 100,
+      "isComplete": true,
+      "missingRequiredSections": [],
+      "nextAction": "Profile ready for campus placements",
+      "targetUrl": "/profile"
+    },
+    "academics": {
+      "status": "VERIFIED",
+      "statusLabel": "Verified by Placement Office",
+      "hasPendingCorrection": false,
+      "targetUrl": "/academics"
+    },
+    "activeDrives": {
+      "eligibleCount": 3,
+      "urgentDeadlineCount": 1,
+      "targetUrl": "/drives"
+    },
+    "upcomingSchedule": {
+      "count": 1,
+      "nextInterview": {
+        "allocationId": 10,
+        "companyName": "Acme Corp",
+        "roundName": "Technical Interview",
+        "startTime": "2026-11-01T10:00:00",
+        "endTime": "2026-11-01T11:00:00",
+        "roomName": "Room 101",
+        "panelName": "Panel Alpha",
+        "targetUrl": "/schedules"
+      },
+      "targetUrl": "/schedules"
+    },
+    "offers": {
+      "pendingCount": 1,
+      "acceptedCount": 0,
+      "hasExpiringSoon": false,
+      "nextExpiry": "2026-11-10T18:00:00",
+      "targetUrl": "/offers"
+    }
+  }
+  ```
+* **Errors:** `401 Unauthorized` / `403 Forbidden` (if role is not STUDENT or unauthenticated).
+
+### `GET /api/tpo/dashboard/summary`
+* **Role:** `ROLE_TPO`
+* **Description:** Returns an indexed, high-performance aggregated mission-control summary for TPO administrators. Summarizes pending student account approvals, academic verification/correction reviews, campus drive drafts & active pipelines, operational reliability failed-work items, placement offers pending candidate decision, and active placement-day operations board sessions.
+* **Success `200 OK`:**
+  ```json
+  {
+    "accountApprovals": {
+      "pendingCount": 12,
+      "actionLabel": "Review 12 pending student accounts",
+      "targetUrl": "/admin/students?state=pending"
+    },
+    "academicReviews": {
+      "pendingVerificationCount": 8,
+      "pendingCorrectionCount": 2,
+      "totalPendingCount": 10,
+      "actionLabel": "Review 10 pending academic submissions",
+      "targetUrl": "/admin/academics?status=SUBMITTED"
+    },
+    "drives": {
+      "activePublishedCount": 4,
+      "draftsCount": 2,
+      "completedCount": 1,
+      "actionLabel": "2 draft drives awaiting publication",
+      "targetUrl": "/tpo/drive-drafts"
+    },
+    "reliability": {
+      "openIssuesCount": 3,
+      "hasActionRequired": true,
+      "actionLabel": "Resolve 3 operational scheduling issues",
+      "targetUrl": "/tpo/failed-work?status=OPEN"
+    },
+    "offers": {
+      "pendingDecisionCount": 5,
+      "acceptedCount": 15,
+      "withdrawnCount": 1,
+      "actionLabel": "5 active offers awaiting candidate decision",
+      "targetUrl": "/tpo/offers?status=ISSUED"
+    },
+    "operations": {
+      "activeSessionsCount": 6,
+      "completedSessionsCount": 20,
+      "actionLabel": "6 interview sessions active today",
+      "targetUrl": "/tpo/placement-day"
+    }
+  }
+  ```
+* **Errors:** `401 Unauthorized` / `403 Forbidden` (if role is not TPO or unauthenticated).

@@ -1919,3 +1919,16 @@ export async function completePlacementDrive(driveId, { notes = '', force = fals
   });
   return readResponse(response, 'Unable to complete drive');
 }
+
+// DAY 25: ACTIONABLE DASHBOARDS (T49)
+export async function fetchStudentDashboardSummary() {
+  return safeFetchRead(`${API_BASE}/api/student/dashboard/summary`, {
+    credentials: 'include',
+  });
+}
+
+export async function fetchTpoDashboardSummary() {
+  return safeFetchRead(`${API_BASE}/api/tpo/dashboard/summary`, {
+    credentials: 'include',
+  });
+}

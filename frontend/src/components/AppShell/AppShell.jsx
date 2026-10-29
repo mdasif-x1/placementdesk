@@ -68,6 +68,12 @@ const NAV_ITEMS = [
      roles: ['STUDENT'],
    },
   {
+    label: 'Dashboard',
+    path: '/tpo/dashboard',
+    icon: LayoutDashboard,
+    roles: ['TPO'],
+  },
+  {
     label: 'Students',
     path: '/admin/students',
     icon: Users,

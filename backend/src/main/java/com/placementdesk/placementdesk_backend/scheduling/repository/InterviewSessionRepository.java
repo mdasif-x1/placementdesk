@@ -62,4 +62,8 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
           AND s.state IN ('SCHEDULED', 'CHECKED_IN', 'WAITING', 'IN_PROGRESS')
     """)
     List<InterviewSession> findActiveSessionsByDriveId(@Param("driveId") Long driveId);
+
+    long countByState(String state);
+
+    long countByStateIn(java.util.Collection<String> states);
 }

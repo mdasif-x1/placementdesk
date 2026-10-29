@@ -26,4 +26,6 @@ public interface AcademicRecordRepository
         AcademicVerificationStatus status,
         Pageable pageable
     );
+
+    long countByStatus(AcademicVerificationStatus status);
 }

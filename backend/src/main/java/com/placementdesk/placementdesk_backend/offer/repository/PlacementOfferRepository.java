@@ -43,4 +43,8 @@ public interface PlacementOfferRepository extends JpaRepository<PlacementOffer, 
     long countByDrive_Id(Long driveId);
 
     long countByDrive_IdAndStatus(Long driveId, String status);
+
+    long countByStatus(String status);
+
+    List<PlacementOffer> findByStudent_IdAndStatusOrderByExpiresAtAsc(Long studentId, String status);
 }
