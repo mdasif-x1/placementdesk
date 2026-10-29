@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import useModalFocus from '../hooks/useModalFocus';
 
 /**
  * TpoReviewQueueModal
  * T34: TPO Work Queue for candidates requiring review due to earlier round corrections
  * or impossible state combinations detected during reconciliation.
+ * T51: Accessible focus trapping, Escape dismissal, and form label/error associations.
  */
 export default function TpoReviewQueueModal({
   isOpen,
@@ -21,6 +23,20 @@ export default function TpoReviewQueueModal({
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [resolving, setResolving] = useState(false);
   const [resolveError, setResolveError] = useState('');
+  const modalRef = useRef(null);
+  const resolveModalRef = useRef(null);
+
+  useModalFocus({
+    isOpen: Boolean(isOpen && !selectedItem),
+    onClose,
+    modalRef,
+  });
+
+  useModalFocus({
+    isOpen: Boolean(selectedItem),
+    onClose: () => setSelectedItem(null),
+    modalRef: resolveModalRef,
+  });
 
   if (!isOpen) {
     return null;
@@ -67,6 +83,7 @@ export default function TpoReviewQueueModal({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        ref={modalRef}
         className="modal-content"
         style={{ maxWidth: '820px', width: '100%', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}
         onClick={(e) => e.stopPropagation()}
@@ -81,7 +98,7 @@ export default function TpoReviewQueueModal({
               {driveTitle} • {pendingItems.length} item(s) requiring attention
             </span>
           </div>
-          <button type="button" className="close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="close-btn" onClick={onClose} aria-label="Close dialog">
             ✕
           </button>
         </div>
@@ -90,6 +107,8 @@ export default function TpoReviewQueueModal({
           {error && (
             <div
               className="alert alert-error"
+              role="alert"
+              id="review-queue-server-error"
               style={{
                 background: '#fef2f2',
                 border: '1px solid #fca5a5',
@@ -99,83 +118,94 @@ export default function TpoReviewQueueModal({
                 marginBottom: '16px',
               }}
             >
-              {error}
+              <strong>Error:</strong> {error}
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <p style={{ margin: 0, fontSize: '0.9em', color: '#475569' }}>
-              Records flagged when result corrections or cascades introduce discrepancies in downstream rounds.
-            </p>
+          {/* Trigger Reconciliation Bar */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '6px',
+              padding: '12px 16px',
+              marginBottom: '16px',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '0.95em', color: '#1e293b' }}>
+                Automated Reconciliation Scan
+              </div>
+              <div style={{ fontSize: '0.85em', color: '#64748b' }}>
+                Detect candidates with invalid round progressions or stale selection states.
+              </div>
+            </div>
             <button
               type="button"
               className="btn-secondary"
               onClick={onTriggerReconciliation}
               disabled={reconciling}
-              style={{ whiteSpace: 'nowrap', padding: '6px 12px', fontSize: '0.85em' }}
+              style={{ fontSize: '0.85em', padding: '6px 12px' }}
             >
-              {reconciling ? 'Scanning…' : '🔄 Run Reconciliation Scan'}
+              {reconciling ? 'Reconciling…' : 'Scan & Reconcile'}
             </button>
           </div>
 
+          {/* Items List */}
           {loading ? (
-            <p style={{ color: '#64748b', textAlign: 'center', padding: '24px 0' }}>Loading review queue…</p>
+            <div style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>
+              Loading review items…
+            </div>
           ) : items.length === 0 ? (
             <div
               style={{
-                background: '#f8fafc',
-                border: '1px dashed #cbd5e1',
-                borderRadius: '8px',
-                padding: '36px 20px',
                 textAlign: 'center',
+                padding: '40px 20px',
                 color: '#64748b',
+                background: '#f8fafc',
+                borderRadius: '6px',
+                border: '1px dashed #cbd5e1',
               }}
             >
-              <div style={{ fontSize: '24px', marginBottom: '8px' }}>✓</div>
-              <strong>No review issues detected</strong>
-              <p style={{ margin: '4px 0 0', fontSize: '0.9em' }}>
-                All published outcomes, round progressions, and candidate statuses are consistent.
-              </p>
+              <div style={{ fontSize: '1.8em', marginBottom: '8px' }}>✅</div>
+              <div style={{ fontWeight: 600, color: '#166534', marginBottom: '4px' }}>
+                All clear! No candidates require review.
+              </div>
+              <div style={{ fontSize: '0.85em' }}>
+                No state discrepancies or invalid progressions detected for this drive.
+              </div>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {items.map((it) => {
                 const isPending = it.status === 'REQUIRES_REVIEW';
                 return (
                   <div
                     key={it.id}
                     style={{
-                      border: isPending ? '1px solid #fed7aa' : '1px solid #e2e8f0',
-                      background: isPending ? '#fffaf5' : '#f8fafc',
+                      border: `1px solid ${isPending ? '#fed7aa' : '#e2e8f0'}`,
+                      background: isPending ? '#fff7ed' : '#ffffff',
                       borderRadius: '6px',
                       padding: '12px 16px',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            background: isPending ? '#ffedd5' : '#e2e8f0',
-                            color: isPending ? '#9a3412' : '#475569',
-                            fontSize: '0.78em',
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            marginBottom: '6px',
-                          }}
-                        >
-                          {it.issueType} • {it.status}
-                        </span>
-                        <div style={{ fontWeight: 600, fontSize: '0.95em' }}>
-                          {it.studentName} ({it.studentRoll || 'Roll: —'})
+                        <div style={{ fontWeight: 600, color: '#1e293b' }}>
+                          {it.studentName}{' '}
+                          <span style={{ fontWeight: 400, color: '#64748b', fontSize: '0.9em' }}>
+                            ({it.studentEmail})
+                          </span>
                         </div>
-                        <div style={{ fontSize: '0.85em', color: '#64748b', marginTop: '2px' }}>
-                          Candidate ID #{it.studentId} • {it.studentEmail}
+                        <div style={{ fontSize: '0.85em', color: '#475569', marginTop: '2px' }}>
+                          Roll: {it.studentRollNumber || '—'} • Round {it.roundSequence}: {it.roundName}
                         </div>
                       </div>
 
-                      {isPending && (
+                      {isPending ? (
                         <button
                           type="button"
                           className="btn-primary"
@@ -184,6 +214,19 @@ export default function TpoReviewQueueModal({
                         >
                           Resolve Issue
                         </button>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: '0.78em',
+                            fontWeight: 600,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: it.status === 'RESOLVED' ? '#dcfce7' : '#f1f5f9',
+                            color: it.status === 'RESOLVED' ? '#166534' : '#475569',
+                          }}
+                        >
+                          {it.status}
+                        </span>
                       )}
                     </div>
 
@@ -230,6 +273,7 @@ export default function TpoReviewQueueModal({
               onClick={handleCloseResolve}
             >
               <div
+                ref={resolveModalRef}
                 style={{
                   background: '#fff',
                   borderRadius: '8px',
@@ -239,39 +283,59 @@ export default function TpoReviewQueueModal({
                   boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
                 }}
                 onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="resolve-dialog-title"
               >
-                <h4 style={{ margin: '0 0 12px' }}>Resolve Review Item #{selectedItem.id}</h4>
+                <h4 id="resolve-dialog-title" style={{ margin: '0 0 12px' }}>
+                  Resolve Review Item #{selectedItem.id}
+                </h4>
 
                 {resolveError && (
-                  <div style={{ color: '#b91c1c', fontSize: '0.85em', marginBottom: '10px' }}>
+                  <div
+                    role="alert"
+                    id="resolve-error"
+                    style={{ color: '#b91c1c', fontSize: '0.85em', marginBottom: '10px' }}
+                  >
                     {resolveError}
                   </div>
                 )}
 
-                <form onSubmit={handleSubmitResolution}>
+                <form onSubmit={handleSubmitResolution} noValidate>
                   <div style={{ marginBottom: '12px' }}>
-                    <label style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px' }}>
+                    <label
+                      htmlFor="resolve-action-select"
+                      style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px' }}
+                    >
                       Resolution Action
                     </label>
                     <select
+                      id="resolve-action-select"
                       value={resolutionAction}
                       onChange={(e) => setResolutionAction(e.target.value)}
                       style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
                     >
-                      <option value="RESOLVED">Acknowledge & Confirm Elimination</option>
+                      <option value="RESOLVED">Acknowledge &amp; Confirm Elimination</option>
                       <option value="DISMISSED">Dismiss Discrepancy (Exception Approved)</option>
                     </select>
                   </div>
 
                   <div style={{ marginBottom: '14px' }}>
-                    <label style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px' }}>
+                    <label
+                      htmlFor="resolve-notes-textarea"
+                      style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px' }}
+                    >
                       Resolution Notes <span style={{ color: '#dc2626' }}>*</span>
                     </label>
                     <textarea
+                      id="resolve-notes-textarea"
                       value={resolutionNotes}
                       onChange={(e) => setResolutionNotes(e.target.value)}
                       rows={3}
                       placeholder="Explain action taken for placement audit records"
+                      aria-required="true"
+                      aria-invalid={Boolean(resolveError)}
+                      aria-describedby={resolveError ? 'resolve-error' : undefined}
                       style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
                       required
                     />

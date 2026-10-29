@@ -238,16 +238,16 @@ export default function TpoFailedWorkQueuePage() {
           </div>
         ) : (
           <div className="issues-table-container">
-            <table className="issues-table">
+            <table className="issues-table" aria-label="Operational issues queue">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Type & Severity</th>
-                  <th>Details</th>
-                  <th>Linked Identifiers</th>
-                  <th>Detected At</th>
-                  <th>Status & Audit</th>
-                  <th>Repair Actions</th>
+                  <th scope="col">ID</th>
+                  <th scope="col">Type &amp; Severity</th>
+                  <th scope="col">Details</th>
+                  <th scope="col">Linked Identifiers</th>
+                  <th scope="col">Detected At</th>
+                  <th scope="col">Status &amp; Audit</th>
+                  <th scope="col">Repair Actions</th>
                 </tr>
               </thead>
               <tbody>

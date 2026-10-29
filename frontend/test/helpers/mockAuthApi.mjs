@@ -159,7 +159,7 @@ export const resolveReconciliationIssue = async (id, action) => ({
 });
 
 // Day 23: Placement Offers mocks (T45 + T46)
-export const fetchSelectedCandidates = async (driveId) => [
+export const fetchSelectedCandidates = async (_driveId) => [
   {
     studentId: 101,
     fullName: 'Jane Doe',
@@ -305,7 +305,7 @@ export const fetchStudentOffers = async () => [
   }
 ];
 
-export const fetchStudentOfferDetails = async (id) => fetchStudentOffers().then((list) => list[0]);
+export const fetchStudentOfferDetails = async (_id) => fetchStudentOffers().then((list) => list[0]);
 
 export const fetchStudentOfferHistory = async (id) => fetchOfferHistory(id);
 
@@ -471,3 +471,16 @@ export const fetchTpoDashboardSummary = async () => ({
     targetUrl: '/tpo/placement-day',
   },
 });
+
+export const confirmPasswordReset = async () => ({ message: 'Password reset successfully' });
+export const fetchMyAcademicRecord = async () => ({
+  tenthPercentage: 85.5,
+  twelfthPercentage: 88.0,
+  diplomaPercentage: null,
+  cgpa: 8.5,
+  activeBacklogs: 0,
+  historyOfBacklogs: 0,
+  verificationStatus: 'VERIFIED',
+});
+export const submitAcademicRecord = async (formData) => ({ ...formData, verificationStatus: 'PENDING' });
+

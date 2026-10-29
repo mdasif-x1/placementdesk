@@ -13,10 +13,17 @@
 
   --color-success: #16a34a;
   --color-success-light: #dcfce7;
+  --color-success-text: #166534;
+
   --color-warning: #d97706;
   --color-warning-light: #fef3c7;
+  --color-warning-text: #92400e;
+
   --color-danger: #dc2626;
   --color-danger-light: #fee2e2;
+  --color-danger-text: #991b1b;
+
+  --color-info-text: #1e40af;
 
   /* Typography */
   --font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;

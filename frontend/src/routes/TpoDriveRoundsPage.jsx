@@ -861,11 +861,11 @@ export default function TpoDriveRoundsPage() {
                 </div>
               ) : (
                 <div className="table-responsive">
-                  <table className="participants-table">
+                  <table className="participants-table" aria-label="Round participants and evaluation outcomes">
                     <thead>
                       <tr>
                         {!selectedRound.resultsPublished && (
-                          <th style={{ width: '40px', textAlign: 'center' }}>
+                          <th scope="col" style={{ width: '40px', textAlign: 'center' }}>
                             <input
                               type="checkbox"
                               checked={
@@ -874,16 +874,17 @@ export default function TpoDriveRoundsPage() {
                               }
                               onChange={handleToggleSelectAll}
                               title="Select all visible candidates"
+                              aria-label="Select all visible candidates"
                             />
                           </th>
                         )}
-                        <th>Student</th>
-                        <th>Roll / Branch</th>
-                        <th>CGPA</th>
-                        <th>Qualification Status</th>
-                        <th>Score</th>
-                        <th>Remarks / Feedback</th>
-                        {selectedRound.resultsPublished && <th>Actions</th>}
+                        <th scope="col">Student</th>
+                        <th scope="col">Roll / Branch</th>
+                        <th scope="col">CGPA</th>
+                        <th scope="col">Qualification Status</th>
+                        <th scope="col">Score</th>
+                        <th scope="col">Remarks / Feedback</th>
+                        {selectedRound.resultsPublished && <th scope="col">Actions</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -1452,15 +1453,15 @@ export default function TpoDriveRoundsPage() {
 
                   {/* Rows Table */}
                   <div className="table-responsive" style={{ marginTop: '16px', maxHeight: '300px', overflowY: 'auto' }}>
-                    <table className="participants-table">
+                    <table className="participants-table" aria-label="Bulk result staging preview">
                       <thead>
                         <tr>
-                          <th style={{ width: '60px' }}>Row #</th>
-                          <th>App ID</th>
-                          <th>Roll</th>
-                          <th>Status</th>
-                          <th>Note</th>
-                          <th>Validation Result</th>
+                          <th scope="col" style={{ width: '60px' }}>Row #</th>
+                          <th scope="col">App ID</th>
+                          <th scope="col">Roll</th>
+                          <th scope="col">Status</th>
+                          <th scope="col">Note</th>
+                          <th scope="col">Validation Result</th>
                         </tr>
                       </thead>
                       <tbody>

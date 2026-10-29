@@ -220,15 +220,15 @@ export default function TpoStudentAdminPage() {
             No student accounts found for this filter.
           </p>
         ) : (
-          <table className="student-admin__table">
+          <table className="student-admin__table" aria-label="Student registrations table">
             <thead>
               <tr>
-                <th>Student</th>
-                <th>Roll number</th>
-                <th>Branch</th>
-                <th>Batch</th>
-                <th>State</th>
-                <th>Action</th>
+                <th scope="col">Student</th>
+                <th scope="col">Roll number</th>
+                <th scope="col">Branch</th>
+                <th scope="col">Batch</th>
+                <th scope="col">State</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
 

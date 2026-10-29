@@ -491,15 +491,15 @@ export default function TpoOffersPage() {
             </div>
           ) : (
             <div className="candidates-table-wrapper">
-              <table className="offers-table">
+              <table className="offers-table" aria-label="Eligible candidates for offer issuance">
                 <thead>
                   <tr>
-                    <th>Candidate</th>
-                    <th>Roll Number</th>
-                    <th>Final Round Cleared</th>
-                    <th>Offer Status</th>
-                    <th>Current Version</th>
-                    <th className="text-right">Action</th>
+                    <th scope="col">Candidate</th>
+                    <th scope="col">Roll Number</th>
+                    <th scope="col">Final Round Cleared</th>
+                    <th scope="col">Offer Status</th>
+                    <th scope="col">Current Version</th>
+                    <th scope="col" className="text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -587,16 +587,16 @@ export default function TpoOffersPage() {
             </div>
           ) : (
             <div className="candidates-table-wrapper">
-              <table className="offers-table">
+              <table className="offers-table" aria-label="Issued placement offers">
                 <thead>
                   <tr>
-                    <th>Candidate</th>
-                    <th>Role</th>
-                    <th>Compensation</th>
-                    <th>Status</th>
-                    <th>Version</th>
-                    <th>Expires At</th>
-                    <th className="text-right">Actions</th>
+                    <th scope="col">Candidate</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Compensation</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Expires At</th>
+                    <th scope="col" className="text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>

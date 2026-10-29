@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import useModalFocus from '../hooks/useModalFocus';
 
 const CORRECTION_STATUS_OPTIONS = [
   { value: 'QUALIFIED', label: 'Qualified (Advance candidate)' },
@@ -13,6 +14,7 @@ const CORRECTION_STATUS_OPTIONS = [
  * T33: Auditable workflow for correcting published results.
  * Enforces mandatory reason, status change validation, cascade warning,
  * and displays historical version audit trail.
+ * T51: Accessible focus trapping, Escape dismissal, and form label/error associations.
  */
 export default function ResultCorrectionModal({
   isOpen,
@@ -29,6 +31,16 @@ export default function ResultCorrectionModal({
   const [newScore, setNewScore] = useState('');
   const [reason, setReason] = useState('');
   const [validationError, setValidationError] = useState('');
+  const modalRef = useRef(null);
+
+  const isModalActive = Boolean(isOpen && participant && round);
+
+  useModalFocus({
+    isOpen: isModalActive,
+    onClose: !submitting ? onClose : undefined,
+    modalRef,
+    closeOnEscape: !submitting,
+  });
 
   useEffect(() => {
     if (participant) {
@@ -42,7 +54,7 @@ export default function ResultCorrectionModal({
     }
   }, [participant]);
 
-  if (!isOpen || !participant || !round) {
+  if (!isModalActive) {
     return null;
   }
 
@@ -85,6 +97,7 @@ export default function ResultCorrectionModal({
       }}
     >
       <div
+        ref={modalRef}
         className="modal-content"
         style={{ maxWidth: '640px', width: '100%' }}
         onClick={(e) => e.stopPropagation()}
@@ -101,7 +114,7 @@ export default function ResultCorrectionModal({
               if (!submitting && onClose) onClose();
             }}
             disabled={submitting}
-            aria-label="Close"
+            aria-label="Close dialog"
           >
             ✕
           </button>
@@ -111,6 +124,8 @@ export default function ResultCorrectionModal({
           {error && (
             <div
               className="alert alert-error"
+              role="alert"
+              id="correction-server-error"
               style={{
                 background: '#fef2f2',
                 border: '1px solid #fca5a5',
@@ -127,6 +142,8 @@ export default function ResultCorrectionModal({
           {validationError && (
             <div
               className="alert alert-warning"
+              role="alert"
+              id="correction-validation-error"
               style={{
                 background: '#fffbeb',
                 border: '1px solid #fcd34d',
@@ -176,12 +193,16 @@ export default function ResultCorrectionModal({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}>
+              <label
+                htmlFor="correction-new-status"
+                style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}
+              >
                 Replacement Status <span style={{ color: '#dc2626' }}>*</span>
               </label>
               <select
+                id="correction-new-status"
                 value={newStatus}
                 onChange={(e) => {
                   setNewStatus(e.target.value);
@@ -189,6 +210,7 @@ export default function ResultCorrectionModal({
                 }}
                 disabled={submitting}
                 className="status-select"
+                aria-required="true"
                 style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
               >
                 {CORRECTION_STATUS_OPTIONS.map((opt) => (
@@ -200,10 +222,14 @@ export default function ResultCorrectionModal({
             </div>
 
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}>
+              <label
+                htmlFor="correction-new-score"
+                style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}
+              >
                 Score / Marks (optional)
               </label>
               <input
+                id="correction-new-score"
                 type="text"
                 value={newScore}
                 onChange={(e) => setNewScore(e.target.value)}
@@ -214,10 +240,14 @@ export default function ResultCorrectionModal({
             </div>
 
             <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}>
+              <label
+                htmlFor="correction-reason"
+                style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}
+              >
                 Correction Reason <span style={{ color: '#dc2626' }}>*</span>
               </label>
               <textarea
+                id="correction-reason"
                 value={reason}
                 onChange={(e) => {
                   setReason(e.target.value);
@@ -226,6 +256,9 @@ export default function ResultCorrectionModal({
                 disabled={submitting}
                 rows={3}
                 placeholder="Provide specific justification (e.g. re-evaluated after moderation review, candidate attendance error)"
+                aria-required="true"
+                aria-invalid={Boolean(validationError)}
+                aria-describedby={validationError ? 'correction-validation-error' : undefined}
                 style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
                 required
               />

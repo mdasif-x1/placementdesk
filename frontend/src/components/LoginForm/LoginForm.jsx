@@ -30,7 +30,11 @@ export default function LoginForm({ onLoginSuccess }) {
     <form className="login-form" onSubmit={handleSubmit} noValidate>
       <h2>Login</h2>
 
-      {error && <div className="login-form__server-error">{error}</div>}
+      {error && (
+        <div className="login-form__server-error" role="alert" id="login-error">
+          {error}
+        </div>
+      )}
 
       <div className="login-form__field">
         <label htmlFor="email">Email</label>
@@ -40,6 +44,8 @@ export default function LoginForm({ onLoginSuccess }) {
           type="email"
           value={form.email}
           onChange={handleChange}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'login-error' : undefined}
           required
         />
       </div>
@@ -52,6 +58,8 @@ export default function LoginForm({ onLoginSuccess }) {
           type="password"
           value={form.password}
           onChange={handleChange}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'login-error' : undefined}
           required
         />
       </div>

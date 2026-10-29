@@ -158,7 +158,7 @@ export default function StudentAcademicPage() {
       )}
 
       {error && (
-        <p className="student-academics__error" role="alert">
+        <p className="student-academics__error" role="alert" id="academic-form-error">
           {error}
         </p>
       )}
@@ -169,10 +169,11 @@ export default function StudentAcademicPage() {
         </p>
       )}
 
-      <form className="student-academics__form" onSubmit={handleSubmit}>
-        <label>
-          10th percentage
+      <form className="student-academics__form" onSubmit={handleSubmit} noValidate>
+        <div className="student-academics__field">
+          <label htmlFor="academic-tenth">10th percentage</label>
           <input
+            id="academic-tenth"
             name="tenthPercentage"
             type="number"
             min="0"
@@ -181,13 +182,16 @@ export default function StudentAcademicPage() {
             required
             value={form.tenthPercentage}
             onChange={handleChange}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'academic-form-error' : undefined}
             disabled={saving || isPending}
           />
-        </label>
+        </div>
 
-        <label>
-          12th percentage
+        <div className="student-academics__field">
+          <label htmlFor="academic-twelfth">12th percentage</label>
           <input
+            id="academic-twelfth"
             name="twelfthPercentage"
             type="number"
             min="0"
@@ -196,13 +200,16 @@ export default function StudentAcademicPage() {
             required
             value={form.twelfthPercentage}
             onChange={handleChange}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'academic-form-error' : undefined}
             disabled={saving || isPending}
           />
-        </label>
+        </div>
 
-        <label>
-          Diploma percentage (if applicable)
+        <div className="student-academics__field">
+          <label htmlFor="academic-diploma">Diploma percentage (if applicable)</label>
           <input
+            id="academic-diploma"
             name="diplomaPercentage"
             type="number"
             min="0"
@@ -210,13 +217,16 @@ export default function StudentAcademicPage() {
             step="0.01"
             value={form.diplomaPercentage}
             onChange={handleChange}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'academic-form-error' : undefined}
             disabled={saving || isPending}
           />
-        </label>
+        </div>
 
-        <label>
-          Current CGPA
+        <div className="student-academics__field">
+          <label htmlFor="academic-cgpa">Current CGPA</label>
           <input
+            id="academic-cgpa"
             name="cgpa"
             type="number"
             min="0"
@@ -225,13 +235,16 @@ export default function StudentAcademicPage() {
             required
             value={form.cgpa}
             onChange={handleChange}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'academic-form-error' : undefined}
             disabled={saving || isPending}
           />
-        </label>
+        </div>
 
-        <label>
-          Backlog count
+        <div className="student-academics__field">
+          <label htmlFor="academic-backlogs">Backlog count</label>
           <input
+            id="academic-backlogs"
             name="backlogCount"
             type="number"
             min="0"
@@ -239,13 +252,16 @@ export default function StudentAcademicPage() {
             required
             value={form.backlogCount}
             onChange={handleChange}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'academic-form-error' : undefined}
             disabled={saving || isPending}
           />
-        </label>
+        </div>
 
-        <label>
-          Gap years
+        <div className="student-academics__field">
+          <label htmlFor="academic-gap">Gap years</label>
           <input
+            id="academic-gap"
             name="gapYears"
             type="number"
             min="0"
@@ -253,9 +269,11 @@ export default function StudentAcademicPage() {
             required
             value={form.gapYears}
             onChange={handleChange}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'academic-form-error' : undefined}
             disabled={saving || isPending}
           />
-        </label>
+        </div>
 
         {!isPending && (
           <button type="submit" disabled={saving}>

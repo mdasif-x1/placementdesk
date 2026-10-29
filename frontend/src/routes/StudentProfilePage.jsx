@@ -128,13 +128,14 @@ function EntryField({
     placeholder,
   };
 
+  const inputId = `profile-field-${name}`;
   return (
-    <label>
+    <label htmlFor={inputId}>
       {label}
       {multiline ? (
-        <textarea {...commonProps} rows="3" />
+        <textarea id={inputId} {...commonProps} rows="3" />
       ) : (
-        <input {...commonProps} type={type} />
+        <input id={inputId} {...commonProps} type={type} />
       )}
     </label>
   );
@@ -326,9 +327,10 @@ export default function StudentProfilePage() {
         <section className="profile-form__section">
           <h2>Personal details</h2>
 
-          <label>
+          <label htmlFor="profile-fullName">
             Full name
             <input
+              id="profile-fullName"
               name="fullName"
               value={form.fullName}
               onChange={handleChange}
@@ -337,15 +339,16 @@ export default function StudentProfilePage() {
             />
           </label>
 
-          <label>
+          <label htmlFor="profile-rollNumber">
             Roll number
-            <input value={form.rollNumber} readOnly />
+            <input id="profile-rollNumber" value={form.rollNumber} readOnly />
             <small>Roll number is set during registration.</small>
           </label>
 
-          <label>
+          <label htmlFor="profile-branch">
             Branch
             <input
+              id="profile-branch"
               name="branch"
               value={form.branch}
               onChange={handleChange}
@@ -353,9 +356,10 @@ export default function StudentProfilePage() {
             />
           </label>
 
-          <label>
+          <label htmlFor="profile-batch">
             Batch / graduating year
             <input
+              id="profile-batch"
               name="batch"
               value={form.batch}
               onChange={handleChange}
@@ -363,9 +367,10 @@ export default function StudentProfilePage() {
             />
           </label>
 
-          <label>
+          <label htmlFor="profile-phone">
             Phone number
             <input
+              id="profile-phone"
               name="phoneNumber"
               type="tel"
               autoComplete="tel"
@@ -378,9 +383,10 @@ export default function StudentProfilePage() {
             </small>
           </label>
 
-          <label>
+          <label htmlFor="profile-skills">
             Skills
             <input
+              id="profile-skills"
               name="skills"
               value={form.skills}
               onChange={handleChange}
@@ -393,9 +399,10 @@ export default function StudentProfilePage() {
         <section className="profile-form__section">
           <h2>Professional links</h2>
 
-          <label>
+          <label htmlFor="profile-github">
             GitHub URL
             <input
+              id="profile-github"
               name="githubUrl"
               type="url"
               placeholder="https://github.com/username"
@@ -405,9 +412,10 @@ export default function StudentProfilePage() {
             />
           </label>
 
-          <label>
+          <label htmlFor="profile-linkedin">
             LinkedIn URL
             <input
+              id="profile-linkedin"
               name="linkedinUrl"
               type="url"
               placeholder="https://linkedin.com/in/username"
@@ -417,9 +425,10 @@ export default function StudentProfilePage() {
             />
           </label>
 
-          <label>
+          <label htmlFor="profile-portfolio">
             Portfolio URL
             <input
+              id="profile-portfolio"
               name="portfolioUrl"
               type="url"
               placeholder="https://your-portfolio.example"

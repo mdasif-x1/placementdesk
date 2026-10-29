@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import useModalFocus from '../hooks/useModalFocus';
 
 /**
  * RoundPublicationPreviewModal
@@ -9,6 +10,7 @@ import React from 'react';
  * - In-flight submission protection (disabled buttons, 'Publishing...' label).
  * - Surfaces in-modal error banner upon publication rejection.
  * - Backdrop and dismiss controls locked while submitting.
+ * - T51: Accessible modal focus trapping, Escape dismissal, and accessible naming.
  */
 export default function RoundPublicationPreviewModal({
   isOpen,
@@ -18,7 +20,17 @@ export default function RoundPublicationPreviewModal({
   onClose,
   onConfirm,
 }) {
-  if (!isOpen || !previewData) {
+  const modalRef = useRef(null);
+  const isModalActive = Boolean(isOpen && previewData);
+
+  useModalFocus({
+    isOpen: isModalActive,
+    onClose: !submitting ? onClose : undefined,
+    modalRef,
+    closeOnEscape: !submitting,
+  });
+
+  if (!isModalActive) {
     return null;
   }
 
@@ -29,9 +41,16 @@ export default function RoundPublicationPreviewModal({
         if (!submitting && onClose) onClose();
       }}
     >
-      <div className="modal-content preview-modal-content" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={modalRef}
+        className="modal-content preview-modal-content"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preview-modal-title"
+      >
         <div className="modal-header">
-          <h3>Round Publication Preview</h3>
+          <h3 id="preview-modal-title">Round Publication Preview</h3>
           <button
             type="button"
             className="close-btn"
@@ -39,7 +58,7 @@ export default function RoundPublicationPreviewModal({
               if (!submitting && onClose) onClose();
             }}
             disabled={submitting}
-            aria-label="Close"
+            aria-label="Close dialog"
           >
             ✕
           </button>
@@ -47,7 +66,12 @@ export default function RoundPublicationPreviewModal({
 
         <div className="preview-modal-body">
           {error && (
-            <div className="preview-warnings-box" style={{ background: '#fef2f2', borderColor: '#fca5a5' }}>
+            <div
+              className="preview-warnings-box"
+              role="alert"
+              id="preview-error-box"
+              style={{ background: '#fef2f2', borderColor: '#fca5a5' }}
+            >
               <div className="warning-title" style={{ color: '#991b1b' }}>⚠️ Publication Error:</div>
               <p style={{ margin: '4px 0 0', color: '#b91c1c' }}>{error}</p>
             </div>
@@ -58,7 +82,7 @@ export default function RoundPublicationPreviewModal({
           </p>
 
           {previewData.warnings && previewData.warnings.length > 0 && (
-            <div className="preview-warnings-box">
+            <div className="preview-warnings-box" role="status" aria-live="polite">
               <div className="warning-title">⚠️ Attention Required:</div>
               <ul>
                 {previewData.warnings.map((w, idx) => (

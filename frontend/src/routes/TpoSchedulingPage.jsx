@@ -1326,16 +1326,16 @@ export default function TpoSchedulingPage() {
             </div>
           ) : (
             <div className="tpo-table-container">
-              <table className="tpo-table">
+              <table className="tpo-table" aria-label="Campus interview rooms">
                 <thead>
                   <tr>
-                    <th>Room / Venue Name</th>
-                    <th>Building</th>
-                    <th>Location Details</th>
-                    <th>Capacity</th>
-                    <th>Status</th>
-                    <th>Notes</th>
-                    <th>Actions</th>
+                    <th scope="col">Room / Venue Name</th>
+                    <th scope="col">Building</th>
+                    <th scope="col">Location Details</th>
+                    <th scope="col">Capacity</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Notes</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1488,14 +1488,14 @@ export default function TpoSchedulingPage() {
             </div>
           ) : (
             <div className="tpo-table-container">
-              <table className="tpo-table">
+              <table className="tpo-table" aria-label="Interviewer availability slots">
                 <thead>
                   <tr>
-                    <th>Start Time (Campus Time)</th>
-                    <th>End Time (Campus Time)</th>
-                    <th>Status</th>
-                    <th>Notes</th>
-                    <th>Actions</th>
+                    <th scope="col">Start Time (Campus Time)</th>
+                    <th scope="col">End Time (Campus Time)</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Notes</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1657,14 +1657,14 @@ export default function TpoSchedulingPage() {
                   </div>
 
                   <div className="tpo-table-container">
-                    <table className="tpo-table">
+                    <table className="tpo-table" aria-label="Automated scheduling proposals">
                       <thead>
                         <tr>
-                          <th>Candidate</th>
-                          <th>Room</th>
-                          <th>Panel &amp; Interviewer</th>
-                          <th>Proposed Time Slot</th>
-                          <th style={{ textAlign: 'right' }}>Actions</th>
+                          <th scope="col">Candidate</th>
+                          <th scope="col">Room</th>
+                          <th scope="col">Panel &amp; Interviewer</th>
+                          <th scope="col">Proposed Time Slot</th>
+                          <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1751,15 +1751,15 @@ export default function TpoSchedulingPage() {
                   </div>
                 ) : (
                   <div className="tpo-table-container">
-                    <table className="tpo-table">
+                    <table className="tpo-table" aria-label="Candidate scheduling queue">
                       <thead>
                         <tr>
-                          <th>Roll No</th>
-                          <th>Candidate Name</th>
-                          <th>Branch</th>
-                          <th>Status</th>
-                          <th>Allocated Time / Venue</th>
-                          <th style={{ textAlign: 'right' }}>Action</th>
+                          <th scope="col">Roll No</th>
+                          <th scope="col">Candidate Name</th>
+                          <th scope="col">Branch</th>
+                          <th scope="col">Status</th>
+                          <th scope="col">Allocated Time / Venue</th>
+                          <th scope="col" style={{ textAlign: 'right' }}>Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1859,18 +1859,18 @@ export default function TpoSchedulingPage() {
                   </div>
                 ) : (
                   <div className="tpo-table-container">
-                    <table className="tpo-table">
+                    <table className="tpo-table" aria-label="Confirmed interview allocations">
                       <thead>
                         <tr>
-                          <th>Student</th>
-                          <th>Interview Room</th>
-                          <th>Panel &amp; Interviewer</th>
-                          <th>Time Slot (Campus Local)</th>
-                          <th>Source &amp; Version</th>
-                          <th>Ack Status</th>
-                          <th>Status</th>
-                          <th>Instructions</th>
-                          <th style={{ textAlign: 'right' }}>Actions</th>
+                          <th scope="col">Student</th>
+                          <th scope="col">Interview Room</th>
+                          <th scope="col">Panel &amp; Interviewer</th>
+                          <th scope="col">Time Slot (Campus Local)</th>
+                          <th scope="col">Source &amp; Version</th>
+                          <th scope="col">Ack Status</th>
+                          <th scope="col">Status</th>
+                          <th scope="col">Instructions</th>
+                          <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2854,14 +2854,14 @@ export default function TpoSchedulingPage() {
                 </div>
               ) : (
                 <div className="tpo-table-container">
-                  <table className="tpo-table">
+                  <table className="tpo-table" aria-label="Schedule publication version history">
                     <thead>
                       <tr>
-                        <th>Version</th>
-                        <th>Published At</th>
-                        <th>Published By</th>
-                        <th>Allocations</th>
-                        <th>Notes</th>
+                        <th scope="col">Version</th>
+                        <th scope="col">Published At</th>
+                        <th scope="col">Published By</th>
+                        <th scope="col">Allocations</th>
+                        <th scope="col">Notes</th>
                       </tr>
                     </thead>
                     <tbody>
