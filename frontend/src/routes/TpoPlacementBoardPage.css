@@ -31,7 +31,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  min-height: 40px;
+  min-height: 44px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -91,7 +91,7 @@
   background: #ffffff;
   font-size: 0.875rem;
   color: #0f172a;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .board-select:focus {
@@ -118,7 +118,7 @@
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   font-size: 0.875rem;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .board-search-input:focus {
@@ -662,7 +662,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 9999px;
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
@@ -694,7 +694,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  min-height: 40px;
+  min-height: 44px;
   background: #fef2f2;
   color: #991b1b;
   border: 1px solid #fecaca;

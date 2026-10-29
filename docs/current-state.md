@@ -3,8 +3,8 @@
 **Last Updated:** October 29, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 24 Implementation & Verification (T47 & T48 Fully Completed; Day 25 Pending Explicit Authorization)<br/>
-**Next Target (Handbook):** Day 25 — T49: Student placement records & master report & T50: Placement analytics & TPO dashboard (Day 25 NOT started)<br/>
+**Current Authorized Scope:** Day 25 Implementation & Verification (T49 & T50 Fully Completed; Day 26 Pending Explicit Authorization)<br/>
+**Next Target (Handbook):** Day 26 — Advanced Reports & Multi-Format Exports (Day 26 NOT started)<br/>
 
 ---
 
@@ -95,6 +95,39 @@ PlacementDesk is a single-college placement management modular monolith built wi
   - Idempotency & Drive Freezing: Re-calling complete on a `COMPLETED` drive returns `200 OK` idempotently. Once completed, mutable operations (draft edits, round configurations, offer issuance, revisions, and withdrawals) are strictly locked with `409 Conflict`.
   - Critical Invariant: Zero mutations on `drive_round_results`. Interview operational sessions remain strictly decoupled from academic round outcomes.
   - TPO Completion UI (`TpoDriveDraftsPage.jsx`, `TpoDriveDraftsPage.css`): Integrated "Complete drive" action opening the Completion Readiness Checklist Modal displaying live breakdown, summary metrics, blocking alert badges, and confirmation controls.
+* **Day 25 (T49) — Actionable Student and TPO Dashboards — Implemented & Verified:**
+  - High-Performance Summary Endpoints (`DashboardService.java`): Indexed aggregated endpoints (`GET /api/student/dashboard/summary`, `GET /api/tpo/dashboard/summary`) executing read-only transactions with zero full-table scans.
+  - Student Candidate Dashboard (`/dashboard`, `Dashboard.jsx`, `Dashboard.css`): 5 actionable operational cards:
+    1. Profile Completeness: percentage, completion badge, missing section tags, next action CTA linking to `/profile`.
+    2. Academic Verification: verified/pending/rejected badge, audit status description, correction review, linking to `/academics`.
+    3. Eligible Placement Drives: active eligible drive count, urgent deadline alert badge, linking to `/drives`.
+    4. Upcoming Interview Schedules: upcoming count, next scheduled interview slot details (company, round, time, room, panel), linking to `/schedules`.
+    5. Active Placement Offers: pending decision count, accepted count, next expiry warning, linking to `/offers`.
+    - Priority alert banner highlighting urgent decisions (pending offer, missing profile, pending academic corrections).
+    - Skeleton loading placeholders and error retry buttons with zero fake/static counts.
+  - TPO Operations Mission Control (`/tpo/dashboard`, `TpoDashboardPage.jsx`, `TpoDashboardPage.css`): 6 operational risk cards:
+    1. Student Account Approvals: pending account count, human action label ("Review 12 pending student accounts"), linking to `/admin/students?state=pending`.
+    2. Academic Verification Reviews: new verification count, correction count, total pending, action label ("Review 10 pending academic submissions"), linking to `/admin/academics?status=SUBMITTED`.
+    3. Campus Drives & Drafts: active published drives, drafts, completed count, linking to `/tpo/drive-drafts`.
+    4. Operational Reliability Queue: open failed-work count, risk alert badge, action label ("Resolve 3 operational scheduling issues"), linking to `/tpo/failed-work?status=OPEN`.
+    5. Placement Offers & Decisions: active offers pending decision, accepted placements, action label ("5 active offers awaiting candidate decision"), linking to `/tpo/offers?status=ISSUED`.
+    6. Placement-Day Operations Board: active sessions, completed sessions, action label, linking to `/tpo/placement-day`.
+    - Overview summary banner displaying high-level operational metrics at a glance.
+    - Added dedicated "Dashboard" navigation item for TPO in `AppShell.jsx` and updated login redirection to `/tpo/dashboard`.
+* **Day 25 (T50) — Responsive Refinement & Anti-AI UX Polish — Implemented & Verified:**
+  - Responsive Verification Across 5 Target Viewports:
+    1. `360px` (Compact Mobile)
+    2. `390px` (Modern Mobile / iPhone)
+    3. `768px` (Tablet Portrait)
+    4. `1024px` (Tablet Landscape / Small Laptop)
+    5. `1366px` (Standard Desktop)
+    - Zero horizontal overflow (`overflow-x: hidden`, wrapping headings and content, `min-width: 0`).
+    - Touch targets >= 44px on all interactive controls (buttons, links, retry actions, navigation items).
+  - Anti-AI UX Polish Pass:
+    - Real human placement office language across all dashboard cards and action CTAs.
+    - Clear visual hierarchy with purposeful iconography (`lucide-react`).
+    - High-contrast focus rings (`:focus-visible`) for accessibility.
+    - Meaningful skeleton loaders during data fetch and error retry buttons for network resiliency.
 
 ---
 
@@ -102,11 +135,12 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn test`.
-* **Result:** **372 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **382 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
-  * 283 pre-existing tests across Days 1 through 18.
-  * 7 tests for Day 19 (T37 & T38).
-  * 8 tests for Day 20 (T39 & T40).
+  * 372 pre-existing tests across Days 1 through 24.
+  * 10 tests added for Day 25 (T49 & T50):
+    * `DashboardServiceTest`: 4 unit tests covering incomplete profile, complete profile with verified academics, upcoming interview and expiring offer, TPO queue aggregation, and empty states.
+    * `DashboardControllerAccessTest`: 6 access control tests covering student 200 OK, TPO 200 OK, student 403 Forbidden on TPO endpoint, TPO 403 Forbidden on student endpoint, and anonymous 403 Forbidden on protected endpoints.
   * 13 tests for Day 21 (T41 & T42).
   * 18 tests for Day 22 (T43 & T44).
   * 21 tests for Day 23 (T45 & T46).
@@ -116,7 +150,8 @@ PlacementDesk is a single-college placement management modular monolith built wi
     * `OfferControllerAccessTest`: Updated with 3 new tests verifying student `403 Forbidden` on withdraw endpoint, TPO `200 OK` on withdraw endpoint, and `400 Bad Request` on blank withdrawal reason.
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **57 tests pass, 0 failures across 14 suites**:
+* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **62 tests pass, 0 failures across 15 suites**:
+  * `test/actionable-dashboards.test.mjs`: 5 tests verifying student candidate dashboard header and skeleton loading, 5 actionable student cards with direct links, priority alert banner for urgent actions, TPO mission control header and overview banner, and 6 operational risk cards with real action labels and deep links.
   * `test/offer-withdrawal.test.mjs`: 3 tests verifying TPO Offer Management headers and tabs, `WITHDRAWN` status filter support, and Student My Placement Offers notice.
   * `test/drive-completion-reconciliation.test.mjs`: 3 tests verifying TPO Drive Administration header and draft creation, published drives lifecycle section, and search/filter controls.
   * `test/offer-issuance.test.mjs`: 4 tests.
@@ -132,7 +167,7 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `test/result-reconciliation-modals.test.mjs`: 9 tests.
   * `test/publication-modal-lifecycle.test.mjs`: 10 tests.
 * **Linting:** `npm run lint` (oxlint) -> 0 errors.
-* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 787ms (1,936 modules transformed).
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly (1,938 modules transformed).
 
 ### Runtime Services & Live Localhost API Testing
 * **Backend (`http://localhost:8081`):** Active on Tomcat port 8081 connected to MySQL 8.4 container on port 3307 and Mailpit on port 1025.

@@ -38,7 +38,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  min-height: 40px;
+  min-height: 44px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -804,7 +804,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  min-height: 40px;
+  min-height: 44px;
   background: #dc2626;
   color: #ffffff;
   border: none;
