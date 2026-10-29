@@ -198,7 +198,7 @@ export default function TpoSchedulingPage() {
   // Load drives for panel association dropdowns
   useEffect(() => {
     fetchTpoDriveDrafts()
-      .then((data) => setDrives(data || []))
+      .then((data) => setDrives(Array.isArray(data) ? data : data?.content || []))
       .catch(() => {});
   }, []);
 

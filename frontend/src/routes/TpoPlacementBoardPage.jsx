@@ -87,12 +87,13 @@ export default function TpoPlacementBoardPage() {
           fetchPanels(),
           fetchRooms(),
         ]);
-        setDrives(driveList || []);
+        const actualDrives = Array.isArray(driveList) ? driveList : driveList?.content || [];
+        setDrives(actualDrives);
         setPanels(panelList || []);
         setRooms(roomList || []);
 
-        if (driveList && driveList.length > 0) {
-          setSelectedDriveId(String(driveList[0].id));
+        if (actualDrives.length > 0) {
+          setSelectedDriveId(String(actualDrives[0].id));
         }
       } catch (err) {
         setError(err.message || 'Failed to initialize placement day board');

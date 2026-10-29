@@ -142,7 +142,6 @@ describe('T51: Accessibility and Keyboard Quality Gate Verification', () => {
 
   it('T51 Focus Management: useModalFocus traps Tab/Shift+Tab and dismisses on Escape', async () => {
     // Test the logic of useModalFocus directly in simulated DOM environment
-    let escapeTriggered = false;
     let onCloseCalled = false;
 
     // Simulate keydown event handler

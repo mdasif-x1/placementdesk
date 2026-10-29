@@ -31,6 +31,8 @@ replay_pid*
 
 # Build artifacts
 frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
 frontend/test/.test-cache*/
 frontend/test/.test-cache/
 

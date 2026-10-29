@@ -108,10 +108,12 @@ export default function TpoOffersPage() {
     try {
       if (activeTab === 'selected') {
         const cList = await fetchSelectedCandidates(selectedDriveId);
-        setCandidates(Array.isArray(cList) ? cList : cList?.content || []);
+        const resolvedList = typeof cList?.json === 'function' ? await cList.json() : cList;
+        setCandidates(Array.isArray(resolvedList) ? resolvedList : resolvedList?.content || []);
       } else {
         const oList = await fetchTpoOffers(selectedDriveId);
-        setOffers(Array.isArray(oList) ? oList : oList?.content || []);
+        const resolvedOffers = typeof oList?.json === 'function' ? await oList.json() : oList;
+        setOffers(Array.isArray(resolvedOffers) ? resolvedOffers : resolvedOffers?.content || []);
       }
     } catch (err) {
       setError(err.message || 'Failed to fetch tab data');
