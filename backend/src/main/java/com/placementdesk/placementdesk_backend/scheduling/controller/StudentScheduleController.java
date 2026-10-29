@@ -1,7 +1,10 @@
 package com.placementdesk.placementdesk_backend.scheduling.controller;
 
+import com.placementdesk.placementdesk_backend.scheduling.dto.AllocationHistoryResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleAcknowledgementResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.StudentScheduleResponse;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -40,5 +44,32 @@ public class StudentScheduleController {
     ) {
         String studentEmail = principal != null ? principal.getName() : null;
         return ResponseEntity.ok(allocationService.getPublishedSchedulesForApplication(applicationId, studentEmail));
+    }
+
+    /**
+     * T39: Acknowledge receipt and confirmation of current published schedule version.
+     */
+    @PostMapping("/{allocationId}/acknowledge")
+    public ResponseEntity<ScheduleAcknowledgementResponse> acknowledgeSchedule(
+        @PathVariable Long allocationId,
+        HttpServletRequest httpRequest,
+        Principal principal
+    ) {
+        String studentEmail = principal != null ? principal.getName() : null;
+        String ip = httpRequest != null ? httpRequest.getRemoteAddr() : null;
+        String userAgent = httpRequest != null ? httpRequest.getHeader("User-Agent") : null;
+        return ResponseEntity.ok(allocationService.acknowledgeSchedule(allocationId, studentEmail, ip, userAgent));
+    }
+
+    /**
+     * T40: Student history timeline view for their interview slot.
+     */
+    @GetMapping("/{allocationId}/history")
+    public ResponseEntity<List<AllocationHistoryResponse>> getMyScheduleHistory(
+        @PathVariable Long allocationId,
+        Principal principal
+    ) {
+        String studentEmail = principal != null ? principal.getName() : null;
+        return ResponseEntity.ok(allocationService.getAllocationHistoryForStudent(allocationId, studentEmail));
     }
 }

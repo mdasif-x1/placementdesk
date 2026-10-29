@@ -23,6 +23,7 @@ import TpoApplicantsPage from './routes/TpoApplicantsPage';
 import TpoAnnouncementsPage from './routes/TpoAnnouncementsPage';
 import TpoDriveRoundsPage from './routes/TpoDriveRoundsPage';
 import TpoSchedulingPage from './routes/TpoSchedulingPage';
+import StudentSchedulePage from './routes/StudentSchedulePage';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -108,6 +109,15 @@ function App() {
                 element={
                   <ProtectedRoute allowedRole="STUDENT">
                     <StudentApplicationsPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/schedules"
+                element={
+                  <ProtectedRoute allowedRole="STUDENT">
+                    <StudentSchedulePage />
                   </ProtectedRoute>
                 }
               />

@@ -657,3 +657,73 @@ All TPO scheduling endpoints require `ROLE_TPO` and authenticated session.
 * **Description:** Returns interview schedules for the logged-in student.
 * **Privacy & Isolation Invariant:** Strictly filters `is_published = true`. Unpublished draft schedules (Day 19 drafts) are concealed and return empty.
 * **Success `200 OK`:** Array of `StudentScheduleResponse`.
+
+---
+
+## 20. Schedule Publication & Candidate Acknowledgement (Day 20: T39)
+
+### `POST /api/tpo/scheduling/rounds/{roundId}/publish`
+* **Role:** `ROLE_TPO`
+* **Payload:** `PublishScheduleRequest` (`notes`).
+* **Description:** Atomically verifies and publishes all draft/active interview allocations for the specified drive round.
+  * Re-runs transactional conflict verification across rooms, panel members, and students under pessimistic locking.
+  * If any collision or room/panel/student double-booking is detected, aborts with `409 Conflict` (`PUBLISH_CONFLICT`) and triggers full transaction rollback.
+  * On success, updates all round allocations to `is_published = true`, sets `published_at = NOW()`, records an entry in `published_schedule_versions`, and records publication history.
+  * Asynchronously enqueues reminder notifications via `JobQueueService.enqueueAfterCommit`.
+* **Success `200 OK`:** `PublishScheduleResponse` (`roundId`, `scheduleVersion`, `publishedCount`, `publishedAt`, `notes`).
+* **Errors:** `400 Bad Request` (no allocations or invalid state), `409 Conflict` (collision detected).
+
+### `GET /api/tpo/scheduling/rounds/{roundId}/versions`
+* **Role:** `ROLE_TPO`
+* **Description:** Lists all published schedule versions and audit metadata for a drive round.
+* **Success `200 OK`:** Array of `PublishedScheduleVersionResponse` (`id`, `roundId`, `scheduleVersion`, `publishedAt`, `publishedByEmail`, `allocationCount`, `notes`).
+
+### `POST /api/student/schedules/{allocationId}/acknowledge`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Allows the authenticated student to acknowledge receipt and confirmation of their published interview slot for the current `schedule_version`.
+  * Verifies ownership: the allocation must belong to the requesting student.
+  * Enforces publication check: unpublished allocations cannot be acknowledged.
+  * Idempotent: duplicate calls return existing acknowledgement without creating duplicate records.
+  * Backed by `schedule_acknowledgements` table with unique constraint `(student_id, allocation_id, schedule_version)`.
+* **Success `200 OK`:** `ScheduleAcknowledgementResponse` (`id`, `allocationId`, `studentId`, `scheduleVersion`, `acknowledgedAt`, `isAcknowledged`).
+* **Errors:** `400 Bad Request` (unpublished allocation), `403 Forbidden` (not student's allocation), `404 Not Found`.
+
+---
+
+## 21. Rescheduling & Allocation Audit History (Day 20: T40)
+
+### `POST /api/tpo/scheduling/allocations/{id}/reschedule`
+* **Role:** `ROLE_TPO`
+* **Payload:** `RescheduleAllocationRequest` (`newStartTime`, `newEndTime`, `newRoomId`, `newPanelMemberId`, `reason`, `notes`).
+* **Description:** Reschedules an existing interview allocation to a new time window, room, or panel member.
+  * Mandatory reason: rejects empty or blank reasons with `400 Bad Request`.
+  * Concurrency safety: acquires pessimistic write locks on room, panel, panel member, student, and allocation.
+  * Conflict checks: verifies new interval against interviewer availability slots and overlapping room, student, and interviewer allocations (excluding self ID).
+  * Versioning & State Transition: increments `schedule_version`, sets `rescheduled_at = NOW()`, and resets `status = 'SCHEDULED'`.
+  * Acknowledgement Invalidation: candidate acknowledgement is invalidated for the new schedule version.
+  * Reminder Suppression: stale schedule version reminder jobs are suppressed by `ReminderJobHandler` via version mismatch checks.
+  * Audit Log: inserts an immutable record into `interview_allocation_history` with action `RESCHEDULED`.
+* **Success `200 OK`:** `AllocationResponse` (includes `scheduleVersion`, `rescheduledAt`, `roomName`, `startTime`, `endTime`).
+* **Errors:** `400 Bad Request` (missing reason, invalid time), `409 Conflict` (slot collision).
+
+### `POST /api/tpo/scheduling/allocations/{id}/cancel`
+* **Role:** `ROLE_TPO`
+* **Payload:** `CancelAllocationRequest` (`reason`).
+* **Description:** Cancels an interview allocation with mandatory reason tracking.
+  * Sets `status = 'CANCELLED'` and records `cancellation_reason`.
+  * Releases room, interviewer availability, and student time slot.
+  * Inserts an immutable record into `interview_allocation_history` with action `CANCELLED`.
+* **Success `200 OK`:** `AllocationResponse` with `status: "CANCELLED"`.
+* **Errors:** `400 Bad Request` (missing reason or already cancelled), `404 Not Found`.
+
+### `GET /api/tpo/scheduling/allocations/{id}/history`
+* **Role:** `ROLE_TPO`
+* **Description:** Retrieves the chronological audit history of all actions performed on an allocation (PUBLISHED, RESCHEDULED, CANCELLED).
+* **Success `200 OK`:** Array of `AllocationHistoryResponse` (`id`, `allocationId`, `actionType`, `scheduleVersion`, `previousStartTime`, `previousEndTime`, `previousRoomId`, `previousRoomName`, `previousPanelMemberId`, `previousPanelMemberName`, `newStartTime`, `newEndTime`, `newRoomId`, `newRoomName`, `newPanelMemberId`, `newPanelMemberName`, `reason`, `actorEmail`, `createdAt`).
+
+### `GET /api/student/schedules/{allocationId}/history`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Student retrieves the chronological audit history for their own allocated interview slot.
+  * Verifies ownership: student can only view history for their own allocation.
+* **Success `200 OK`:** Array of `AllocationHistoryResponse`.
+* **Errors:** `403 Forbidden` (not student's allocation), `404 Not Found`.

@@ -1433,3 +1433,88 @@ export async function fetchStudentPublishedSchedules() {
   );
   return readResponse(response, 'Unable to load interview schedules');
 }
+
+// =========================================================================
+// DAY 20: PUBLICATION, RESCHEDULING & HISTORY (T39 + T40)
+// =========================================================================
+
+export async function publishRoundSchedule(roundId, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/publish`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes }),
+    },
+  );
+  return readResponse(response, 'Unable to publish schedule');
+}
+
+export async function rescheduleAllocation(id, { newStartTime, newEndTime, newRoomId, newPanelMemberId, reason, notes }) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/allocations/${id}/reschedule`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newStartTime, newEndTime, newRoomId, newPanelMemberId, reason, notes }),
+    },
+  );
+  return readResponse(response, 'Unable to reschedule interview');
+}
+
+export async function cancelAllocationWithReason(id, reason) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/allocations/${id}/cancel`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    },
+  );
+  return readResponse(response, 'Unable to cancel interview allocation');
+}
+
+export async function fetchAllocationHistory(id) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/allocations/${id}/history`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load allocation history');
+}
+
+export async function fetchPublishedScheduleVersions(roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/versions`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load published schedule versions');
+}
+
+export async function acknowledgeStudentSchedule(allocationId) {
+  const response = await fetch(
+    `${API_BASE}/api/student/schedules/${allocationId}/acknowledge`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    },
+  );
+  return readResponse(response, 'Unable to acknowledge interview schedule');
+}
+
+export async function fetchStudentScheduleHistory(allocationId) {
+  const response = await fetch(
+    `${API_BASE}/api/student/schedules/${allocationId}/history`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load schedule history');
+}

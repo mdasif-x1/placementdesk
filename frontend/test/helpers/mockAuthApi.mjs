@@ -60,6 +60,14 @@ export const acceptAllProposals = async () => ({ acceptedCount: 1 });
 export const clearProposals = async () => ({ clearedCount: 1 });
 export const fetchStudentPublishedSchedules = async () => [];
 
+export const publishRoundSchedule = async () => ({ roundId: 1, scheduleVersion: 1, publishedAllocationsCount: 1 });
+export const rescheduleAllocation = async () => ({ id: 1, scheduleVersion: 2, status: 'SCHEDULED', isPublished: true, rescheduledAt: '2026-11-10T10:00:00' });
+export const cancelAllocationWithReason = async () => ({ id: 1, status: 'CANCELLED', cancellationReason: 'Cancelled by TPO' });
+export const fetchAllocationHistory = async () => [];
+export const fetchPublishedScheduleVersions = async () => [];
+export const acknowledgeStudentSchedule = async () => ({ allocationId: 1, scheduleVersion: 1, isAcknowledged: true, acknowledgedAt: '2026-11-10T10:00:00' });
+export const fetchStudentScheduleHistory = async () => [];
+
 // Default stubs for remaining user & auth endpoints
 export const registerStudent = async () => ({});
 export const loginUser = async () => ({});

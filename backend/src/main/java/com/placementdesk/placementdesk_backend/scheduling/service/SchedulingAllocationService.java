@@ -27,17 +27,37 @@ import com.placementdesk.placementdesk_backend.scheduling.repository.InterviewPa
 import com.placementdesk.placementdesk_backend.scheduling.repository.InterviewRoomRepository;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.placementdesk.placementdesk_backend.academicVerification.entity.AcademicRecord;
 import com.placementdesk.placementdesk_backend.academicVerification.repository.AcademicRecordRepository;
+import com.placementdesk.placementdesk_backend.notification.entity.InAppNotification;
+import com.placementdesk.placementdesk_backend.notification.repository.InAppNotificationRepository;
+import com.placementdesk.placementdesk_backend.notification.service.JobQueueService;
+import com.placementdesk.placementdesk_backend.scheduling.dto.AllocationHistoryResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.CancelAllocationRequest;
 import com.placementdesk.placementdesk_backend.scheduling.dto.GenerateProposalRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.PublishScheduleRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.PublishScheduleResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.PublishedScheduleVersionResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.RescheduleAllocationRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleAcknowledgementResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleProposalResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleQueueParticipantResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.StudentScheduleResponse;
+import com.placementdesk.placementdesk_backend.scheduling.entity.InterviewAllocationHistory;
+import com.placementdesk.placementdesk_backend.scheduling.entity.PublishedScheduleVersion;
+import com.placementdesk.placementdesk_backend.scheduling.entity.ScheduleAcknowledgement;
+import com.placementdesk.placementdesk_backend.scheduling.repository.InterviewAllocationHistoryRepository;
+import com.placementdesk.placementdesk_backend.scheduling.repository.PublishedScheduleVersionRepository;
+import com.placementdesk.placementdesk_backend.scheduling.repository.ScheduleAcknowledgementRepository;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -70,6 +90,12 @@ public class SchedulingAllocationService {
     private final StudentProfileRepository studentProfileRepository;
     private final AcademicRecordRepository academicRecordRepository;
     private final DeterministicScheduleProposalService proposalService;
+    private final PublishedScheduleVersionRepository publishedVersionRepository;
+    private final ScheduleAcknowledgementRepository acknowledgementRepository;
+    private final InterviewAllocationHistoryRepository historyRepository;
+    private final InAppNotificationRepository notificationRepository;
+    private final JobQueueService jobQueueService;
+    private final ObjectMapper objectMapper;
     private final PlatformTransactionManager transactionManager;
 
     private static final int DEFAULT_MAX_RETRIES = 3;
@@ -449,6 +475,16 @@ public class SchedulingAllocationService {
 
     @Transactional
     public AllocationResponse cancelAllocation(Long allocationId, String reason, String tpoEmail) {
+        String effectiveReason = reason != null && !reason.trim().isEmpty() ? reason.trim() : "Cancelled by TPO";
+        return cancelAllocationWithReason(allocationId, effectiveReason, tpoEmail);
+    }
+
+    @Transactional
+    public AllocationResponse cancelAllocationWithReason(Long allocationId, String reason, String tpoEmail) {
+        if (reason == null || reason.trim().isEmpty()) {
+            throw new IllegalArgumentException("Cancellation reason is mandatory");
+        }
+
         InterviewAllocation alloc = allocationRepository.findById(allocationId)
             .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
 
@@ -456,13 +492,488 @@ public class SchedulingAllocationService {
             return mapToResponse(alloc);
         }
 
+        User tpo = userRepository.findByEmail(tpoEmail)
+            .orElse(alloc.getAllocatedBy());
+
+        LocalDateTime prevStart = alloc.getStartTime();
+        LocalDateTime prevEnd = alloc.getEndTime();
+        InterviewRoom prevRoom = alloc.getRoom();
+        InterviewPanelMember prevMember = alloc.getPanelMember();
+
         alloc.setStatus("CANCELLED");
-        String cancelNote = "[CANCELLED by " + (tpoEmail != null ? tpoEmail : "TPO") + (reason != null ? ": " + reason.trim() : "") + "]";
+        alloc.setCancellationReason(reason.trim());
+        String cancelNote = "[CANCELLED by " + (tpoEmail != null ? tpoEmail : "TPO") + ": " + reason.trim() + "]";
         alloc.setNotes(alloc.getNotes() != null ? alloc.getNotes() + " " + cancelNote : cancelNote);
 
         InterviewAllocation updated = allocationRepository.save(alloc);
-        log.info("Allocation id={} cancelled by {}", allocationId, tpoEmail);
+
+        // Record immutable audit history (T40)
+        if (tpo != null) {
+            InterviewAllocationHistory history = new InterviewAllocationHistory(
+                updated,
+                "CANCELLED",
+                updated.getScheduleVersion(),
+                prevStart, prevEnd,
+                prevRoom.getId(), prevRoom.getName(),
+                prevMember != null ? prevMember.getId() : null,
+                prevMember != null ? prevMember.getName() : null,
+                null, null, null, null, null, null,
+                reason.trim(),
+                tpo,
+                tpoEmail
+            );
+            historyRepository.save(history);
+        }
+
+        // Send in-app notification to student
+        InAppNotification notif = new InAppNotification(
+            alloc.getStudent(),
+            "Interview Cancelled: " + alloc.getRound().getName(),
+            "Your interview for " + alloc.getRound().getName() + " scheduled at " + prevStart + " has been cancelled. Reason: " + reason.trim(),
+            "INTERVIEW_CANCELLED"
+        );
+        notif.setStatus("ACCEPTED");
+        notificationRepository.save(notif);
+
+        log.info("Allocation id={} cancelled by {} with reason: {}", allocationId, tpoEmail, reason.trim());
         return mapToResponse(updated);
+    }
+
+    @Transactional
+    public AllocationResponse rescheduleAllocation(Long allocationId, RescheduleAllocationRequest request, String tpoEmail) {
+        if (request.reason() == null || request.reason().trim().isEmpty()) {
+            throw new IllegalArgumentException("Reschedule reason is mandatory");
+        }
+        validateTimeOrder(request.newStartTime(), request.newEndTime());
+
+        InterviewAllocation alloc = allocationRepository.findById(allocationId)
+            .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
+
+        if ("CANCELLED".equals(alloc.getStatus())) {
+            throw new IllegalArgumentException("Cannot reschedule a cancelled interview allocation");
+        }
+
+        User tpo = userRepository.findByEmail(tpoEmail)
+            .orElseThrow(() -> new IllegalArgumentException("TPO user not found: " + tpoEmail));
+
+        // Capture previous state
+        LocalDateTime prevStart = alloc.getStartTime();
+        LocalDateTime prevEnd = alloc.getEndTime();
+        InterviewRoom prevRoom = alloc.getRoom();
+        InterviewPanelMember prevMember = alloc.getPanelMember();
+        int prevVersion = alloc.getScheduleVersion();
+
+        Long targetRoomId = request.newRoomId() != null ? request.newRoomId() : prevRoom.getId();
+        Long targetMemberId = request.newPanelMemberId() != null ? request.newPanelMemberId() : (prevMember != null ? prevMember.getId() : null);
+
+        // Lock shared resources in canonical order (PESSIMISTIC_WRITE)
+        InterviewRoom targetRoom = roomRepository.findByIdForUpdate(targetRoomId)
+            .orElseThrow(() -> new IllegalArgumentException("Room not found: " + targetRoomId));
+        if (!targetRoom.isActive()) {
+            throw new SchedulingConflictException("RESOURCE_INACTIVE", "Room '" + targetRoom.getName() + "' is inactive");
+        }
+
+        InterviewPanel panel = panelRepository.findByIdForUpdate(alloc.getPanel().getId())
+            .orElseThrow(() -> new IllegalArgumentException("Panel not found"));
+
+        InterviewPanelMember targetMember = null;
+        if (targetMemberId != null) {
+            targetMember = panelMemberRepository.findByIdForUpdate(targetMemberId)
+                .orElseThrow(() -> new IllegalArgumentException("Panel member not found: " + targetMemberId));
+            if (!targetMember.isActive()) {
+                throw new SchedulingConflictException("RESOURCE_INACTIVE", "Interviewer '" + targetMember.getName() + "' is inactive");
+            }
+        }
+
+        User student = userRepository.findByIdForUpdate(alloc.getStudent().getId())
+            .orElseThrow(() -> new IllegalArgumentException("Student not found"));
+
+        // Conflict checks on new interval
+        List<InterviewAllocation> roomConflicts = allocationRepository.findOverlappingRoomAllocations(
+            targetRoomId, request.newStartTime(), request.newEndTime(), allocationId
+        );
+        if (!roomConflicts.isEmpty()) {
+            throw new SchedulingConflictException("ROOM_CONFLICT", "Room '" + targetRoom.getName() + "' is already allocated for the requested interval");
+        }
+
+        List<InterviewAllocation> studentConflicts = allocationRepository.findOverlappingStudentAllocations(
+            student.getId(), request.newStartTime(), request.newEndTime(), allocationId
+        );
+        if (!studentConflicts.isEmpty()) {
+            throw new SchedulingConflictException("STUDENT_CONFLICT", "Candidate " + student.getEmail() + " has an overlapping interview scheduled");
+        }
+
+        if (targetMember != null) {
+            boolean isCovered = availabilitySlotRepository.hasCoveringActiveAvailabilitySlot(
+                targetMember.getId(), request.newStartTime(), request.newEndTime()
+            );
+            if (!isCovered) {
+                throw new SchedulingConflictException("OUTSIDE_AVAILABILITY", "Requested time falls outside interviewer " + targetMember.getName() + "'s registered availability");
+            }
+            List<InterviewAllocation> memberConflicts = allocationRepository.findOverlappingMemberAllocations(
+                targetMember.getId(), request.newStartTime(), request.newEndTime(), allocationId
+            );
+            if (!memberConflicts.isEmpty()) {
+                throw new SchedulingConflictException("PANEL_MEMBER_CONFLICT", "Interviewer " + targetMember.getName() + " has an overlapping interview scheduled");
+            }
+        }
+
+        // Apply update
+        int newVersion = prevVersion + 1;
+        LocalDateTime now = LocalDateTime.now();
+
+        alloc.setStartTime(request.newStartTime());
+        alloc.setEndTime(request.newEndTime());
+        alloc.setRoom(targetRoom);
+        alloc.setPanelMember(targetMember);
+        alloc.setScheduleVersion(newVersion);
+        alloc.setRescheduledAt(now);
+
+        InterviewAllocation updated = allocationRepository.save(alloc);
+
+        // Record immutable history (T40)
+        InterviewAllocationHistory history = new InterviewAllocationHistory(
+            updated,
+            "RESCHEDULED",
+            newVersion,
+            prevStart, prevEnd,
+            prevRoom.getId(), prevRoom.getName(),
+            prevMember != null ? prevMember.getId() : null,
+            prevMember != null ? prevMember.getName() : null,
+            request.newStartTime(), request.newEndTime(),
+            targetRoom.getId(), targetRoom.getName(),
+            targetMember != null ? targetMember.getId() : null,
+            targetMember != null ? targetMember.getName() : null,
+            request.reason().trim(),
+            tpo,
+            tpoEmail
+        );
+        historyRepository.save(history);
+
+        // Notify student of reschedule
+        InAppNotification notif = new InAppNotification(
+            student,
+            "Interview Rescheduled: " + alloc.getRound().getName(),
+            "Your interview for " + alloc.getRound().getName() + " has been rescheduled to " + request.newStartTime() + " in " + targetRoom.getName() + ". Reason: " + request.reason().trim() + ". Please acknowledge the updated schedule.",
+            "INTERVIEW_RESCHEDULED"
+        );
+        notif.setStatus("ACCEPTED");
+        notificationRepository.save(notif);
+
+        // Enqueue fresh reminder for the new version
+        if (jobQueueService != null) {
+            try {
+                String payload = objectMapper.writeValueAsString(Map.of(
+                    "allocationId", updated.getId(),
+                    "studentId", student.getId(),
+                    "scheduleVersion", newVersion,
+                    "roundName", alloc.getRound().getName(),
+                    "companyName", alloc.getDrive().getCompany() != null ? alloc.getDrive().getCompany().getName() : alloc.getDrive().getTitle(),
+                    "startTime", updated.getStartTime().toString(),
+                    "endTime", updated.getEndTime().toString()
+                ));
+                LocalDateTime reminderTime = updated.getStartTime().minusHours(1);
+                Instant runAfter = reminderTime.isAfter(LocalDateTime.now())
+                    ? reminderTime.atZone(ZoneId.systemDefault()).toInstant()
+                    : Instant.now();
+                jobQueueService.enqueueAfterCommit("REMINDER", payload, runAfter);
+            } catch (Exception ex) {
+                log.error("Failed to enqueue reminder for rescheduled allocation {}: {}", updated.getId(), ex.getMessage());
+            }
+        }
+
+        log.info("Allocation id={} rescheduled to v{} by {}", allocationId, newVersion, tpoEmail);
+        return mapToResponse(updated);
+    }
+
+    @Transactional
+    public PublishScheduleResponse publishSchedule(Long roundId, PublishScheduleRequest request, String tpoEmail) {
+        DriveRound round = driveRoundRepository.findById(roundId)
+            .orElseThrow(() -> new IllegalArgumentException("Round not found: " + roundId));
+
+        User tpo = userRepository.findByEmail(tpoEmail)
+            .orElseThrow(() -> new IllegalArgumentException("TPO user not found: " + tpoEmail));
+
+        // Fetch all active scheduled allocations for the round
+        List<InterviewAllocation> scheduledAllocations = allocationRepository.findScheduledByRoundIdWithDetails(roundId);
+        if (scheduledAllocations.isEmpty()) {
+            throw new IllegalArgumentException("No scheduled interview allocations to publish for round: " + round.getName());
+        }
+
+        // =========================================================================
+        // TRANSACTIONAL CONFLICT REVALIDATION (T39 Verification Checklist)
+        // Check every allocation for current conflicts before allowing publication.
+        // If ANY conflict is discovered, reject publication completely (atomic rollback).
+        // =========================================================================
+        List<String> conflicts = new ArrayList<>();
+        for (InterviewAllocation alloc : scheduledAllocations) {
+            // Check room active & overlaps
+            if (!alloc.getRoom().isActive()) {
+                conflicts.add("Room '" + alloc.getRoom().getName() + "' for candidate " + alloc.getStudent().getEmail() + " is inactive");
+            }
+            List<InterviewAllocation> roomConflicts = allocationRepository.findOverlappingRoomAllocations(
+                alloc.getRoom().getId(), alloc.getStartTime(), alloc.getEndTime(), alloc.getId()
+            );
+            if (!roomConflicts.isEmpty()) {
+                conflicts.add("Room '" + alloc.getRoom().getName() + "' has an overlapping allocation between " + alloc.getStartTime() + " and " + alloc.getEndTime());
+            }
+
+            // Check student overlaps
+            List<InterviewAllocation> studentConflicts = allocationRepository.findOverlappingStudentAllocations(
+                alloc.getStudent().getId(), alloc.getStartTime(), alloc.getEndTime(), alloc.getId()
+            );
+            if (!studentConflicts.isEmpty()) {
+                conflicts.add("Candidate " + alloc.getStudent().getEmail() + " has a concurrent interview scheduled");
+            }
+
+            // Check panel member active & availability
+            if (alloc.getPanelMember() != null) {
+                if (!alloc.getPanelMember().isActive()) {
+                    conflicts.add("Interviewer " + alloc.getPanelMember().getName() + " is inactive");
+                }
+                boolean isCovered = availabilitySlotRepository.hasCoveringActiveAvailabilitySlot(
+                    alloc.getPanelMember().getId(), alloc.getStartTime(), alloc.getEndTime()
+                );
+                if (!isCovered) {
+                    conflicts.add("Interviewer " + alloc.getPanelMember().getName() + " does not have registered availability covering [" + alloc.getStartTime() + " - " + alloc.getEndTime() + "]");
+                }
+                List<InterviewAllocation> memberConflicts = allocationRepository.findOverlappingMemberAllocations(
+                    alloc.getPanelMember().getId(), alloc.getStartTime(), alloc.getEndTime(), alloc.getId()
+                );
+                if (!memberConflicts.isEmpty()) {
+                    conflicts.add("Interviewer " + alloc.getPanelMember().getName() + " has an overlapping interview scheduled");
+                }
+            }
+        }
+
+        if (!conflicts.isEmpty()) {
+            throw new SchedulingConflictException("PUBLISH_CONFLICT", "Schedule publication rejected due to scheduling conflicts:\n" + String.join("\n", conflicts));
+        }
+
+        // Determine new schedule version
+        int latestVersion = publishedVersionRepository.findTopByRound_IdOrderByScheduleVersionDesc(roundId)
+            .map(PublishedScheduleVersion::getScheduleVersion)
+            .orElse(0);
+        int newVersion = latestVersion + 1;
+
+        LocalDateTime now = LocalDateTime.now();
+        String notes = request != null && request.notes() != null ? request.notes().trim() : null;
+
+        // Update allocations and write history
+        for (InterviewAllocation alloc : scheduledAllocations) {
+            alloc.setPublished(true);
+            alloc.setScheduleVersion(newVersion);
+            allocationRepository.save(alloc);
+
+            InterviewAllocationHistory history = new InterviewAllocationHistory(
+                alloc,
+                "PUBLISHED",
+                newVersion,
+                null, null, null, null, null, null,
+                alloc.getStartTime(), alloc.getEndTime(),
+                alloc.getRoom().getId(), alloc.getRoom().getName(),
+                alloc.getPanelMember() != null ? alloc.getPanelMember().getId() : null,
+                alloc.getPanelMember() != null ? alloc.getPanelMember().getName() : null,
+                notes != null ? notes : "Round schedule publication (version " + newVersion + ")",
+                tpo,
+                tpoEmail
+            );
+            historyRepository.save(history);
+
+            // In-app notification to candidate
+            String companyName = round.getDrive().getCompany() != null ? round.getDrive().getCompany().getName() : round.getDrive().getTitle();
+            InAppNotification notif = new InAppNotification(
+                alloc.getStudent(),
+                "Interview Schedule Published: " + round.getName(),
+                "Your interview for " + round.getName() + " (" + companyName + ") has been published for " + alloc.getStartTime() + " in " + alloc.getRoom().getName() + ". Please review and acknowledge your slot.",
+                "INTERVIEW_SCHEDULE"
+            );
+            notif.setStatus("ACCEPTED");
+            notificationRepository.save(notif);
+
+            // Enqueue background reminder job (T39)
+            if (jobQueueService != null) {
+                try {
+                    String payload = objectMapper.writeValueAsString(Map.of(
+                        "allocationId", alloc.getId(),
+                        "studentId", alloc.getStudent().getId(),
+                        "scheduleVersion", newVersion,
+                        "roundName", round.getName(),
+                        "companyName", companyName,
+                        "startTime", alloc.getStartTime().toString(),
+                        "endTime", alloc.getEndTime().toString()
+                    ));
+                    LocalDateTime reminderTime = alloc.getStartTime().minusHours(1);
+                    Instant runAfter = reminderTime.isAfter(LocalDateTime.now())
+                        ? reminderTime.atZone(ZoneId.systemDefault()).toInstant()
+                        : Instant.now();
+                    jobQueueService.enqueueAfterCommit("REMINDER", payload, runAfter);
+                } catch (Exception ex) {
+                    log.error("Failed to enqueue reminder for allocation {}: {}", alloc.getId(), ex.getMessage());
+                }
+            }
+        }
+
+        // Persist PublishedScheduleVersion record
+        PublishedScheduleVersion versionRecord = new PublishedScheduleVersion(
+            round,
+            newVersion,
+            tpo,
+            now,
+            scheduledAllocations.size(),
+            notes
+        );
+        publishedVersionRepository.save(versionRecord);
+
+        log.info("Successfully published schedule version {} for round id={} with {} allocations by {}",
+            newVersion, roundId, scheduledAllocations.size(), tpoEmail);
+
+        return new PublishScheduleResponse(
+            roundId,
+            newVersion,
+            scheduledAllocations.size(),
+            now,
+            notes
+        );
+    }
+
+    @Transactional
+    public ScheduleAcknowledgementResponse acknowledgeSchedule(
+        Long allocationId,
+        Long studentUserId,
+        String ipAddress,
+        String userAgent
+    ) {
+        InterviewAllocation alloc = allocationRepository.findById(allocationId)
+            .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
+
+        if (!alloc.getStudent().getId().equals(studentUserId)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                "You are not authorized to acknowledge another student's schedule"
+            );
+        }
+
+        if (!alloc.isPublished()) {
+            throw new IllegalArgumentException("Cannot acknowledge an unpublished schedule draft");
+        }
+
+        if (!"SCHEDULED".equalsIgnoreCase(alloc.getStatus())) {
+            throw new IllegalArgumentException("Cannot acknowledge a " + alloc.getStatus() + " schedule slot");
+        }
+
+        User student = userRepository.findById(studentUserId)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found"));
+
+        int currentVersion = alloc.getScheduleVersion();
+
+        Optional<ScheduleAcknowledgement> existing = acknowledgementRepository
+            .findByStudent_IdAndAllocation_IdAndScheduleVersion(studentUserId, allocationId, currentVersion);
+
+        if (existing.isPresent()) {
+            ScheduleAcknowledgement ack = existing.get();
+            return new ScheduleAcknowledgementResponse(
+                allocationId,
+                studentUserId,
+                currentVersion,
+                true,
+                ack.getAcknowledgedAt()
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        ScheduleAcknowledgement acknowledgement = new ScheduleAcknowledgement(
+            alloc,
+            student,
+            currentVersion,
+            now,
+            ipAddress,
+            userAgent
+        );
+        acknowledgementRepository.save(acknowledgement);
+
+        log.info("Student {} acknowledged allocation id={} version {}", student.getEmail(), allocationId, currentVersion);
+
+        return new ScheduleAcknowledgementResponse(
+            allocationId,
+            studentUserId,
+            currentVersion,
+            true,
+            now
+        );
+    }
+
+    @Transactional
+    public ScheduleAcknowledgementResponse acknowledgeSchedule(
+        Long allocationId,
+        String studentEmail,
+        String ipAddress,
+        String userAgent
+    ) {
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentEmail));
+        return acknowledgeSchedule(allocationId, student.getId(), ipAddress, userAgent);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AllocationHistoryResponse> getAllocationHistoryForStudent(Long allocationId, String studentEmail) {
+        InterviewAllocation alloc = allocationRepository.findById(allocationId)
+            .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
+
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentEmail));
+
+        if (!alloc.getStudent().getId().equals(student.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                "You are not authorized to view another student's schedule history"
+            );
+        }
+
+        return getAllocationHistory(allocationId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AllocationHistoryResponse> getAllocationHistory(Long allocationId) {
+        allocationRepository.findById(allocationId)
+            .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
+
+        return historyRepository.findByAllocationIdWithActor(allocationId).stream()
+            .map(h -> new AllocationHistoryResponse(
+                h.getId(),
+                h.getAllocation().getId(),
+                h.getActionType(),
+                h.getScheduleVersion(),
+                h.getPreviousStartTime(),
+                h.getPreviousEndTime(),
+                h.getPreviousRoomId(),
+                h.getPreviousRoomName(),
+                h.getPreviousMemberId(),
+                h.getPreviousMemberName(),
+                h.getNewStartTime(),
+                h.getNewEndTime(),
+                h.getNewRoomId(),
+                h.getNewRoomName(),
+                h.getNewMemberId(),
+                h.getNewMemberName(),
+                h.getReason(),
+                h.getActorEmail() != null ? h.getActorEmail() : h.getActor().getEmail(),
+                h.getCreatedAt()
+            ))
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PublishedScheduleVersionResponse> getPublishedScheduleVersions(Long roundId) {
+        return publishedVersionRepository.findByRoundIdWithPublishedBy(roundId).stream()
+            .map(v -> new PublishedScheduleVersionResponse(
+                v.getId(),
+                v.getRound().getId(),
+                v.getScheduleVersion(),
+                v.getTotalAllocations(),
+                v.getPublishedBy().getEmail(),
+                v.getPublishedAt(),
+                v.getNotes()
+            ))
+            .toList();
     }
 
     // =========================================================================
@@ -713,6 +1224,31 @@ public class SchedulingAllocationService {
     }
 
     private StudentScheduleResponse mapToStudentScheduleResponse(InterviewAllocation a) {
+        boolean isAck = false;
+        LocalDateTime ackAt = null;
+        if (acknowledgementRepository != null) {
+            var ackOpt = acknowledgementRepository.findByStudent_IdAndAllocation_IdAndScheduleVersion(
+                a.getStudent().getId(), a.getId(), a.getScheduleVersion()
+            );
+            if (ackOpt.isPresent()) {
+                isAck = true;
+                ackAt = ackOpt.get().getAcknowledgedAt();
+            }
+        }
+
+        boolean isChanged = (a.getScheduleVersion() > 1 || a.getRescheduledAt() != null);
+        String previousSlotSummary = null;
+        if (isChanged && historyRepository != null) {
+            var historyList = historyRepository.findByAllocation_IdOrderByCreatedAtDesc(a.getId());
+            for (var h : historyList) {
+                if ("RESCHEDULED".equals(h.getActionType()) && h.getPreviousStartTime() != null) {
+                    previousSlotSummary = h.getPreviousStartTime() + " - " + h.getPreviousEndTime()
+                        + (h.getPreviousRoomName() != null ? " (" + h.getPreviousRoomName() + ")" : "");
+                    break;
+                }
+            }
+        }
+
         return new StudentScheduleResponse(
             a.getId(),
             a.getDrive().getId(),
@@ -728,7 +1264,14 @@ public class SchedulingAllocationService {
             a.getPanel().getName(),
             a.getPanelMember() != null ? a.getPanelMember().getName() : null,
             a.getNotes(),
-            a.getStatus()
+            a.getStatus(),
+            isAck,
+            ackAt,
+            a.getScheduleVersion(),
+            isChanged,
+            a.getRescheduledAt(),
+            a.getCancellationReason(),
+            previousSlotSummary
         );
     }
 
@@ -743,6 +1286,10 @@ public class SchedulingAllocationService {
 
     private AllocationResponse mapToResponse(InterviewAllocation a) {
         StudentProfile profile = studentProfileRepository.findByUser_Id(a.getStudent().getId()).orElse(null);
+        int ackCount = 0;
+        if (acknowledgementRepository != null) {
+            ackCount = (int) acknowledgementRepository.countByAllocation_IdAndScheduleVersion(a.getId(), a.getScheduleVersion());
+        }
 
         return new AllocationResponse(
             a.getId(),
@@ -774,7 +1321,10 @@ public class SchedulingAllocationService {
             a.getProposalStatus(),
             a.getNotes(),
             a.getCreatedAt(),
-            a.getUpdatedAt()
+            a.getUpdatedAt(),
+            a.getCancellationReason(),
+            a.getRescheduledAt(),
+            ackCount
         );
     }
 }

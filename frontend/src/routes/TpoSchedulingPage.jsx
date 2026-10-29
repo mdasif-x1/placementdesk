@@ -22,7 +22,6 @@ import {
   createAllocation,
   checkAllocationConflict,
   updateAllocation,
-  cancelAllocation,
   fetchScheduleQueue,
   generateScheduleProposal,
   fetchRoundProposals,
@@ -30,6 +29,11 @@ import {
   rejectProposal,
   acceptAllProposals,
   clearProposals,
+  publishRoundSchedule,
+  rescheduleAllocation,
+  cancelAllocationWithReason,
+  fetchAllocationHistory,
+  fetchPublishedScheduleVersions,
 } from '../api/authApi';
 import './TpoSchedulingPage.css';
 
@@ -84,6 +88,43 @@ export default function TpoSchedulingPage() {
     allocationId: null,
     studentName: '',
     reason: '',
+  });
+
+  // Day 20 (T39 & T40): Schedule Publication, Rescheduling & History
+  const [showPublishModal, setShowPublishModal] = useState(false);
+  const [publishNotes, setPublishNotes] = useState('');
+  const [publishConflictError, setPublishConflictError] = useState(null);
+  const [showVersionsModal, setShowVersionsModal] = useState(false);
+  const [publishedVersions, setPublishedVersions] = useState([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
+
+  const [rescheduleModal, setRescheduleModal] = useState({
+    show: false,
+    allocation: null,
+    newStartTime: '',
+    newEndTime: '',
+    newRoomId: '',
+    newPanelMemberId: '',
+    reason: '',
+    notes: '',
+    conflictResult: null,
+    checkingConflict: false,
+    error: null,
+  });
+
+  const [cancelModal, setCancelModal] = useState({
+    show: false,
+    allocation: null,
+    reason: '',
+    error: null,
+  });
+
+  const [historyModal, setHistoryModal] = useState({
+    show: false,
+    allocation: null,
+    history: [],
+    loading: false,
+    error: null,
   });
 
   // Room state
@@ -679,20 +720,6 @@ export default function TpoSchedulingPage() {
     }
   };
 
-  const handleCancelAllocation = async (alloc) => {
-    const confirmCancel = window.confirm(`Cancel interview for ${alloc.studentName || alloc.studentEmail}? This will free the room and slot.`);
-    if (!confirmCancel) return;
-    try {
-      setError('');
-      await cancelAllocation(alloc.id, 'Cancelled by TPO');
-      setSuccess('Interview allocation cancelled successfully.');
-      loadAllocations();
-      loadQueue();
-    } catch (err) {
-      setError(err.message || 'Failed to cancel allocation');
-    }
-  };
-
   const handleScheduleFromQueue = (participant) => {
     setModalConflictError(null);
     setConflictCheckResult(null);
@@ -837,6 +864,181 @@ export default function TpoSchedulingPage() {
       loadQueue();
     } catch (err) {
       setError(err.message || 'Failed to clear proposals');
+    }
+  };
+
+  // =========================================================================
+  // DAY 20: PUBLICATION, RESCHEDULING & HISTORY HANDLERS (T39 + T40)
+  // =========================================================================
+
+  const handleOpenPublishModal = () => {
+    setPublishConflictError(null);
+    setPublishNotes('');
+    setShowPublishModal(true);
+  };
+
+  const handlePublishSchedule = async (e) => {
+    e.preventDefault();
+    if (!allocationRoundId) return;
+
+    try {
+      setSubmitting(true);
+      setPublishConflictError(null);
+      const res = await publishRoundSchedule(allocationRoundId, publishNotes);
+      setSuccess(`Schedule published successfully! Version ${res.scheduleVersion} is now live for candidates with ${res.publishedAllocationsCount} active interview allocation(s).`);
+      setShowPublishModal(false);
+      setPublishNotes('');
+      loadAllocations();
+    } catch (err) {
+      setPublishConflictError(err.message || 'Failed to publish schedule. Please resolve conflicts before publishing.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenVersionsModal = async () => {
+    if (!allocationRoundId) return;
+    setShowVersionsModal(true);
+    setLoadingVersions(true);
+    try {
+      const data = await fetchPublishedScheduleVersions(allocationRoundId);
+      setPublishedVersions(data || []);
+    } catch (err) {
+      setError(err.message || 'Failed to load published versions');
+    } finally {
+      setLoadingVersions(false);
+    }
+  };
+
+  const handleOpenRescheduleModal = (alloc) => {
+    setRescheduleModal({
+      show: true,
+      allocation: alloc,
+      newStartTime: alloc.startTime ? alloc.startTime.slice(0, 16) : '',
+      newEndTime: alloc.endTime ? alloc.endTime.slice(0, 16) : '',
+      newRoomId: alloc.roomId ? String(alloc.roomId) : '',
+      newPanelMemberId: alloc.panelMemberId ? String(alloc.panelMemberId) : '',
+      reason: '',
+      notes: alloc.notes || '',
+      conflictResult: null,
+      checkingConflict: false,
+      error: null,
+    });
+  };
+
+  const handleCheckRescheduleConflict = async () => {
+    if (!rescheduleModal.newRoomId || !rescheduleModal.newStartTime || !rescheduleModal.newEndTime) {
+      setRescheduleModal((prev) => ({ ...prev, error: 'Room, start time, and end time are required to check conflicts.' }));
+      return;
+    }
+    try {
+      setRescheduleModal((prev) => ({ ...prev, checkingConflict: true, error: null }));
+      const res = await checkAllocationConflict({
+        roomId: Number(rescheduleModal.newRoomId),
+        studentId: rescheduleModal.allocation.studentId,
+        panelMemberId: rescheduleModal.newPanelMemberId ? Number(rescheduleModal.newPanelMemberId) : null,
+        startTime: rescheduleModal.newStartTime,
+        endTime: rescheduleModal.newEndTime,
+        excludeAllocationId: rescheduleModal.allocation.id,
+      });
+      setRescheduleModal((prev) => ({ ...prev, conflictResult: res, checkingConflict: false }));
+    } catch (err) {
+      setRescheduleModal((prev) => ({
+        ...prev,
+        conflictResult: { hasConflict: true, message: err.message, details: [] },
+        checkingConflict: false,
+      }));
+    }
+  };
+
+  const handleSaveReschedule = async (e) => {
+    e.preventDefault();
+    if (!rescheduleModal.reason || !rescheduleModal.reason.trim()) {
+      setRescheduleModal((prev) => ({ ...prev, error: 'A mandatory reason is required to reschedule an interview slot.' }));
+      return;
+    }
+    if (!rescheduleModal.newStartTime || !rescheduleModal.newEndTime) {
+      setRescheduleModal((prev) => ({ ...prev, error: 'New start time and end time are required.' }));
+      return;
+    }
+    if (new Date(rescheduleModal.newStartTime) >= new Date(rescheduleModal.newEndTime)) {
+      setRescheduleModal((prev) => ({ ...prev, error: 'New start time must be strictly before end time.' }));
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setRescheduleModal((prev) => ({ ...prev, error: null }));
+      const updated = await rescheduleAllocation(rescheduleModal.allocation.id, {
+        newStartTime: rescheduleModal.newStartTime,
+        newEndTime: rescheduleModal.newEndTime,
+        newRoomId: rescheduleModal.newRoomId ? Number(rescheduleModal.newRoomId) : null,
+        newPanelMemberId: rescheduleModal.newPanelMemberId ? Number(rescheduleModal.newPanelMemberId) : null,
+        reason: rescheduleModal.reason.trim(),
+        notes: rescheduleModal.notes ? rescheduleModal.notes.trim() : null,
+      });
+      setSuccess(`Interview for ${updated.studentName || updated.studentEmail} successfully rescheduled to version ${updated.scheduleVersion}. Old candidate acknowledgement has been invalidated.`);
+      setRescheduleModal({ show: false, allocation: null, reason: '', error: null });
+      loadAllocations();
+    } catch (err) {
+      setRescheduleModal((prev) => ({ ...prev, error: err.message || 'Failed to reschedule interview allocation.' }));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenCancelModal = (alloc) => {
+    setCancelModal({
+      show: true,
+      allocation: alloc,
+      reason: '',
+      error: null,
+    });
+  };
+
+  const handleConfirmCancel = async (e) => {
+    e.preventDefault();
+    if (!cancelModal.reason || !cancelModal.reason.trim()) {
+      setCancelModal((prev) => ({ ...prev, error: 'A mandatory reason is required to cancel an interview allocation.' }));
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setCancelModal((prev) => ({ ...prev, error: null }));
+      await cancelAllocationWithReason(cancelModal.allocation.id, cancelModal.reason.trim());
+      setSuccess(`Interview allocation for ${cancelModal.allocation.studentName || cancelModal.allocation.studentEmail} cancelled and slot released.`);
+      setCancelModal({ show: false, allocation: null, reason: '', error: null });
+      loadAllocations();
+      loadQueue();
+    } catch (err) {
+      setCancelModal((prev) => ({ ...prev, error: err.message || 'Failed to cancel allocation.' }));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOpenHistoryModal = async (alloc) => {
+    setHistoryModal({
+      show: true,
+      allocation: alloc,
+      history: [],
+      loading: true,
+      error: null,
+    });
+    try {
+      const data = await fetchAllocationHistory(alloc.id);
+      setHistoryModal((prev) => ({
+        ...prev,
+        history: data || [],
+        loading: false,
+      }));
+    } catch (err) {
+      setHistoryModal((prev) => ({
+        ...prev,
+        loading: false,
+        error: err.message || 'Failed to load allocation history timeline.',
+      }));
     }
   };
 
@@ -1595,9 +1797,36 @@ export default function TpoSchedulingPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a' }}>Interview Allocations</h3>
-                    <span className="tpo-badge inactive" style={{ background: '#f1f5f9', color: '#475569' }}>
-                      Draft Version 1 (Unpublished)
-                    </span>
+                    {allocations.some((a) => a.isPublished) ? (
+                      <span className="tpo-badge active">
+                        ✓ Published (Version {Math.max(...allocations.map((a) => a.scheduleVersion || 1))})
+                      </span>
+                    ) : (
+                      <span className="tpo-badge inactive" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a' }}>
+                        Draft Version 1 (Unpublished)
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      className="tpo-btn secondary sm"
+                      onClick={handleOpenVersionsModal}
+                      title="View publication audit versions"
+                    >
+                      📜 Version History
+                    </button>
+                    {allocations.filter((a) => a.status === 'SCHEDULED').length > 0 && (
+                      <button
+                        type="button"
+                        className="tpo-btn primary sm"
+                        style={{ background: '#16a34a', borderColor: '#15803d' }}
+                        onClick={handleOpenPublishModal}
+                        title="Revalidate conflicts transactionally and publish draft schedules to candidates"
+                      >
+                        🚀 Publish Schedule
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1618,6 +1847,7 @@ export default function TpoSchedulingPage() {
                           <th>Panel &amp; Interviewer</th>
                           <th>Time Slot (Campus Local)</th>
                           <th>Source &amp; Version</th>
+                          <th>Ack Status</th>
                           <th>Status</th>
                           <th>Instructions</th>
                           <th style={{ textAlign: 'right' }}>Actions</th>
@@ -1654,13 +1884,31 @@ export default function TpoSchedulingPage() {
                             </td>
                             <td>
                               <div style={{ fontSize: '0.8125rem' }}>
-                                <span className="tpo-badge inactive" style={{ fontSize: '0.7rem' }}>
+                                <span className={`tpo-badge ${alloc.isPublished ? 'active' : 'inactive'}`} style={{ fontSize: '0.7rem' }}>
                                   v{alloc.scheduleVersion || 1} • {alloc.isPublished ? 'Published' : 'Draft'}
                                 </span>
                               </div>
                               <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>
                                 {alloc.generatedBy === 'SYSTEM_PROPOSAL' ? 'System Proposal' : 'Manual'}
                               </div>
+                              {alloc.rescheduledAt && (
+                                <div style={{ fontSize: '0.6875rem', color: '#b45309', fontWeight: 500, marginTop: '2px' }}>
+                                  Rescheduled
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              {alloc.acknowledgementCount > 0 ? (
+                                <span className="tpo-badge active" style={{ fontSize: '0.7rem' }}>
+                                  ✓ Ack'd
+                                </span>
+                              ) : alloc.isPublished ? (
+                                <span className="tpo-badge warning" style={{ fontSize: '0.7rem' }}>
+                                  Pending Ack
+                                </span>
+                              ) : (
+                                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>—</span>
+                              )}
                             </td>
                             <td>
                               <span className={`tpo-badge ${alloc.status === 'SCHEDULED' ? 'active' : 'inactive'}`}>
@@ -1671,30 +1919,42 @@ export default function TpoSchedulingPage() {
                               {alloc.notes || '—'}
                             </td>
                             <td style={{ textAlign: 'right' }}>
-                              {alloc.status === 'SCHEDULED' && (
-                                <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                                  <button
-                                    type="button"
-                                    className="tpo-btn secondary sm"
-                                    onClick={() => handleOpenAllocationModal(alloc)}
-                                  >
-                                    Reschedule
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="tpo-btn secondary sm"
-                                    style={{ color: '#b91c1c' }}
-                                    onClick={() => handleCancelAllocation(alloc)}
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              )}
-                              {alloc.status === 'CANCELLED' && (
-                                <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
-                                  Cancelled {alloc.cancellationReason ? `(${alloc.cancellationReason})` : ''}
-                                </span>
-                              )}
+                              <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                <button
+                                  type="button"
+                                  className="tpo-btn secondary sm"
+                                  onClick={() => handleOpenHistoryModal(alloc)}
+                                  title="View change history and audit timeline"
+                                >
+                                  History
+                                </button>
+                                {alloc.status === 'SCHEDULED' && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="tpo-btn secondary sm"
+                                      onClick={() => handleOpenRescheduleModal(alloc)}
+                                      title="Reschedule with conflict check and mandatory reason"
+                                    >
+                                      Reschedule
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="tpo-btn secondary sm"
+                                      style={{ color: '#b91c1c' }}
+                                      onClick={() => handleOpenCancelModal(alloc)}
+                                      title="Cancel interview allocation with mandatory reason"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </>
+                                )}
+                                {alloc.status === 'CANCELLED' && (
+                                  <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
+                                    Cancelled {alloc.cancellationReason ? `(${alloc.cancellationReason})` : ''}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -2470,6 +2730,509 @@ export default function TpoSchedulingPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Day 20: Publish Schedule Modal */}
+      {showPublishModal && (
+        <div className="tpo-modal-overlay" onClick={() => setShowPublishModal(false)}>
+          <div className="tpo-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="tpo-modal-header">
+              <h2>🚀 Publish Interview Schedule</h2>
+              <button
+                type="button"
+                className="tpo-btn secondary sm"
+                onClick={() => setShowPublishModal(false)}
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handlePublishSchedule}>
+              <div className="tpo-modal-body">
+                <p style={{ margin: '0 0 12px 0', fontSize: '0.875rem', color: '#334155' }}>
+                  You are publishing the schedule for <strong>Round {roundsForDrive.find((r) => String(r.id) === String(allocationRoundId))?.name || 'Round'}</strong>.
+                </p>
+
+                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px', marginBottom: '16px', fontSize: '0.85rem', color: '#166534' }}>
+                  <strong>Ready to Publish:</strong> {allocations.filter((a) => a.status === 'SCHEDULED').length} interview slot(s) will be published to candidate dashboards.
+                </div>
+
+                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '12px', marginBottom: '16px', fontSize: '0.85rem', color: '#92400e' }}>
+                  <strong>🔒 Transactional Conflict Revalidation (T39):</strong>
+                  <br />
+                  Before publishing, the system validates room availability, panel member registrations, and candidate schedules transactionally. If any collision exists, the publication is aborted atomically with zero partial publishes.
+                </div>
+
+                {publishConflictError && (
+                  <div className="tpo-conflict-box error" style={{ marginBottom: '16px' }}>
+                    <strong>⚠️ Publication Rejected (Conflict Found):</strong>
+                    <div style={{ whiteSpace: 'pre-wrap', marginTop: '6px', fontSize: '0.85rem' }}>
+                      {publishConflictError}
+                    </div>
+                  </div>
+                )}
+
+                <div className="tpo-form-group">
+                  <label htmlFor="publish-notes">Publication Notes (Optional)</label>
+                  <textarea
+                    id="publish-notes"
+                    className="tpo-textarea"
+                    rows="3"
+                    placeholder="e.g. Round 1 Technical interviews schedule. Please arrive 15 minutes before your slot."
+                    value={publishNotes}
+                    onChange={(e) => setPublishNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="tpo-modal-actions">
+                <button
+                  type="button"
+                  className="tpo-btn secondary"
+                  onClick={() => setShowPublishModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="tpo-btn primary"
+                  style={{ background: '#16a34a', borderColor: '#15803d' }}
+                  disabled={submitting}
+                >
+                  {submitting ? 'Validating & Publishing...' : 'Confirm & Publish Schedule'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Day 20: Published Schedule Versions Modal */}
+      {showVersionsModal && (
+        <div className="tpo-modal-overlay" onClick={() => setShowVersionsModal(false)}>
+          <div className="tpo-modal" style={{ maxWidth: '680px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="tpo-modal-header">
+              <h2>📜 Published Schedule Versions</h2>
+              <button
+                type="button"
+                className="tpo-btn secondary sm"
+                onClick={() => setShowVersionsModal(false)}
+              >
+                &times;
+              </button>
+            </div>
+            <div className="tpo-modal-body">
+              {loadingVersions ? (
+                <div style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                  Loading schedule versions...
+                </div>
+              ) : publishedVersions.length === 0 ? (
+                <div className="tpo-empty-state">
+                  <h3>No versions published yet</h3>
+                  <p>When you publish a schedule, an immutable audit version record is created here.</p>
+                </div>
+              ) : (
+                <div className="tpo-table-container">
+                  <table className="tpo-table">
+                    <thead>
+                      <tr>
+                        <th>Version</th>
+                        <th>Published At</th>
+                        <th>Published By</th>
+                        <th>Allocations</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {publishedVersions.map((v) => (
+                        <tr key={v.id}>
+                          <td>
+                            <span className="tpo-badge active">v{v.scheduleVersion}</span>
+                          </td>
+                          <td style={{ fontSize: '0.85rem' }}>{formatDateTime(v.publishedAt)}</td>
+                          <td style={{ fontSize: '0.85rem', color: '#334155' }}>{v.publishedByEmail}</td>
+                          <td style={{ fontWeight: 600 }}>{v.totalAllocations}</td>
+                          <td style={{ fontSize: '0.85rem', color: '#64748b' }}>{v.notes || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            <div className="tpo-modal-actions">
+              <button
+                type="button"
+                className="tpo-btn secondary"
+                onClick={() => setShowVersionsModal(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Day 20: Reschedule Modal (Mandatory Reason + Conflict Check) */}
+      {rescheduleModal.show && rescheduleModal.allocation && (
+        <div className="tpo-modal-overlay" onClick={() => setRescheduleModal({ ...rescheduleModal, show: false })}>
+          <div className="tpo-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="tpo-modal-header">
+              <h2>Reschedule Interview Slot (T40)</h2>
+              <button
+                type="button"
+                className="tpo-btn secondary sm"
+                onClick={() => setRescheduleModal({ ...rescheduleModal, show: false })}
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleSaveReschedule}>
+              <div className="tpo-modal-body">
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', marginBottom: '16px' }}>
+                  <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                    {rescheduleModal.allocation.studentName || rescheduleModal.allocation.studentEmail}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>
+                    Current Slot: {formatDateTime(rescheduleModal.allocation.startTime)} to {formatDateTime(rescheduleModal.allocation.endTime)}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    Current Venue: {rescheduleModal.allocation.roomName} • Panel: {rescheduleModal.allocation.panelName}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: '#b45309', marginTop: '4px', fontWeight: 500 }}>
+                    Note: Rescheduling will increment schedule version from v{rescheduleModal.allocation.scheduleVersion || 1} to v{(rescheduleModal.allocation.scheduleVersion || 1) + 1} and invalidate candidate acknowledgement.
+                  </div>
+                </div>
+
+                {rescheduleModal.error && (
+                  <div className="tpo-conflict-box error" style={{ marginBottom: '14px' }}>
+                    {rescheduleModal.error}
+                  </div>
+                )}
+
+                {rescheduleModal.conflictResult && (
+                  <div className={`tpo-conflict-box ${rescheduleModal.conflictResult.hasConflict ? 'error' : 'success'}`} style={{ marginBottom: '14px' }}>
+                    {rescheduleModal.conflictResult.hasConflict ? (
+                      <>
+                        <strong>⚠️ Scheduling Conflict Detected:</strong>
+                        <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: '0.85rem' }}>
+                          {rescheduleModal.conflictResult.details?.map((d, i) => (
+                            <li key={i}>{d}</li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : (
+                      <span>✓ Replacement slot is verified collision-free.</span>
+                    )}
+                  </div>
+                )}
+
+                <div className="tpo-form-row">
+                  <div className="tpo-form-group">
+                    <label htmlFor="resched-start">New Start Time *</label>
+                    <input
+                      id="resched-start"
+                      type="datetime-local"
+                      className="tpo-input"
+                      value={rescheduleModal.newStartTime}
+                      onChange={(e) => setRescheduleModal({ ...rescheduleModal, newStartTime: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="tpo-form-group">
+                    <label htmlFor="resched-end">New End Time *</label>
+                    <input
+                      id="resched-end"
+                      type="datetime-local"
+                      className="tpo-input"
+                      value={rescheduleModal.newEndTime}
+                      onChange={(e) => setRescheduleModal({ ...rescheduleModal, newEndTime: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="tpo-form-row">
+                  <div className="tpo-form-group">
+                    <label htmlFor="resched-room">Interview Room / Venue *</label>
+                    <select
+                      id="resched-room"
+                      className="tpo-select"
+                      value={rescheduleModal.newRoomId}
+                      onChange={(e) => setRescheduleModal({ ...rescheduleModal, newRoomId: e.target.value })}
+                      required
+                    >
+                      <option value="">-- Select Room --</option>
+                      {rooms.filter((r) => r.isActive).map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} ({r.building})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="tpo-form-group">
+                    <label htmlFor="resched-member">Interviewer (Optional)</label>
+                    <select
+                      id="resched-member"
+                      className="tpo-select"
+                      value={rescheduleModal.newPanelMemberId}
+                      onChange={(e) => setRescheduleModal({ ...rescheduleModal, newPanelMemberId: e.target.value })}
+                    >
+                      <option value="">-- Assigned Panel Pool --</option>
+                      {panels
+                        .find((p) => p.id === rescheduleModal.allocation.panelId)
+                        ?.members?.filter((m) => m.isActive)
+                        ?.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({m.email})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '14px' }}>
+                  <button
+                    type="button"
+                    className="tpo-btn secondary sm"
+                    onClick={handleCheckRescheduleConflict}
+                    disabled={rescheduleModal.checkingConflict}
+                  >
+                    {rescheduleModal.checkingConflict ? 'Checking Conflicts...' : '🔍 Check Replacement Conflicts'}
+                  </button>
+                </div>
+
+                <div className="tpo-form-group">
+                  <label htmlFor="resched-reason" style={{ color: '#991b1b', fontWeight: 600 }}>
+                    Mandatory Reason for Rescheduling *
+                  </label>
+                  <textarea
+                    id="resched-reason"
+                    className="tpo-textarea"
+                    rows="3"
+                    placeholder="e.g. Candidate medical emergency, Interviewer delayed due to faculty meeting"
+                    value={rescheduleModal.reason}
+                    onChange={(e) => setRescheduleModal({ ...rescheduleModal, reason: e.target.value })}
+                    required
+                  />
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
+                    Reason is logged in the permanent audit history and shown to the candidate.
+                  </div>
+                </div>
+
+                <div className="tpo-form-group">
+                  <label htmlFor="resched-notes">Additional Instructions / Notes</label>
+                  <textarea
+                    id="resched-notes"
+                    className="tpo-textarea"
+                    rows="2"
+                    placeholder="e.g. Please bring updated printed resume"
+                    value={rescheduleModal.notes}
+                    onChange={(e) => setRescheduleModal({ ...rescheduleModal, notes: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="tpo-modal-actions">
+                <button
+                  type="button"
+                  className="tpo-btn secondary"
+                  onClick={() => setRescheduleModal({ ...rescheduleModal, show: false })}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="tpo-btn primary"
+                  disabled={submitting}
+                >
+                  {submitting ? 'Rescheduling...' : 'Confirm Reschedule'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Day 20: Cancel Allocation Modal (Mandatory Reason + Slot Release) */}
+      {cancelModal.show && cancelModal.allocation && (
+        <div className="tpo-modal-overlay" onClick={() => setCancelModal({ ...cancelModal, show: false })}>
+          <div className="tpo-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="tpo-modal-header">
+              <h2>Cancel Interview Allocation (T40)</h2>
+              <button
+                type="button"
+                className="tpo-btn secondary sm"
+                onClick={() => setCancelModal({ ...cancelModal, show: false })}
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleConfirmCancel}>
+              <div className="tpo-modal-body">
+                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px', marginBottom: '16px' }}>
+                  <div style={{ fontWeight: 600, color: '#991b1b' }}>
+                    Candidate: {cancelModal.allocation.studentName || cancelModal.allocation.studentEmail}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: '#7f1d1d', marginTop: '2px' }}>
+                    Slot: {formatDateTime(cancelModal.allocation.startTime)} in {cancelModal.allocation.roomName}
+                  </div>
+                  <div style={{ fontSize: '0.775rem', color: '#991b1b', marginTop: '4px' }}>
+                    Cancelling this allocation immediately frees the room and interviewer slot for re-allocation, suppresses pending reminders, and notifies the candidate.
+                  </div>
+                </div>
+
+                {cancelModal.error && (
+                  <div className="tpo-conflict-box error" style={{ marginBottom: '14px' }}>
+                    {cancelModal.error}
+                  </div>
+                )}
+
+                <div className="tpo-form-group">
+                  <label htmlFor="cancel-reason" style={{ color: '#991b1b', fontWeight: 600 }}>
+                    Mandatory Cancellation Reason *
+                  </label>
+                  <textarea
+                    id="cancel-reason"
+                    className="tpo-textarea"
+                    rows="3"
+                    placeholder="e.g. Candidate withdrew application, Candidate absent / unreachable, Drive cancelled by company"
+                    value={cancelModal.reason}
+                    onChange={(e) => setCancelModal({ ...cancelModal, reason: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="tpo-modal-actions">
+                <button
+                  type="button"
+                  className="tpo-btn secondary"
+                  onClick={() => setCancelModal({ ...cancelModal, show: false })}
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  className="tpo-btn primary"
+                  style={{ background: '#dc2626', borderColor: '#b91c1c' }}
+                  disabled={submitting}
+                >
+                  {submitting ? 'Cancelling...' : 'Confirm Cancellation'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Day 20: History Timeline Modal (Previous vs New Slot, Actor, Timestamp, Reason) */}
+      {historyModal.show && historyModal.allocation && (
+        <div className="tpo-modal-overlay" onClick={() => setHistoryModal({ ...historyModal, show: false })}>
+          <div className="tpo-modal" style={{ maxWidth: '720px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="tpo-modal-header">
+              <div>
+                <h2>Audit &amp; Change History Timeline</h2>
+                <div style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '2px' }}>
+                  Candidate: <strong>{historyModal.allocation.studentName || historyModal.allocation.studentEmail}</strong> • Round {historyModal.allocation.roundName}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="tpo-btn secondary sm"
+                onClick={() => setHistoryModal({ ...historyModal, show: false })}
+              >
+                &times;
+              </button>
+            </div>
+            <div className="tpo-modal-body">
+              {historyModal.loading ? (
+                <div style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                  Loading history timeline...
+                </div>
+              ) : historyModal.error ? (
+                <div className="tpo-conflict-box error">{historyModal.error}</div>
+              ) : historyModal.history.length === 0 ? (
+                <div className="tpo-empty-state">
+                  <h3>No change history</h3>
+                  <p>No changes or actions have been logged for this allocation yet.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', borderLeft: '2px solid #e2e8f0', paddingLeft: '16px', marginLeft: '6px' }}>
+                  {historyModal.history.map((h) => (
+                    <div key={h.id} style={{ position: 'relative' }}>
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: '-23px',
+                          top: '6px',
+                          width: '12px',
+                          height: '12px',
+                          borderRadius: '50%',
+                          background:
+                            h.actionType === 'PUBLISHED'
+                              ? '#3b82f6'
+                              : h.actionType === 'RESCHEDULED'
+                              ? '#f59e0b'
+                              : '#ef4444',
+                          border: '2px solid #ffffff',
+                        }}
+                      />
+                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 14px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
+                          <span className={`tpo-badge ${h.actionType === 'PUBLISHED' ? 'active' : h.actionType === 'RESCHEDULED' ? 'warning' : 'inactive'}`}>
+                            {h.actionType} (v{h.scheduleVersion})
+                          </span>
+                          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                            {formatDateTime(h.createdAt)}
+                          </span>
+                        </div>
+
+                        {h.actionType === 'RESCHEDULED' && (
+                          <div style={{ fontSize: '0.8125rem', margin: '6px 0', color: '#334155' }}>
+                            <div>
+                              <strong>Previous Slot:</strong> {formatDateTime(h.previousStartTime)} to {formatDateTime(h.previousEndTime)} in {h.previousRoomName || 'Room'}
+                              {h.previousMemberName ? ` (${h.previousMemberName})` : ''}
+                            </div>
+                            <div style={{ marginTop: '2px' }}>
+                              <strong>Updated Slot:</strong> {formatDateTime(h.newStartTime)} to {formatDateTime(h.newEndTime)} in {h.newRoomName || 'Room'}
+                              {h.newMemberName ? ` (${h.newMemberName})` : ''}
+                            </div>
+                          </div>
+                        )}
+
+                        {h.actionType === 'CANCELLED' && h.previousStartTime && (
+                          <div style={{ fontSize: '0.8125rem', margin: '6px 0', color: '#334155' }}>
+                            <strong>Cancelled Slot:</strong> {formatDateTime(h.previousStartTime)} in {h.previousRoomName}
+                          </div>
+                        )}
+
+                        {h.reason && (
+                          <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: '4px' }}>
+                            <strong>Reason:</strong> {h.reason}
+                          </div>
+                        )}
+
+                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '6px' }}>
+                          Actor: <strong>{h.actorEmail}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="tpo-modal-actions">
+              <button
+                type="button"
+                className="tpo-btn secondary"
+                onClick={() => setHistoryModal({ ...historyModal, show: false })}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

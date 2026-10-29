@@ -106,6 +106,20 @@ public interface InterviewAllocationRepository extends JpaRepository<InterviewAl
 
     List<InterviewAllocation> findByRound_Id(Long roundId);
 
+    List<InterviewAllocation> findByRound_IdAndStatus(Long roundId, String status);
+
+    @Query("""
+        SELECT a FROM InterviewAllocation a
+        JOIN FETCH a.student s
+        JOIN FETCH a.room r
+        JOIN FETCH a.panel p
+        LEFT JOIN FETCH a.panelMember m
+        WHERE a.round.id = :roundId
+          AND a.status = 'SCHEDULED'
+        ORDER BY a.startTime ASC, a.id ASC
+    """)
+    List<InterviewAllocation> findScheduledByRoundIdWithDetails(@Param("roundId") Long roundId);
+
     List<InterviewAllocation> findByRound_IdAndProposalStatus(Long roundId, String proposalStatus);
 
     @Query("""

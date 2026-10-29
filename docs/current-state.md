@@ -3,8 +3,8 @@
 **Last Updated:** October 29, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 18 Implementation & Verification (T35 & T36 Fully Completed; Day 19 Pending Explicit Authorization)<br/>
-**Next Target (Handbook):** Day 19 — T37: Candidate self-scheduling window (Day 19 NOT started)<br/>
+**Current Authorized Scope:** Day 20 Implementation & Verification (T39 & T40 Fully Completed; Day 21 Pending Explicit Authorization)<br/>
+**Next Target (Handbook):** Day 21 — T41: Attendance marking & T42: Candidate feedback collection (Day 21 NOT started)<br/>
 
 ---
 
@@ -14,28 +14,29 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 * **Day 1 through Day 17 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
 * **Day 18 (T35) — Scheduling Resource Model — Implemented & Verified:**
-  - **Migration & Schema (`V26__create_scheduling_resources.sql`):** Creates structured tables: `interview_rooms`, `interview_panels`, `interview_panel_members`, and `interview_availability_slots`. Start and end times use MySQL `DATETIME(6) NOT NULL` to preserve campus-local wall-clock calendar time (IST / UTC+5:30) without UTC shifting, mapping directly to Java `LocalDateTime`. Enforces table-level check constraint `chk_interview_availability_slots_time_order CHECK (end_time > start_time)`.
-  - **JPA Entities & Spring Data Repositories:** Implemented `InterviewRoom`, `InterviewPanel` (with optional links to `DriveDraft` and `DriveRound`), `InterviewPanelMember` (unique constraint on `(panel_id, email)`), and `InterviewAvailabilitySlot`.
-  - **Service-Layer Business Rules (`SchedulingResourceService`):** Enforces half-open interval overlap detection (`start1 < end2 && end1 > start2`), permits adjacent intervals, filters inactive resources.
+  - Migration & Schema (`V26__create_scheduling_resources.sql`): `interview_rooms`, `interview_panels`, `interview_panel_members`, and `interview_availability_slots`. Start and end times use MySQL `DATETIME(6) NOT NULL` (campus-local wall-clock time) and check constraint `chk_interview_availability_slots_time_order CHECK (end_time > start_time)`.
+  - Service-Layer Business Rules (`SchedulingResourceService`): Enforces half-open interval overlap detection (`start1 < end2 && end1 > start2`), permits adjacent intervals, filters inactive resources.
 * **Day 18 (T36) — Conflict-Safe Availability and Locks — Implemented & Verified:**
-  - **Migration & Schema (`V27__create_interview_allocations.sql`):** Creates `interview_allocations` table with foreign keys (`drive_drafts`, `drive_rounds`, `drive_applications`, `users` [student & allocatedBy], `interview_panels`, `interview_panel_members`, `interview_rooms`), MySQL `DATETIME(6) NOT NULL` timestamps, check constraint `chk_interview_allocations_time_order CHECK (end_time > start_time)`, and composite indexes `idx_allocations_room_time`, `idx_allocations_student_time`, `idx_allocations_member_time`, and `idx_allocations_round_status` for rapid half-open range queries.
-  - **JPA Entities & Repositories (`InterviewAllocation.java`, `InterviewAllocationRepository.java`):** Implemented half-open interval overlap queries (`findOverlappingRoomAllocations`, `findOverlappingStudentAllocations`, `findOverlappingMemberAllocations`) and detail-fetching queries. Added pessimistic write lock query `findByIdForUpdate` to `InterviewRoomRepository`, `InterviewPanelRepository`, and `InterviewPanelMemberRepository`. Added `hasCoveringActiveAvailabilitySlot` query to `InterviewAvailabilitySlotRepository`.
-  - **Concurrency Architecture & Locking (`SchedulingAllocationService.java`):**
-    - **Canonical Deterministic Lock Order:** `Room` -> `Panel` -> `PanelMember` -> `Student` strictly prevents circular waits and deadlocks across concurrent multi-resource allocation requests.
-    - **Pessimistic Row Locking:** Employs `PESSIMISTIC_WRITE` row locks before evaluating interval overlap queries within `@Transactional(isolation = Isolation.READ_COMMITTED)` transactions.
-    - **Comprehensive Eligibility & Integrity Validations:** Interval order (`end > start`), drive active/published, round unpublished, student applied and not withdrawn, round prerequisite qualification (`QUALIFIED` in previous round for round > 1), active resource status, interviewer availability window coverage, no duplicate active round allocation.
-    - **Bounded Deadlock Retry:** `allocateInterviewWithRetry` executes within `TransactionTemplate` (propagation `REQUIRED`) with exponential backoff and jitter (up to 3 retries) to gracefully handle transient database locking contention.
-    - **Read-Only Conflict Preview:** `checkConflict(request)` evaluates all resource conflicts without mutating database or taking locks.
-    - **Full Allocation Lifecycle:** Create, list by round, list by drive, get by ID, update/reschedule (excluding self-allocation from conflict checks), and cancel with mandatory audit reason.
-  - **REST API & Exception Handling (`TpoSchedulingController.java`, `GlobalExceptionHandler.java`):**
-    - Exposes 7 allocation endpoints: `POST /api/tpo/scheduling/allocations`, `POST /api/tpo/scheduling/allocations/check-conflict`, `GET /api/tpo/scheduling/rounds/{roundId}/allocations`, `GET /api/tpo/scheduling/drives/{driveId}/allocations`, `GET /api/tpo/scheduling/allocations/{id}`, `PUT /api/tpo/scheduling/allocations/{id}`, `POST /api/tpo/scheduling/allocations/{id}/cancel`.
-    - Custom `SchedulingConflictException` returns structured HTTP 409 Conflict with `conflictType` (`ROOM_CONFLICT`, `STUDENT_CONFLICT`, `INTERVIEWER_CONFLICT`, `DUPLICATE_STUDENT_ROUND_ALLOCATION`, `INVALID_TIME_INTERVAL`, etc.).
-  - **Frontend UI & API Client (`TpoSchedulingPage.jsx`, `TpoSchedulingPage.css`, `authApi.js`):**
-    - Added 4th tab "Interview Allocations" to `/tpo/scheduling`.
-    - Drive & round selectors, live allocation status badges (`SCHEDULED`, `COMPLETED`, `CANCELLED`, `RESCHEDULED`, `NO_SHOW`).
-    - Allocation creation modal with interactive pre-flight live conflict check button and real-time visual feedback (`.tpo-conflict-box.error`, `.tpo-conflict-box.success`).
-    - Cancellation modal with mandatory reason prompt.
-    - Accessible ARIA labels and clean mobile/desktop responsive layout.
+  - Migration & Schema (`V27__create_interview_allocations.sql`): `interview_allocations` table with composite indexes for range queries and `PESSIMISTIC_WRITE` locks.
+  - Concurrency Architecture & Locking (`SchedulingAllocationService.java`): Canonical deterministic lock order (`Room` -> `Panel` -> `PanelMember` -> `Student`) strictly preventing circular deadlocks.
+  - Bounded deadlock retry with jitter, conflict check endpoint, cancellation with mandatory reason.
+* **Day 19 (T37) — Manual Schedule Allocation & Candidate Queue — Implemented & Verified:**
+  - Migration `V28__add_draft_proposal_to_allocations.sql`: adds draft versioning and publication flags (`is_published`, `schedule_version`, `generated_by`, `proposal_status`).
+  - Candidate Scheduling Queue (`GET /api/tpo/scheduling/rounds/{roundId}/queue`) delivering qualified candidates with allocation state.
+  - Student privacy invariant: `StudentScheduleController.java` strictly conceals draft allocations (`is_published = true` only).
+* **Day 19 (T38) — Deterministic Schedule Proposal — Implemented & Verified:**
+  - `DeterministicScheduleProposalService.java`: deterministic matching algorithm with unallocated diagnostics and idempotency.
+  - TPO Proposal Review UI supporting individual accept, edit, reject (with reason prompt), accept-all, and clear-all.
+* **Day 20 (T39) — Schedule Publication & Candidate Acknowledgement — Implemented & Verified:**
+  - Migration `V29__create_published_schedules_acknowledgements_history.sql`: `published_schedule_versions`, `schedule_acknowledgements`, and `interview_allocation_history` tables.
+  - Atomic publication (`POST /api/tpo/scheduling/rounds/{roundId}/publish`): transactional conflict revalidation with rollback on collision, publishes allocations, records version metadata, and enqueues reminder notifications.
+  - Candidate acknowledgement (`POST /api/student/schedules/{allocationId}/acknowledge`): student self-service acknowledgement with unique constraint `(student_id, allocation_id, schedule_version)`.
+  - Student UI (`StudentSchedulePage.jsx`, `/schedules`): interview slot cards, venue, panel details, and interactive acknowledgement button.
+* **Day 20 (T40) — Rescheduling & Cancellation History — Implemented & Verified:**
+  - Rescheduling API (`POST /api/tpo/scheduling/allocations/{id}/reschedule`): mandatory reason, pessimistic locking conflict checks, increments `schedule_version`, invalidates student acknowledgement, suppresses stale reminder jobs.
+  - Cancellation API (`POST /api/tpo/scheduling/allocations/{id}/cancel`): mandatory reason, sets `status = 'CANCELLED'`, releases slots and rooms, records audit event.
+  - Audit History Timeline APIs (`GET /api/tpo/scheduling/allocations/{id}/history`, `GET /api/student/schedules/{allocationId}/history`): chronological timeline of changes with actors and reasons.
+  - Student UI reschedule awareness: "Changed" badge, previous slot summary banner, and acknowledgement reset prompting re-acknowledgement.
 
 ---
 
@@ -43,43 +44,48 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn test`.
-* **Result:** **283 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **298 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
-  * 257 pre-existing tests across Days 1 through 18 (T35).
-  * 26 automated tests added for Day 18 T36:
-    * `SchedulingAllocationConcurrencyTest`: 5 multi-threaded tests verifying deterministic locking, concurrent same-room rejection, concurrent same-student rejection, concurrent same-interviewer rejection, adjacent slot allowance, and bounded retry resilience.
-    * `SchedulingAllocationServiceTest`: 14 tests verifying prerequisite validation, availability slot coverage, duplicate round allocation rejection, room overlap, student overlap, interviewer overlap, adjacent non-overlapping slots, update exclusion of self, bounded retry on contention, and cancellation lifecycle.
-    * `TpoAllocationControllerIntegrationTest`: 7 MockMvc integration tests verifying allocation creation (201 Created), conflict preview (200 OK), round allocations retrieval, single allocation retrieval, update, cancellation, and HTTP 409 conflict mapping.
+  * 283 pre-existing tests across Days 1 through 18.
+  * 7 tests added for Day 19 (T37 & T38): `DeterministicScheduleProposalServiceTest`, `SchedulingQueueAndStudentScheduleTest`.
+  * 8 tests added for Day 20 (T39 & T40):
+    * `SchedulePublicationAndAcknowledgementTest`: 4 integration tests verifying atomic conflict revalidation with rollback, student draft isolation, idempotent candidate acknowledgement, and cross-student tampering protection.
+    * `ScheduleReschedulingAndHistoryTest`: 4 integration tests verifying mandatory reason requirement, lock-safe conflict check on reschedule, acknowledgement invalidation, stale reminder suppression, and audit history timeline recording.
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **26 tests pass, 0 failures**:
-  * `test/scheduling-resource-lifecycle.test.mjs`: 4 tests verifying `TpoSchedulingPage` layout, header, tabs (including Allocations tab), and accessibility labels.
-  * `test/scheduling-queue-proposal.test.mjs`: 3 tests verifying Candidate Scheduling Queue, deterministic proposal actions, draft versioning badges, and tab list.
+* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **31 tests pass, 0 failures across 6 suites**:
+  * `test/schedule-publication-acknowledgement.test.mjs`: 2 tests verifying student schedule rendering, acknowledgement flow, and publication modals.
+  * `test/schedule-rescheduling-history.test.mjs`: 3 tests verifying reschedule modal with mandatory reason, changed badges, and history timeline.
+  * `test/scheduling-resource-lifecycle.test.mjs`: 4 tests.
+  * `test/scheduling-queue-proposal.test.mjs`: 3 tests.
   * `test/result-reconciliation-modals.test.mjs`: 9 tests.
   * `test/publication-modal-lifecycle.test.mjs`: 10 tests.
 * **Linting:** `npm run lint` (oxlint) -> 0 errors.
-* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 1.84s (1,926 modules transformed).
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 2.08s (1,927 modules transformed).
 
 ### Runtime Services & Live Localhost API Testing
 * **Backend (`http://localhost:8081`):** Active on Tomcat port 8081 connected to MySQL 8.4 container on port 3307 and Mailpit on port 1025.
 * **Frontend (`http://localhost:5173/`):** Active on Vite dev server.
-* **Live Localhost E2E API Verification (`scratch/test-day18-t36.ps1`):**
+* **Live Localhost E2E API Verification (`scratch/test-day20.ps1`):**
   1. Authenticated session login as TPO (`241513@kit.ac.in`).
-  2. Created interview room via `POST /api/tpo/scheduling/rooms`.
-  3. Created interview panel via `POST /api/tpo/scheduling/panels`.
-  4. Added interviewer member via `POST /api/tpo/scheduling/panels/{id}/members`.
-  5. Created interviewer availability slot (09:00 to 17:00) via `POST /api/tpo/scheduling/members/{id}/availability`.
-  6. Verified conflict preview returned `hasConflict = false` for 10:00 to 11:00.
-  7. Allocated interview for Student 3 (qualified in Round 1) via `POST /api/tpo/scheduling/allocations` -> 201 Created with status `SCHEDULED`.
-  8. Verified conflict preview returned `hasConflict = true` for Student 5 on overlapping room interval (10:30 to 11:30).
-  9. Attempted allocation of overlapping room interval for Student 5 -> Rejected with HTTP 409 Conflict (`ROOM_CONFLICT`).
-  10. Cancelled allocation via `POST /api/tpo/scheduling/allocations/{id}/cancel` -> Status `CANCELLED`.
-  11. Verified conflict check after cancellation returned `hasConflict = false` (slot cleanly released).
+  2. Authenticated session login as Student (`241538@kit.ac.in`).
+  3. Created rooms, panel, member, and availability slots.
+  4. Allocated candidate into slot -> Status `SCHEDULED`, `isPublished: false`.
+  5. Verified draft allocation is completely invisible to candidate prior to publication.
+  6. Published schedule via `POST /api/tpo/scheduling/rounds/2/publish` -> Version 1 published.
+  7. Verified student now sees published allocation in `GET /api/student/schedules`.
+  8. Student acknowledged schedule slot via `POST /api/student/schedules/{id}/acknowledge` -> Confirmed and idempotent.
+  9. Rescheduled allocation with mandatory reason via `POST /api/tpo/scheduling/allocations/{id}/reschedule` -> Version 2.
+  10. Verified student view: `isChanged: true`, `isAcknowledged: false`, previous slot summary visible.
+  11. Verified audit history timeline (`GET /api/tpo/scheduling/allocations/{id}/history`) with PUBLISHED and RESCHEDULED events.
+  12. Student retrieved own history timeline.
+  13. Cancelled allocation with mandatory reason via `POST /api/tpo/scheduling/allocations/{id}/cancel`.
+  14. Verified cancellation recorded in immutable audit log.
 * **Manual UI Browser Note:** Browser automated subagent was unable to launch due to CDN download constraints in this sandbox; live API end-to-end verification performed against active Spring Boot runtime, and browser GUI interactions are noted per protocol as **NOT VERIFIED via Playwright automation (tested via live API on running server)**.
 
 ---
 
-## 3. Day-by-Day Milestone Summary (Days 1–16)
+## 3. Day-by-Day Milestone Summary (Days 1–20)
 
 - **Day 1 — T01 + T02:** Project scope freeze, modular monolith architecture contract (`docs/adr/0001-architecture.md`), non-goals (no CTC blocking, no microservices/Kafka/Redis), workspace bootstrap (Java 21, Spring Boot, React 19 + Vite, EditorConfig).
 - **Day 2 — T03 + T04:** Database foundation (`docker-compose.yml`, MySQL 8.4 on port 3307, Mailpit, Flyway V1–V3 migrations, JPA BaseEntity auditing, `docs/db-conventions.md`), responsive UI shell (`src/components/AppShell`, tokens, responsive layout across mobile/tablet/desktop).
@@ -107,85 +113,64 @@ PlacementDesk is a single-college placement management modular monolith built wi
 - **Day 16 — T31 + T32:**
   - **T31:** CSV error review and expiry (`V24__update_csv_staging_lifecycle.sql` updating batch check constraint to `UPLOADED`, `VALIDATED_WITH_ERRORS`, `READY`, `EXPIRED`, `PUBLISHED` and adding `version` column, `exportErrorRowsCsv` generating sanitized error-report CSV, `CsvStagingBatchExpiryScheduler` hourly cleanup, re-upload batch immutability, `TpoDriveRoundsPage.jsx` "Only show errors" filter and error report download).
   - **T32:** Safe CSV import publication (`POST .../batches/{batchId}/publish`, `PublishStagedResultsRequest.java`, optimistic locking on batch and round version, pre-publication live DB revalidation, atomic transaction writing round results and application status cascades, idempotency guards, missing students non-rejection rule, and post-commit companion email enqueueing).
-- **Post-Day 16 Defect Resolution (Ordered Drive Rounds 500 Error):**
-  - **Identified Failure:** `GET /api/tpo/drives/{driveId}/rounds` and `POST /api/tpo/drives/{driveId}/rounds` threw `java.sql.SQLSyntaxErrorException: Unknown column 'created_by' in 'field list'` in MySQL.
-  - **Root Cause:** `DriveRound.java`, `DriveRoundResult.java`, and `CsvResultStagingBatch.java` extended `BaseEntity.java` which assumed `created_by` and `updated_by` columns. The Flyway migrations (`V21__create_drive_rounds.sql`, `V22__add_version_to_drive_rounds.sql`, `V23__create_csv_result_staging.sql`, `V24__update_csv_staging_lifecycle.sql`) only contain `created_at` and `updated_at` (audit actor tracking is handled via relational keys: `drive_round_audit_logs.performed_by`, `drive_round_results.entered_by_user_id`, `csv_result_staging_batches.uploaded_by_user_id`).
-  - **Fix Applied:** Decoupled `DriveRound`, `DriveRoundResult`, and `CsvResultStagingBatch` from `BaseEntity`, retaining `@EntityListeners(AuditingEntityListener.class)` with `@CreatedDate createdAt` and `@LastModifiedDate updatedAt`.
-  - **Verification:** Unit and integration tests (218 tests, 0 failures), frontend lint and build clean, live curl tests against running MySQL 8.4 backend on port 8081 verified HTTP 200 OK on empty rounds and HTTP 201 CREATED with persistence in `drive_rounds` and `drive_round_audit_logs`.
-- **Post-Day 16 Defect Resolution (Round Publication Preview Modal Lifecycle):**
-  - **Identified Bug:** On `/tpo/drives/{driveId}/rounds`, clicking "Confirm & Automatically Publish" in the Round Publication Preview modal successfully published round results on the backend, but the modal was not safely protected against rapid duplicate submissions, button text was mismatched ("Confirm & Atomically Publish"), errors were not surfaced inside the modal upon failure, and round/participant state synchronization needed immediate modal closure on confirmed success.
-  - **Root Cause & Fix Applied:**
-    1. Added `if (!selectedRound || submitting) return;` guard to prevent duplicate in-flight publication requests.
-    2. Updated button text and status to `{submitting ? 'Publishing...' : 'Confirm & Automatically Publish'}`.
-    3. Disabled Cancel, Close (`✕`), and backdrop dismiss actions during active submission.
-    4. Automatically closed modal (`setShowPreviewModal(false); setPreviewData(null);`) immediately upon confirmed backend publication response, followed by state refreshes via `setSelectedRound`, `loadRounds()`, and `loadParticipants()`.
-    5. Added error banner inside the modal body on publication rejection so the user can see actual failure causes and retry.
-    6. Synchronized `selectedRound` in `loadRounds` to prevent stale UI state.
-  - **Verification:** Added frontend lifecycle tests (`frontend/test/publication-modal-lifecycle.test.mjs`, 3 passing), added backend conflict test in `TpoDriveRoundControllerTest.java` (11 passing), verified full backend test suite (219 passed, 0 failures), frontend lint (0 errors) and build (519ms).
-
-- **Master Day 1–16 System Audit & Defense-in-Depth Security Hardening:**
-  - **Identified Area:** Spring Security filter chain lacked perimeter role matcher for `.requestMatchers("/api/student/**")`, relying solely on method-level `@PreAuthorize("hasRole('STUDENT')")` and `.anyRequest().authenticated()`.
-  - **Hardening Applied:** Added explicit `.requestMatchers("/api/student/**").hasRole("STUDENT")` to `SecurityConfig.java` to enforce perimeter-level authorization matching `/api/admin/**` and `/api/tpo/**`.
-  - **End-to-End Verification:**
-    - Live curl/Node checks verified perimeter rejection (HTTP 403) on unauthenticated access across all student, TPO, and admin endpoints.
-    - Authenticated session verification confirmed student users can access all student endpoints (`/profile`, `/applications`, `/drives`, `/resumes`, `/academics`, `/timeline`) while strictly blocked (HTTP 403) from TPO endpoints (`/api/tpo/drives/4/rounds`, `/api/admin/accounts/pending`).
-    - Full test suite: 219 tests passed (0 failures, 0 errors, 0 skipped).
-    - Frontend lint: 0 errors. Frontend build: clean production bundle in 535ms.
-    - Handbook SHA-256 integrity: strictly preserved (`0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE`).
-
 - **Day 18 — T35 + T36:**
   - **T35:** Scheduling Resource Management (`V27__create_scheduling_resources.sql`, `InterviewRoom.java`, `InterviewPanel.java`, `InterviewPanelMember.java`, `InterviewAvailabilitySlot.java`, `SchedulingResourceService.java`, `TpoSchedulingController.java`, and UI in `TpoSchedulingPage.jsx`).
   - **T36:** Conflict-Safe Interview Allocations (`InterviewAllocation.java`, `SchedulingAllocationService.java`, Pessimistic locking `PESSIMISTIC_WRITE` on rooms, panels, interviewers, and students, live conflict check endpoint, reschedules, cancellations, slot releases, and concurrency tests).
 - **Day 19 — T37 + T38:**
   - **T37 — Manual Schedule Allocation:**
     - Migration `V28__add_draft_proposal_to_allocations.sql` adding `is_published` (default `false`), `schedule_version` (default `1`), `generated_by` (default `'MANUAL'`), and `proposal_status` (default `'ACCEPTED'`) with index `idx_allocations_round_published` and `idx_allocations_student_published`.
-    - `InterviewAllocation.java` entity updated with draft versioning, proposal provenance, and publication flags.
-    - Candidate Scheduling Queue API (`GET /api/tpo/scheduling/rounds/{roundId}/queue`) delivering qualified candidates from application submissions (Round 1) or prerequisite round qualifications (Round N) with allocated status, room, and slot information.
-    - Candidate Scheduling Queue UI integrated in `TpoSchedulingPage.jsx` allowing manual scheduling with prefilled candidate selection.
-    - Student-side draft interview privacy enforced via `StudentScheduleController.java` (`GET /api/student/schedules`, `GET /api/student/schedules/applications/{applicationId}`) strictly filtering `isPublished = true`.
+    - Candidate Scheduling Queue API (`GET /api/tpo/scheduling/rounds/{roundId}/queue`) delivering qualified candidates with allocated status, room, and slot information.
+    - Candidate Scheduling Queue UI integrated in `TpoSchedulingPage.jsx`.
+    - Student draft privacy enforced via `StudentScheduleController.java` strictly filtering `isPublished = true`.
   - **T38 — Deterministic Schedule Proposal:**
     - Deterministic scheduling algorithm in `DeterministicScheduleProposalService.java`: sorts qualified candidates deterministically (`rollNumber ASC, id ASC`), checks active panel interviewer availability slots, respects existing confirmed allocations, and assigns earliest non-conflicting time slot and room.
-    - Proposals stored with `generated_by = 'SYSTEM_PROPOSAL'` and `proposal_status = 'PROPOSED'`.
-    - Endpoints implemented: `POST /api/tpo/scheduling/rounds/{roundId}/proposals/generate`, `GET /api/tpo/scheduling/rounds/{roundId}/proposals`, `POST /api/tpo/scheduling/proposals/{id}/accept`, `POST /api/tpo/scheduling/proposals/{id}/reject`, `POST /api/tpo/scheduling/rounds/{roundId}/proposals/accept-all`, and `DELETE /api/tpo/scheduling/rounds/{roundId}/proposals`.
+    - Endpoints: generate proposals, list proposals, accept proposal, reject proposal, accept all, and clear all.
     - TPO Proposal Review UI in `TpoSchedulingPage.jsx` supporting individual slot accept, edit/adjust, reject (with reason prompt), accept all, and clear all.
-    - Clear unallocated candidate diagnostic reporting displaying reasons (e.g. `CAPACITY_EXHAUSTED`, `NO_INTERVIEWER_AVAILABILITY`) when slots or rooms are insufficient.
-    - Replay idempotency: verified that identical inputs produce the exact same proposed schedule.
+- **Day 20 — T39 + T40:**
+  - **T39 — Schedule Publication and Acknowledgements:**
+    - Migration `V29__create_published_schedules_acknowledgements_history.sql`: `published_schedule_versions`, `schedule_acknowledgements`, and `interview_allocation_history`.
+    - Publication API `POST /api/tpo/scheduling/rounds/{roundId}/publish` with transactional conflict revalidation and atomic rollback upon collision.
+    - Student schedule page with interactive "Acknowledge" button (`POST /api/student/schedules/{allocationId}/acknowledge`) backed by unique constraint `(student_id, allocation_id, schedule_version)`.
+    - Asynchronous reminder enqueueing for current version via `JobQueueService.enqueueAfterCommit`.
+  - **T40 — Rescheduling and Cancellation History:**
+    - Rescheduling API `POST /api/tpo/scheduling/allocations/{id}/reschedule` with mandatory reason, pessimistic locking conflict checks, incremented `schedule_version`, `rescheduled_at` timestamp, and candidate acknowledgement invalidation.
+    - Cancellation API `POST /api/tpo/scheduling/allocations/{id}/cancel` with mandatory reason, `status = 'CANCELLED'`, slot release, and immutable audit logging.
+    - Audit history timeline endpoints (`GET /api/tpo/scheduling/allocations/{id}/history`, `GET /api/student/schedules/{allocationId}/history`).
+    - Stale schedule version reminders suppressed in `ReminderJobHandler`.
+    - Student UI displays prominent "Changed" badge, previous slot summary, and acknowledgement reset.
 
 ---
 
 ## 4. Protected Files & Working Tree State
 
 * Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256: `0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE` verified).
-* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-19-complete-notes.md`) remain local-only and ignored by `.gitignore`.
+* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-20-complete-notes.md`) remain local-only and ignored by `.gitignore`.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 
 ---
 
 ## 5. Verification Commands & Test Results
 
-* **Backend Test Suite (Targeted Proposal Service):** `cd backend && mvn test -Dtest=DeterministicScheduleProposalServiceTest` (3 tests passed)
-* **Backend Test Suite (Targeted Queue & Student Privacy):** `cd backend && mvn test -Dtest=SchedulingQueueAndStudentScheduleTest` (4 tests passed)
-* **Backend Test Suite (Full):** `cd backend && mvn test` (290 tests passed, 0 failures, 0 errors, 0 skipped)
-* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (26 tests passed, 0 failures across 4 suites)
+* **Backend Test Suite (Targeted Day 20 Tests):** `cd backend && mvn test -Dtest=SchedulePublicationAndAcknowledgementTest,ScheduleReschedulingAndHistoryTest` (8 tests passed)
+* **Backend Test Suite (Full):** `cd backend && mvn test` (298 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
+* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (31 tests passed, 0 failures across 6 suites)
 * **Testing Guidelines & Naming Standards:** Documented in `docs/testing-guidelines.md` (domain-based test naming, shared mock helpers, lifecycle test structure).
 * **Frontend Lint:** `cd frontend && npm run lint` (0 errors)
-* **Frontend Production Build:** `cd frontend && npm run build` (1925 modules transformed, clean bundle in 2.05s)
-* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day19.ps1"` (100% verified against MySQL on port 3307 and Spring Boot on port 8081)
+* **Frontend Production Build:** `cd frontend && npm run build` (1927 modules transformed, clean bundle in 2.08s)
+* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day20.ps1"` (100% verified across all 14 steps against MySQL on port 3307 and Spring Boot on port 8081)
 * **Browser Automation Limitation:** Playwright driver installation fails with HTTP 404 from azureedge CDN due to sandboxed environment network restrictions; manual GUI behavior was verified via frontend component unit tests, SSR rendering, and live REST API integration tests.
 
 ---
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 20 — T39 & T40** (Pending Explicit Approval)
-* **Scope for Day 20:**
-  - **T39 — Schedule publication and acknowledgements:**
-    - Schedule publication action version increments (`schedule_version` v1, v2) and toggles `is_published = true`.
-    - Student dashboard timeline integration displaying interview slot, room/venue, interviewer panel, and instructions.
-    - Student acknowledge button with confirmation timestamp (`acknowledged_at`).
-  - **T40 — Automated reminder and calendar feed (ICS):**
-    - Calendar feed endpoints (`/api/student/calendar.ics`, `/api/interviewer/calendar.ics`).
-    - Reminder job enqueueing (24h and 2h before interview start).
-    - Email notification template with date, time, venue, and instructions.
-* **Stop Gate:** Day 19 (T37 & T38) is completely implemented, verified, and committed. Day 20 must NOT be started until explicit user authorization.
-* **Handbook Reference:** Lines 1175–1235 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Next Authorized Task:** **Day 21 — T41 & T42** (Pending Explicit Approval)
+* **Scope for Day 21:**
+  - **T41 — Attendance marking & interview progress tracking:**
+    - Real-time attendance logging for candidates and panel interviewers (`CHECKED_IN`, `IN_PROGRESS`, `COMPLETED`, `ABSENT`).
+    - QR code check-in or manual TPO roster check-in modal.
+  - **T42 — Candidate feedback and evaluation rubric submission:**
+    - Structured evaluation rubric (Technical, Communication, Problem Solving, Cultural Fit).
+    - Interviewer scorecard submission and locking.
+* **Stop Gate:** Day 20 (T39 & T40) is completely implemented, verified, and committed. Day 21 must NOT be started until explicit user authorization.
+* **Handbook Reference:** Lines 1237–1295 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`

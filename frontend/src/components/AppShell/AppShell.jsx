@@ -52,6 +52,12 @@ const NAV_ITEMS = [
      icon: ClipboardCheck,
      roles: ['STUDENT'],
    },
+   {
+     label: 'My schedules',
+     path: '/schedules',
+     icon: Calendar,
+     roles: ['STUDENT'],
+   },
   {
     label: 'Students',
     path: '/admin/students',

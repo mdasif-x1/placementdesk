@@ -86,6 +86,12 @@ public class InterviewAllocation {
     @Column(length = 255)
     private String notes;
 
+    @Column(name = "cancellation_reason", length = 255)
+    private String cancellationReason;
+
+    @Column(name = "rescheduled_at")
+    private LocalDateTime rescheduledAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "allocated_by_user_id")
     private User allocatedBy;

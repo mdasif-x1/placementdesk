@@ -20,6 +20,11 @@ import com.placementdesk.placementdesk_backend.scheduling.dto.UpdateAllocationRe
 import com.placementdesk.placementdesk_backend.scheduling.dto.GenerateProposalRequest;
 import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleProposalResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleQueueParticipantResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.PublishScheduleRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.PublishScheduleResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.RescheduleAllocationRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.AllocationHistoryResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.PublishedScheduleVersionResponse;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingResourceService;
 import java.security.Principal;
@@ -344,5 +349,43 @@ public class TpoSchedulingController {
     ) {
         allocationService.clearProposalsForRound(roundId);
         return ResponseEntity.ok(Map.of("message", "All unaccepted proposals cleared successfully"));
+    }
+
+    // =========================================================================
+    // DAY 20: PUBLICATION, RESCHEDULING & HISTORY (T39 + T40)
+    // =========================================================================
+
+    @PostMapping("/rounds/{roundId}/publish")
+    public ResponseEntity<PublishScheduleResponse> publishSchedule(
+        @PathVariable Long roundId,
+        @RequestBody(required = false) PublishScheduleRequest request,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        return ResponseEntity.ok(allocationService.publishSchedule(roundId, request, tpoEmail));
+    }
+
+    @PostMapping("/allocations/{id}/reschedule")
+    public ResponseEntity<AllocationResponse> rescheduleAllocation(
+        @PathVariable Long id,
+        @Valid @RequestBody RescheduleAllocationRequest request,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        return ResponseEntity.ok(allocationService.rescheduleAllocation(id, request, tpoEmail));
+    }
+
+    @GetMapping("/allocations/{id}/history")
+    public ResponseEntity<List<AllocationHistoryResponse>> getAllocationHistory(
+        @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(allocationService.getAllocationHistory(id));
+    }
+
+    @GetMapping("/rounds/{roundId}/versions")
+    public ResponseEntity<List<PublishedScheduleVersionResponse>> getPublishedScheduleVersions(
+        @PathVariable Long roundId
+    ) {
+        return ResponseEntity.ok(allocationService.getPublishedScheduleVersions(roundId));
     }
 }
