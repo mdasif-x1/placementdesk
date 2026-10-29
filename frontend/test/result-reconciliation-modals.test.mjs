@@ -6,10 +6,10 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 
-describe('Day 17 Modals Lifecycle Verification (T33 & T34)', () => {
+describe('Result Reconciliation & Correction Modals Lifecycle Verification', () => {
   let ResultCorrectionModal;
   let TpoReviewQueueModal;
-  const tempDir = path.resolve('test/.test-cache-day17');
+  const tempDir = path.resolve('test/.test-cache-reconciliation-modals');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });

@@ -6,57 +6,21 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 
-describe('Day 18 Scheduling Resource Management Lifecycle Verification (T35)', () => {
+describe('Scheduling Resource Management Lifecycle Verification', () => {
   let TpoSchedulingPage;
-  const tempDir = path.resolve('test/.test-cache-day18');
+  const tempDir = path.resolve('test/.test-cache-resource-lifecycle');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
 
-    // Create a mock authApi module for Node test environment (since authApi.js references import.meta.env)
-    const mockAuthApiPath = path.join(tempDir, 'mockAuthApi.mjs');
-    fs.writeFileSync(mockAuthApiPath, `
-      export const fetchRooms = async () => [];
-      export const createRoom = async () => ({});
-      export const updateRoom = async () => ({});
-      export const toggleRoomStatus = async () => ({});
-      export const fetchPanels = async () => [];
-      export const createPanel = async () => ({});
-      export const updatePanel = async () => ({});
-      export const togglePanelStatus = async () => ({});
-      export const addPanelMember = async () => ({});
-      export const updatePanelMember = async () => ({});
-      export const togglePanelMemberStatus = async () => ({});
-      export const addAvailabilitySlot = async () => ({});
-      export const fetchMemberAvailabilitySlots = async () => [];
-      export const toggleAvailabilitySlotStatus = async () => ({});
-      export const fetchTpoDriveDrafts = async () => [];
-      export const fetchDriveRounds = async () => [];
-      export const fetchRoundParticipants = async () => [];
-      export const fetchRoundAllocations = async () => [];
-      export const fetchDriveAllocations = async () => [];
-      export const createAllocation = async () => ({});
-      export const checkAllocationConflict = async () => ({ hasConflict: false, details: [] });
-      export const updateAllocation = async () => ({});
-      export const cancelAllocation = async () => ({});
-      export const fetchScheduleQueue = async () => [];
-      export const generateScheduleProposal = async () => ({ proposedCount: 0, unallocatedCount: 0, proposedAllocations: [], unallocatedStudents: [] });
-      export const fetchRoundProposals = async () => [];
-      export const acceptProposal = async () => ({});
-      export const rejectProposal = async () => ({});
-      export const acceptAllProposals = async () => ({ acceptedCount: 0 });
-      export const clearProposals = async () => ({});
-      export const fetchStudentPublishedSchedules = async () => [];
-    `, 'utf8');
-
-    // Read TpoSchedulingPage.jsx source, strip css import and redirect authApi import to mock
+    // Read TpoSchedulingPage.jsx source, strip css import and redirect authApi import to shared test mock helper
     const pagePath = path.resolve('src/routes/TpoSchedulingPage.jsx');
     let pageSrc = fs.readFileSync(pagePath, 'utf8');
 
     // Replace CSS import with empty comment for Node SSR test
     pageSrc = pageSrc.replace("import './TpoSchedulingPage.css';", '// css import omitted for node test');
-    // Replace authApi import with mock
-    pageSrc = pageSrc.replace("from '../api/authApi';", "from './mockAuthApi.mjs';");
+    // Replace authApi import with shared mock helper
+    pageSrc = pageSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");
     // Mock react-router-dom hooks and components for Node SSR
     pageSrc = pageSrc.replace(
       "import { useSearchParams, Link } from 'react-router-dom';",

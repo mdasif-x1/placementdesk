@@ -52,10 +52,11 @@ PlacementDesk is a single-college placement management modular monolith built wi
     * `TpoAllocationControllerIntegrationTest`: 7 MockMvc integration tests verifying allocation creation (201 Created), conflict preview (200 OK), round allocations retrieval, single allocation retrieval, update, cancellation, and HTTP 409 conflict mapping.
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `node --test test/*.test.mjs` -> **23 tests pass, 0 failures** in 409ms.
-  * `test/day18SchedulingLifecycle.test.mjs`: 4 tests verifying `TpoSchedulingPage` layout, header, tabs (including Allocations tab), and accessibility labels.
-  * `test/day17ModalsLifecycle.test.mjs`: 9 tests.
-  * `test/publicationModalLifecycle.test.mjs`: 10 tests.
+* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **26 tests pass, 0 failures**:
+  * `test/scheduling-resource-lifecycle.test.mjs`: 4 tests verifying `TpoSchedulingPage` layout, header, tabs (including Allocations tab), and accessibility labels.
+  * `test/scheduling-queue-proposal.test.mjs`: 3 tests verifying Candidate Scheduling Queue, deterministic proposal actions, draft versioning badges, and tab list.
+  * `test/result-reconciliation-modals.test.mjs`: 9 tests.
+  * `test/publication-modal-lifecycle.test.mjs`: 10 tests.
 * **Linting:** `npm run lint` (oxlint) -> 0 errors.
 * **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 1.84s (1,926 modules transformed).
 
@@ -120,7 +121,7 @@ PlacementDesk is a single-college placement management modular monolith built wi
     4. Automatically closed modal (`setShowPreviewModal(false); setPreviewData(null);`) immediately upon confirmed backend publication response, followed by state refreshes via `setSelectedRound`, `loadRounds()`, and `loadParticipants()`.
     5. Added error banner inside the modal body on publication rejection so the user can see actual failure causes and retry.
     6. Synchronized `selectedRound` in `loadRounds` to prevent stale UI state.
-  - **Verification:** Added frontend lifecycle tests (`frontend/test/publicationModalLifecycle.test.mjs`, 3 passing), added backend conflict test in `TpoDriveRoundControllerTest.java` (11 passing), verified full backend test suite (219 passed, 0 failures), frontend lint (0 errors) and build (519ms).
+  - **Verification:** Added frontend lifecycle tests (`frontend/test/publication-modal-lifecycle.test.mjs`, 3 passing), added backend conflict test in `TpoDriveRoundControllerTest.java` (11 passing), verified full backend test suite (219 passed, 0 failures), frontend lint (0 errors) and build (519ms).
 
 - **Master Day 1–16 System Audit & Defense-in-Depth Security Hardening:**
   - **Identified Area:** Spring Security filter chain lacked perimeter role matcher for `.requestMatchers("/api/student/**")`, relying solely on method-level `@PreAuthorize("hasRole('STUDENT')")` and `.anyRequest().authenticated()`.
@@ -165,7 +166,8 @@ PlacementDesk is a single-college placement management modular monolith built wi
 * **Backend Test Suite (Targeted Proposal Service):** `cd backend && mvn test -Dtest=DeterministicScheduleProposalServiceTest` (3 tests passed)
 * **Backend Test Suite (Targeted Queue & Student Privacy):** `cd backend && mvn test -Dtest=SchedulingQueueAndStudentScheduleTest` (4 tests passed)
 * **Backend Test Suite (Full):** `cd backend && mvn test` (290 tests passed, 0 failures, 0 errors, 0 skipped)
-* **Frontend Component Lifecycle Tests:** `cd frontend && node --test test/*.test.mjs` (26 tests passed, 0 failures)
+* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (26 tests passed, 0 failures across 4 suites)
+* **Testing Guidelines & Naming Standards:** Documented in `docs/testing-guidelines.md` (domain-based test naming, shared mock helpers, lifecycle test structure).
 * **Frontend Lint:** `cd frontend && npm run lint` (0 errors)
 * **Frontend Production Build:** `cd frontend && npm run build` (1925 modules transformed, clean bundle in 2.05s)
 * **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day19.ps1"` (100% verified against MySQL on port 3307 and Spring Boot on port 8081)
