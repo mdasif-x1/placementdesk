@@ -9,6 +9,7 @@ import com.placementdesk.placementdesk_backend.offer.controller.TpoOfferControll
 import com.placementdesk.placementdesk_backend.offer.dto.IssueOfferRequest;
 import com.placementdesk.placementdesk_backend.offer.dto.OfferResponse;
 import com.placementdesk.placementdesk_backend.offer.dto.OfferResponseRequest;
+import com.placementdesk.placementdesk_backend.offer.dto.WithdrawOfferRequest;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -164,6 +165,55 @@ class OfferControllerAccessTest {
         OfferResponseRequest request = new OfferResponseRequest("INVALID_ACTION", 1, null);
 
         mockMvc.perform(post("/api/student/offers/1/respond")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "student@college.edu", roles = {"STUDENT"})
+    @DisplayName("T47 Security: Student is strictly forbidden from withdrawing an offer (403 Forbidden)")
+    void withdrawOffer_ForbiddenForStudent() throws Exception {
+        WithdrawOfferRequest request = new WithdrawOfferRequest("Revocation reason", false);
+
+        mockMvc.perform(post("/api/tpo/offers/1/withdraw")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "tpo@college.edu", roles = {"TPO"})
+    @DisplayName("T47: TPO successfully withdraws offer")
+    void withdrawOffer_SuccessForTpo() throws Exception {
+        WithdrawOfferRequest request = new WithdrawOfferRequest("Revocation reason", false);
+
+        OfferResponse dummyResponse = new OfferResponse(
+            1L, 50L, "Acme Corp", "Campus Drive", 100L, "Jane Doe", "jane@college.edu", "CS101",
+            "Software Engineer", "12 LPA", null, null, null, null, null, null, "REGULAR",
+            LocalDateTime.now().plusDays(7), "WITHDRAWN", 1, null, null, "tpo@college.edu",
+            LocalDateTime.now(), LocalDateTime.now(), false
+        );
+
+        when(offerService.withdrawOffer(eq(1L), any(), eq(1L))).thenReturn(dummyResponse);
+
+        mockMvc.perform(post("/api/tpo/offers/1/withdraw")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("WITHDRAWN"));
+    }
+
+    @Test
+    @WithMockUser(username = "tpo@college.edu", roles = {"TPO"})
+    @DisplayName("T47: Blank withdrawal reason rejected with 400 Bad Request")
+    void withdrawOffer_BlankReason_Rejected() throws Exception {
+        WithdrawOfferRequest request = new WithdrawOfferRequest("  ", false);
+
+        mockMvc.perform(post("/api/tpo/offers/1/withdraw")
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))

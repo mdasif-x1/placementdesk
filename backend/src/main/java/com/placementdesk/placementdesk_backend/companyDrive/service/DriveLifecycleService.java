@@ -38,7 +38,7 @@ public class DriveLifecycleService {
 
     private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = Map.of(
         "DRAFT", Set.of("PUBLISHED"),
-        "PUBLISHED", Set.of("CLOSED", "IN_PROGRESS", "CANCELLED"),
+        "PUBLISHED", Set.of("CLOSED", "IN_PROGRESS", "CANCELLED", "COMPLETED"),
         "IN_PROGRESS", Set.of("CLOSED", "COMPLETED", "CANCELLED"),
         "CLOSED", Set.of("IN_PROGRESS", "COMPLETED"),
         "COMPLETED", Set.of(),

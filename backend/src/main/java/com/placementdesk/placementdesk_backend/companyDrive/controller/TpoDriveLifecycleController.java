@@ -1,11 +1,14 @@
 
 package com.placementdesk.placementdesk_backend.companyDrive.controller;
 
+import com.placementdesk.placementdesk_backend.companyDrive.dto.CompleteDriveRequest;
+import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveCompletionReadinessResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveDeadlineExtensionRequest;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveDraftResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveLifecycleAuditResponse;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveLifecycleRequest;
 import com.placementdesk.placementdesk_backend.companyDrive.dto.DriveLifecycleResponse;
+import com.placementdesk.placementdesk_backend.companyDrive.service.DriveCompletionReconciliationService;
 import com.placementdesk.placementdesk_backend.companyDrive.service.DriveLifecycleService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -29,11 +32,14 @@ import java.util.List;
 public class TpoDriveLifecycleController {
 
     private final DriveLifecycleService driveLifecycleService;
+    private final DriveCompletionReconciliationService reconciliationService;
 
     public TpoDriveLifecycleController(
-        DriveLifecycleService driveLifecycleService
+        DriveLifecycleService driveLifecycleService,
+        DriveCompletionReconciliationService reconciliationService
     ) {
         this.driveLifecycleService = driveLifecycleService;
+        this.reconciliationService = reconciliationService;
     }
 
     @GetMapping
@@ -109,13 +115,22 @@ public class TpoDriveLifecycleController {
         );
     }
 
+    @GetMapping("/{driveId}/completion-readiness")
+    public DriveCompletionReadinessResponse getCompletionReadiness(
+        @PathVariable Long driveId
+    ) {
+        return reconciliationService.checkReadiness(driveId);
+    }
+
     @PostMapping("/{driveId}/complete")
-    public DriveLifecycleResponse completeDrive(
+    public DriveCompletionReadinessResponse completeDrive(
         @PathVariable Long driveId,
+        @Valid @RequestBody(required = false) CompleteDriveRequest request,
         Authentication authentication
     ) {
-        return driveLifecycleService.completeDrive(
+        return reconciliationService.completeDrive(
             driveId,
+            request,
             authentication.getName()
         );
     }

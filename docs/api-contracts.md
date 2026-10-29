@@ -991,3 +991,120 @@ All TPO scheduling endpoints require `ROLE_TPO` and authenticated session.
     4. Enqueues a notification only to the affected student informing them of the revised terms.
 * **Success `200 OK`:** Updated `OfferResponse`.
 * **Errors:** `400 Bad Request` (validation errors or missing revision reason), `404 Not Found`.
+
+---
+
+## 28. Offer Withdrawal & History (Day 24: T47)
+
+### `POST /api/tpo/offers/{id}/withdraw`
+* **Role:** `ROLE_TPO`
+* **Payload:** `WithdrawOfferRequest`:
+  * `withdrawalReason` (required `String`, `@NotBlank`): Mandatory audit justification for withdrawing the offer.
+  * `confirmAcceptedWithdrawal` (optional `Boolean`, default `false`): Explicit confirmation checkbox required when withdrawing an already `ACCEPTED` offer.
+* **Description:** Formally withdraws an issued, deferred, or accepted placement offer.
+  * **Authorization Perimeter:** Strictly restricted to TPO users. Students attempting this endpoint are blocked with `403 Forbidden`.
+  * **Pessimistic Concurrency Locking:** Acquires database row lock (`findByIdForUpdate`) to guarantee race-free execution against concurrent student responses, revisions, or expiry sweeps.
+  * **Permitted State Transitions:** Permitted only when status is `ISSUED`, `DEFERRED`, or `ACCEPTED`. If already `WITHDRAWN`, `REJECTED`, or `EXPIRED`, the request is rejected with `409 Conflict`.
+  * **Accepted Offer Safety Confirmation:** If offer status is `ACCEPTED`, `confirmAcceptedWithdrawal` must be `true`. If `false` or omitted, rejected with `409 Conflict` requiring explicit confirmation.
+  * **Drive State Invariant:** Cannot withdraw offers for drives in `COMPLETED` or `CANCELLED` states (rejected with `409 Conflict`).
+  * **Audit Snapshot & History:** Sets `status = 'WITHDRAWN'`, records `withdrawnAt` timestamp and `withdrawalReason`, and creates an immutable snapshot in `placement_offer_history` (`action = 'WITHDRAWN'`, `actorRole = 'TPO'`, `notes = withdrawalReason`).
+  * **Notification Dispatch:** Enqueues an in-app notification to the affected student upon transaction commit.
+* **Success `200 OK`:** Updated `OfferResponse` object with `status: "WITHDRAWN"`, populated `withdrawnAt`, and `withdrawalReason`.
+* **Errors:** `400 Bad Request` (blank withdrawal reason), `401 Unauthorized`, `403 Forbidden` (student caller), `404 Not Found`, `409 Conflict` (terminal state, missing accepted confirmation, or completed drive).
+
+---
+
+## 29. Cross-Module Reconciliation & Drive Completion (Day 24: T48)
+
+### `GET /api/tpo/drives/{driveId}/completion-readiness`
+* **Role:** `ROLE_TPO`
+* **Description:** Pre-completion reconciliation readiness audit that verifies cross-module consistency across drive lifecycle, evaluation rounds, candidate results, interview operational sessions, and placement offers.
+  * **Readiness Evaluation Rules:**
+    1. **Drive Lifecycle:** Drive must be active (`PUBLISHED`, `IN_PROGRESS`, or `CLOSED`). Cannot complete a `CANCELLED` drive.
+    2. **Evaluation Rounds:** Drive must have at least 1 round configured, and all rounds must have published results with round status `COMPLETED`.
+    3. **Candidate Evaluation Results:** Zero candidate results in `PENDING` status.
+    4. **Reconciliation Review Queue:** Zero unresolved work items in `drive_review_work_items`.
+    5. **Interview Sessions:** Zero active interview sessions (`SCHEDULED`, `CHECKED_IN`, `WAITING`, `IN_PROGRESS`). All sessions must have concluded (`COMPLETED`, `ABSENT`, or cancelled allocation).
+    6. **Placement Offers:** Zero active `ISSUED` offers awaiting candidate response without expiry. All offers must have reached terminal decisions (`ACCEPTED`, `REJECTED`, `EXPIRED`, `WITHDRAWN`).
+* **Success `200 OK`:** `DriveCompletionReadinessResponse`:
+  ```json
+  {
+    "driveId": 4,
+    "driveTitle": "Software Engineer Hire",
+    "companyName": "Acme Corp",
+    "driveStatus": "PUBLISHED",
+    "canComplete": true,
+    "blockingIssuesCount": 0,
+    "warningIssuesCount": 0,
+    "items": [
+      {
+        "category": "DRIVE",
+        "name": "Drive Lifecycle State",
+        "status": "PASSED",
+        "message": "Drive is active (PUBLISHED) and eligible for completion.",
+        "details": "Status: PUBLISHED"
+      },
+      {
+        "category": "ROUNDS",
+        "name": "Round Results Publication",
+        "status": "PASSED",
+        "message": "All 2 evaluation round(s) have published results.",
+        "details": "All rounds completed in sequence."
+      },
+      {
+        "category": "RESULTS",
+        "name": "Pending Evaluation Results",
+        "status": "PASSED",
+        "message": "No pending evaluation results.",
+        "details": "All student participant results have been evaluated."
+      },
+      {
+        "category": "RESULTS",
+        "name": "Result Reconciliation Review Queue",
+        "status": "PASSED",
+        "message": "Review queue is clear of unresolved discrepancies.",
+        "details": "No outstanding result reconciliation work items."
+      },
+      {
+        "category": "SCHEDULES",
+        "name": "Active Interview Sessions",
+        "status": "PASSED",
+        "message": "All interview sessions are concluded or resolved.",
+        "details": "No ongoing or waiting placement-day sessions."
+      },
+      {
+        "category": "OFFERS",
+        "name": "Pending Active Offers",
+        "status": "PASSED",
+        "message": "No unresolved active offers pending candidate response.",
+        "details": "All issued offers have concluded or reached final decision."
+      }
+    ],
+    "summary": {
+      "totalApplications": 45,
+      "totalRounds": 3,
+      "finalQualifiedCandidates": 5,
+      "totalOffers": 5,
+      "acceptedOffers": 4,
+      "rejectedOffers": 0,
+      "deferredOffers": 0,
+      "withdrawnOffers": 1,
+      "expiredOffers": 0,
+      "pendingOffers": 0
+    }
+  }
+  ```
+* **Errors:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+### `POST /api/tpo/drives/{driveId}/complete`
+* **Role:** `ROLE_TPO`
+* **Payload:** `CompleteDriveRequest`:
+  * `completionNotes` (optional `String`): Summary remarks or placement audit notes.
+* **Description:** Concludes and freezes the placement drive after verifying all cross-module reconciliation checks pass cleanly.
+  * **Idempotency Invariant:** If the drive is already `COMPLETED`, returns `200 OK` with the current drive completion readiness response without re-triggering transitions or throwing an error.
+  * **Readiness Re-validation:** Evaluates all blocking criteria dynamically. If any blocking prerequisite is unsatisfied (`canComplete = false`), rejects execution with `409 Conflict` containing the list of blocking prerequisites.
+  * **Atomic State Transition:** Sets `drive.status = 'COMPLETED'` and records an immutable lifecycle transition in `drive_lifecycle_audit_logs` (`event_type = 'COMPLETED'`, `from_status = previousStatus`, `to_status = 'COMPLETED'`).
+  * **Drive Freezing & Mutation Lockout:** Once completed, subsequent destructive or mutable operations on the drive (draft updates, round configurations, offer issuance, offer revisions, offer withdrawals) are blocked with `409 Conflict`.
+  * **Strict Architectural Invariant:** **Zero mutation on `drive_round_results`**. Interview operational states remain strictly decoupled from academic round outcomes.
+* **Success `200 OK`:** `DriveCompletionReadinessResponse` with `driveStatus: "COMPLETED"`.
+* **Errors:** `400 Bad Request` / `409 Conflict` (unresolved blocking prerequisites or invalid state), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.

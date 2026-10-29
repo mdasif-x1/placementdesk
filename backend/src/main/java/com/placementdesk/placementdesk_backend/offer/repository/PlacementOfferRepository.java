@@ -24,6 +24,8 @@ public interface PlacementOfferRepository extends JpaRepository<PlacementOffer, 
 
     List<PlacementOffer> findByStudent_IdOrderByCreatedAtDesc(Long studentId);
 
+    List<PlacementOffer> findByDrive_Id(Long driveId);
+
     Page<PlacementOffer> findByDrive_Id(Long driveId, Pageable pageable);
 
     Page<PlacementOffer> findByStatus(String status, Pageable pageable);
@@ -39,4 +41,6 @@ public interface PlacementOfferRepository extends JpaRepository<PlacementOffer, 
     long countByStudent_IdAndStatus(Long studentId, String status);
 
     long countByDrive_Id(Long driveId);
+
+    long countByDrive_IdAndStatus(Long driveId, String status);
 }

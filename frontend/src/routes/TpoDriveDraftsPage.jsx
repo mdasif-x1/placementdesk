@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   cancelTpoDrive,
   closeTpoDrive,
+  completePlacementDrive,
   completeTpoDrive,
   createTpoDriveDraft,
   extendTpoDriveDeadline,
+  fetchDriveCompletionReadiness,
   fetchTpoCompanies,
   fetchTpoDriveDraft,
   fetchTpoDriveDrafts,
@@ -95,6 +97,7 @@ function getLifecycleActions(status) {
     case 'PUBLISHED':
       return [
         { label: 'Start drive', action: 'start' },
+        { label: 'Complete drive', action: 'complete' },
         { label: 'Close drive', action: 'close' },
         { label: 'Cancel drive', action: 'cancel' },
         { label: 'Extend deadline', action: 'extend-deadline' },
@@ -142,6 +145,15 @@ export default function TpoDriveDraftsPage() {
   const [historyDriveId, setHistoryDriveId] = useState(null);
   const [driveHistory, setDriveHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+
+  // T48 Drive Completion Readiness Modal State
+  const [readinessModalOpen, setReadinessModalOpen] = useState(false);
+  const [readinessData, setReadinessData] = useState(null);
+  const [readinessLoading, setReadinessLoading] = useState(false);
+  const [readinessError, setReadinessError] = useState(null);
+  const [completionTargetDrive, setCompletionTargetDrive] = useState(null);
+  const [completionNotes, setCompletionNotes] = useState('');
+  const [completionSubmitting, setCompletionSubmitting] = useState(false);
 
   const lastSavedSnapshot = useRef(JSON.stringify(EMPTY_FORM));
 
@@ -419,6 +431,48 @@ export default function TpoDriveDraftsPage() {
       setLifecycleBusyId(null);
     }
   }
+
+  const openReadinessModal = async (drive) => {
+    setCompletionTargetDrive(drive);
+    setCompletionNotes('');
+    setReadinessData(null);
+    setReadinessError(null);
+    setReadinessModalOpen(true);
+    setReadinessLoading(true);
+
+    try {
+      const data = await fetchDriveCompletionReadiness(drive.id);
+      setReadinessData(data);
+    } catch (err) {
+      setReadinessError(err.message || 'Failed to evaluate drive completion readiness.');
+    } finally {
+      setReadinessLoading(false);
+    }
+  };
+
+  const handleCompleteDriveSubmit = async (e) => {
+    e.preventDefault();
+    if (!completionTargetDrive) return;
+
+    setCompletionSubmitting(true);
+    setReadinessError(null);
+
+    try {
+      await completePlacementDrive(completionTargetDrive.id, {
+        notes: completionNotes.trim(),
+      });
+      setNotice(`Drive "${completionTargetDrive.title || 'Drive'}" has been successfully completed and locked.`);
+      setReadinessModalOpen(false);
+      await loadLifecycleDrives();
+      if (historyDriveId === completionTargetDrive.id) {
+        await loadDriveHistory(completionTargetDrive.id);
+      }
+    } catch (err) {
+      setReadinessError(err.message || 'Failed to complete drive.');
+    } finally {
+      setCompletionSubmitting(false);
+    }
+  };
 
   const selectedCompany = companies.find(
     (company) => String(company.id) === form.companyId,
@@ -855,6 +909,12 @@ export default function TpoDriveDraftsPage() {
                           key={action}
                           disabled={busy}
                           onClick={() => {
+                            if (action === 'complete') {
+                              setError('');
+                              openReadinessModal(drive);
+                              return;
+                            }
+
                             if (
                               ['close', 'cancel', 'extend-deadline'].includes(
                                 action,
@@ -1037,6 +1097,148 @@ export default function TpoDriveDraftsPage() {
           </div>
         )}
       </section>
+
+      {/* T48 Drive Completion Readiness Modal */}
+      {readinessModalOpen && (
+        <div className="tpo-drive-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="readiness-modal-title">
+          <div className="tpo-drive-modal-card readiness-modal">
+            <header className="readiness-modal__header">
+              <div>
+                <h2 id="readiness-modal-title">Drive Completion Readiness</h2>
+                <p className="readiness-modal__subtitle">
+                  {completionTargetDrive?.companyName} — {completionTargetDrive?.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="tpo-drive-modal-close"
+                onClick={() => setReadinessModalOpen(false)}
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="readiness-modal__body">
+              {readinessError && (
+                <div className="readiness-banner error" role="alert">
+                  <strong>Error:</strong> {readinessError}
+                </div>
+              )}
+
+              {readinessLoading ? (
+                <div className="readiness-loading">
+                  <p>Evaluating cross-module completion criteria...</p>
+                </div>
+              ) : readinessData ? (
+                <>
+                  {/* Status Banner */}
+                  <div className={`readiness-status-banner ${readinessData.canComplete ? 'passed' : 'blocked'}`}>
+                    <div>
+                      <h3>{readinessData.canComplete ? 'Ready for Drive Completion' : 'Drive Completion Blocked'}</h3>
+                      <p>
+                        {readinessData.canComplete
+                          ? 'All cross-module checks passed. The drive can safely be marked COMPLETED and locked.'
+                          : `There are ${readinessData.blockingIssuesCount} blocking issue(s) that must be resolved before this drive can be completed.`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Summary Metric Cards */}
+                  {readinessData.summary && (
+                    <div className="readiness-metrics-grid">
+                      <div className="metric-card">
+                        <span className="metric-label">Applications</span>
+                        <span className="metric-value">{readinessData.summary.totalApplications}</span>
+                      </div>
+                      <div className="metric-card">
+                        <span className="metric-label">Rounds</span>
+                        <span className="metric-value">{readinessData.summary.totalRounds}</span>
+                      </div>
+                      <div className="metric-card">
+                        <span className="metric-label">Qualified</span>
+                        <span className="metric-value">{readinessData.summary.qualifiedCandidates}</span>
+                      </div>
+                      <div className="metric-card">
+                        <span className="metric-label">Offers Issued</span>
+                        <span className="metric-value">{readinessData.summary.totalOffersIssued}</span>
+                        <small className="metric-sub">
+                          {readinessData.summary.acceptedOffers} accepted · {readinessData.summary.withdrawnOffers} withdrawn
+                        </small>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Checklist Table */}
+                  <div className="readiness-checklist-section">
+                    <h4>Reconciliation Checklist</h4>
+                    <table className="readiness-checklist-table">
+                      <thead>
+                        <tr>
+                          <th>Category</th>
+                          <th>Requirement</th>
+                          <th>Status</th>
+                          <th>Details</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {readinessData.items?.map((item, idx) => (
+                          <tr key={idx} className={`checklist-row-${item.status.toLowerCase()}`}>
+                            <td>
+                              <span className="category-pill">{item.category}</span>
+                            </td>
+                            <td>
+                              <div className="item-name">{item.name}</div>
+                              <div className="item-message">{item.message}</div>
+                            </td>
+                            <td>
+                              <span className={`status-pill pill-${item.status.toLowerCase()}`}>
+                                {item.status}
+                              </span>
+                            </td>
+                            <td className="item-details">{item.details}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Form to complete drive */}
+                  <form onSubmit={handleCompleteDriveSubmit} className="readiness-complete-form">
+                    <label>
+                      Completion Notes (Optional)
+                      <textarea
+                        rows={3}
+                        value={completionNotes}
+                        onChange={(e) => setCompletionNotes(e.target.value)}
+                        placeholder="Add concluding notes, final candidate count verification, or wrap-up remarks..."
+                      />
+                    </label>
+
+                    <div className="readiness-modal__footer">
+                      <button
+                        type="button"
+                        className="tpo-drive-page__secondary"
+                        onClick={() => setReadinessModalOpen(false)}
+                        disabled={completionSubmitting}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="btn-complete-confirm"
+                        disabled={!readinessData.canComplete || completionSubmitting}
+                      >
+                        {completionSubmitting ? 'Completing Drive...' : 'Confirm Drive Completion'}
+                      </button>
+                    </div>
+                  </form>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

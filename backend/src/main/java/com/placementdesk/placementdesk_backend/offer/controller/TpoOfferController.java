@@ -7,6 +7,7 @@ import com.placementdesk.placementdesk_backend.offer.dto.OfferHistoryResponse;
 import com.placementdesk.placementdesk_backend.offer.dto.OfferResponse;
 import com.placementdesk.placementdesk_backend.offer.dto.ReviseOfferRequest;
 import com.placementdesk.placementdesk_backend.offer.dto.SelectedCandidateResponse;
+import com.placementdesk.placementdesk_backend.offer.dto.WithdrawOfferRequest;
 import com.placementdesk.placementdesk_backend.offer.service.OfferService;
 import jakarta.validation.Valid;
 import java.security.Principal;
@@ -62,6 +63,17 @@ public class TpoOfferController {
     ) {
         User tpo = getAuthenticatedUser(principal);
         OfferResponse response = offerService.reviseOffer(id, request, tpo.getId());
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{id}/withdraw")
+    public ResponseEntity<OfferResponse> withdrawOffer(
+        @PathVariable Long id,
+        @Valid @RequestBody WithdrawOfferRequest request,
+        Principal principal
+    ) {
+        User tpo = getAuthenticatedUser(principal);
+        OfferResponse response = offerService.withdrawOffer(id, request, tpo.getId());
         return ResponseEntity.ok(response);
     }
 

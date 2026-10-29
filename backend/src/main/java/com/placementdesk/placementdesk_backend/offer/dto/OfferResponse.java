@@ -28,11 +28,50 @@ public record OfferResponse(
     Integer version,
     LocalDateTime responseAt,
     String responseNotes,
+    LocalDateTime withdrawnAt,
+    String withdrawalReason,
     String issuedBy,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
     boolean isExpired
 ) {
+    public OfferResponse(
+        Long id,
+        Long driveId,
+        String companyName,
+        String driveTitle,
+        Long studentId,
+        String studentName,
+        String studentEmail,
+        String studentRollNumber,
+        String roleDesignation,
+        String compensationText,
+        BigDecimal ctcAmount,
+        BigDecimal baseSalary,
+        BigDecimal bonusAmount,
+        String joiningLocation,
+        LocalDate tentativeJoiningDate,
+        String offerLetterText,
+        String offerCategory,
+        LocalDateTime expiresAt,
+        String status,
+        Integer version,
+        LocalDateTime responseAt,
+        String responseNotes,
+        String issuedBy,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt,
+        boolean isExpired
+    ) {
+        this(
+            id, driveId, companyName, driveTitle, studentId, studentName, studentEmail,
+            studentRollNumber, roleDesignation, compensationText, ctcAmount, baseSalary,
+            bonusAmount, joiningLocation, tentativeJoiningDate, offerLetterText,
+            offerCategory, expiresAt, status, version, responseAt, responseNotes,
+            null, null, issuedBy, createdAt, updatedAt, isExpired
+        );
+    }
+
     public static OfferResponse from(PlacementOffer offer, com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile profile) {
         String companyName = offer.getDrive() != null && offer.getDrive().getCompany() != null
             ? offer.getDrive().getCompany().getName() : "—";
@@ -66,6 +105,8 @@ public record OfferResponse(
             offer.getVersion(),
             offer.getResponseAt(),
             offer.getResponseNotes(),
+            offer.getWithdrawnAt(),
+            offer.getWithdrawalReason(),
             issuedBy,
             offer.getCreatedAt(),
             offer.getUpdatedAt(),

@@ -97,6 +97,12 @@ public class PlacementOffer {
     @Column(name = "response_notes", columnDefinition = "TEXT")
     private String responseNotes;
 
+    @Column(name = "withdrawn_at")
+    private LocalDateTime withdrawnAt;
+
+    @Column(name = "withdrawal_reason", columnDefinition = "TEXT")
+    private String withdrawalReason;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "issued_by_user_id", nullable = false)
     private User issuedBy;

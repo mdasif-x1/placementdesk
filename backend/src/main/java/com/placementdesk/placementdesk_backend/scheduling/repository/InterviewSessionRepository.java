@@ -55,4 +55,11 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
     Optional<InterviewSession> findByIdWithDetails(@Param("id") Long id);
 
     long countByRound_IdAndState(Long roundId, String state);
+
+    @Query("""
+        SELECT s FROM InterviewSession s
+        WHERE s.drive.id = :driveId
+          AND s.state IN ('SCHEDULED', 'CHECKED_IN', 'WAITING', 'IN_PROGRESS')
+    """)
+    List<InterviewSession> findActiveSessionsByDriveId(@Param("driveId") Long driveId);
 }

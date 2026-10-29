@@ -322,3 +322,67 @@ export const registerStudent = async () => ({});
 export const loginUser = async () => ({});
 export const logoutUser = async () => ({});
 export const fetchCurrentUser = async () => ({ id: 1, email: 'tpo@college.edu', role: 'ROLE_TPO' });
+
+export const withdrawPlacementOffer = async (offerId, data = {}) => ({
+  id: offerId,
+  status: 'WITHDRAWN',
+  withdrawnAt: '2026-11-05T14:00:00',
+  withdrawalReason: data.withdrawalReason || 'Withdrawal test',
+});
+
+export const fetchDriveCompletionReadiness = async (driveId) => ({
+  driveId,
+  driveTitle: 'Campus Drive 2026',
+  companyName: 'Acme Corp',
+  driveStatus: 'PUBLISHED',
+  canComplete: true,
+  blockingIssuesCount: 0,
+  warningIssuesCount: 0,
+  items: [
+    { category: 'ROUNDS', name: 'Evaluation Rounds Configuration', status: 'PASSED', message: 'All rounds configured and published', details: 'All rounds completed' },
+    { category: 'RESULTS', name: 'Pending Evaluation Results', status: 'PASSED', message: 'No pending evaluation results', details: 'All students evaluated' },
+    { category: 'SCHEDULES', name: 'Active Interview Sessions', status: 'PASSED', message: 'All sessions concluded', details: 'No active sessions' },
+    { category: 'OFFERS', name: 'Pending Active Offers', status: 'PASSED', message: 'All offers resolved', details: 'No pending offers' },
+  ],
+  summary: {
+    totalApplications: 10,
+    totalRounds: 2,
+    qualifiedCandidates: 3,
+    totalOffersIssued: 3,
+    acceptedOffers: 2,
+    rejectedOffers: 0,
+    deferredOffers: 0,
+    withdrawnOffers: 1,
+    expiredOffers: 0,
+  },
+});
+
+export const completePlacementDrive = async (driveId, data = {}) => ({
+  id: driveId,
+  status: 'COMPLETED',
+  notes: data.notes || '',
+});
+
+export const cancelTpoDrive = async () => ({});
+export const closeTpoDrive = async () => ({});
+export const completeTpoDrive = async () => ({});
+export const createTpoDriveDraft = async () => ({ id: 1 });
+export const extendTpoDriveDeadline = async () => ({});
+export const fetchTpoCompanies = async () => ({ content: [{ id: 1, name: 'Acme Corp' }] });
+export const fetchTpoDriveDraft = async (id) => ({ id, title: 'Draft Drive', status: 'DRAFT' });
+export const fetchTpoDriveLifecycleHistory = async () => [];
+export const fetchTpoLifecycleDrives = async () => ({
+  content: [
+    {
+      id: 1,
+      title: 'Google Campus Drive',
+      companyName: 'Google',
+      status: 'PUBLISHED',
+      criteriaVersion: 1,
+      applicationDeadline: '2026-11-20T18:00:00',
+    },
+  ],
+});
+export const publishTpoDrive = async () => ({});
+export const startTpoDrive = async () => ({});
+export const updateTpoDriveDraft = async () => ({ id: 1 });

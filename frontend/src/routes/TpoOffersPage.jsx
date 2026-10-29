@@ -27,6 +27,7 @@ import {
   fetchOfferHistory,
   issuePlacementOffer,
   revisePlacementOffer,
+  withdrawPlacementOffer,
 } from '../api/authApi';
 import './TpoOffersPage.css';
 
@@ -49,12 +50,19 @@ export default function TpoOffersPage() {
   const [reviseModalOpen, setReviseModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
+  const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
 
   // Selected entities for modals
   const [targetCandidate, setTargetCandidate] = useState(null);
   const [targetOffer, setTargetOffer] = useState(null);
   const [offerHistory, setOfferHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+
+  // Withdraw state
+  const [withdrawReason, setWithdrawReason] = useState('');
+  const [confirmAcceptedWithdrawal, setConfirmAcceptedWithdrawal] = useState(false);
+  const [withdrawSubmitting, setWithdrawSubmitting] = useState(false);
+  const [withdrawError, setWithdrawError] = useState(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -179,6 +187,43 @@ export default function TpoOffersPage() {
   const openDetailsModal = (offer) => {
     setTargetOffer(offer);
     setDetailsModalOpen(true);
+  };
+
+  // Open Withdraw Modal
+  const openWithdrawModal = (offer) => {
+    setTargetOffer(offer);
+    setWithdrawReason('');
+    setConfirmAcceptedWithdrawal(false);
+    setWithdrawError(null);
+    setWithdrawModalOpen(true);
+  };
+
+  // Handle Withdraw Submit
+  const handleWithdrawSubmit = async (e) => {
+    e.preventDefault();
+    if (!withdrawReason.trim()) {
+      setWithdrawError('Withdrawal reason is mandatory and cannot be blank.');
+      return;
+    }
+    if (targetOffer?.status === 'ACCEPTED' && !confirmAcceptedWithdrawal) {
+      setWithdrawError('You must explicitly confirm withdrawal of this already accepted offer.');
+      return;
+    }
+    setWithdrawSubmitting(true);
+    setWithdrawError(null);
+    try {
+      await withdrawPlacementOffer(targetOffer.id, {
+        withdrawalReason: withdrawReason.trim(),
+        confirmAcceptedWithdrawal,
+      });
+      setSuccessMessage(`Offer #${targetOffer.id} for ${targetOffer.studentName} has been withdrawn.`);
+      setWithdrawModalOpen(false);
+      loadTabData();
+    } catch (err) {
+      setWithdrawError(err.message || 'Failed to withdraw offer.');
+    } finally {
+      setWithdrawSubmitting(false);
+    }
   };
 
   // Handle Issue Submit
@@ -601,6 +646,17 @@ export default function TpoOffersPage() {
                             >
                               <Edit3 size={13} />
                               <span>Revise</span>
+                            </button>
+                          )}
+                          {['ISSUED', 'DEFERRED', 'ACCEPTED'].includes(off.status) && (
+                            <button
+                              type="button"
+                              className="btn-action-danger"
+                              onClick={() => openWithdrawModal(off)}
+                              title="Withdraw Offer"
+                            >
+                              <XCircle size={13} />
+                              <span>Withdraw</span>
                             </button>
                           )}
                           <button
@@ -1172,6 +1228,129 @@ export default function TpoOffersPage() {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Withdraw Offer Modal */}
+      {withdrawModalOpen && targetOffer && (
+        <div className="modal-backdrop">
+          <div className="modal-card modal-withdraw">
+            <div className="modal-header">
+              <div>
+                <h2 className="modal-title text-rose-700 flex items-center gap-2">
+                  <AlertCircle size={20} /> Withdraw Placement Offer
+                </h2>
+                <p className="modal-subtitle">
+                  {targetOffer.studentName} ({targetOffer.studentRollNumber || targetOffer.rollNumber}) — Version {targetOffer.version}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setWithdrawModalOpen(false)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleWithdrawSubmit}>
+              <div className="modal-body">
+                {withdrawError && (
+                  <div className="form-error-banner">
+                    <AlertCircle size={16} />
+                    <span>{withdrawError}</span>
+                  </div>
+                )}
+
+                <div className="offer-summary-box">
+                  <div className="summary-row">
+                    <span className="summary-label">Candidate:</span>
+                    <span className="summary-value font-semibold">{targetOffer.studentName}</span>
+                  </div>
+                  <div className="summary-row">
+                    <span className="summary-label">Role Designation:</span>
+                    <span className="summary-value">{targetOffer.roleDesignation || targetOffer.jobRole}</span>
+                  </div>
+                  <div className="summary-row">
+                    <span className="summary-label">Compensation:</span>
+                    <span className="summary-value text-emerald-700 font-semibold">{targetOffer.compensationText}</span>
+                  </div>
+                  <div className="summary-row">
+                    <span className="summary-label">Current Status:</span>
+                    <span className="summary-value">{getStatusBadge(targetOffer.status)}</span>
+                  </div>
+                </div>
+
+                {targetOffer.status === 'ACCEPTED' && (
+                  <div className="accepted-warning-box">
+                    <div className="accepted-warning-header">
+                      <AlertCircle size={18} className="text-amber-600" />
+                      <strong>Warning: Candidate Already Accepted</strong>
+                    </div>
+                    <p className="accepted-warning-text">
+                      The candidate has accepted this offer. Withdrawing an accepted offer is a serious action
+                      that affects student placement status and compliance records.
+                    </p>
+                    <label className="accepted-confirm-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={confirmAcceptedWithdrawal}
+                        onChange={(e) => setConfirmAcceptedWithdrawal(e.target.checked)}
+                      />
+                      <span>I confirm the withdrawal of this already accepted offer.</span>
+                    </label>
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label htmlFor="withdrawal-reason">
+                    Reason for Withdrawal <span className="required">*</span>
+                  </label>
+                  <textarea
+                    id="withdrawal-reason"
+                    rows={4}
+                    placeholder="Provide a detailed, mandatory business or policy reason for withdrawing this offer..."
+                    value={withdrawReason}
+                    onChange={(e) => setWithdrawReason(e.target.value)}
+                    required
+                  />
+                  <small className="help-text">
+                    This reason will be recorded in the audit history and communicated to the candidate.
+                  </small>
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={() => setWithdrawModalOpen(false)}
+                  disabled={withdrawSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn-danger-submit"
+                  disabled={
+                    withdrawSubmitting ||
+                    !withdrawReason.trim() ||
+                    (targetOffer.status === 'ACCEPTED' && !confirmAcceptedWithdrawal)
+                  }
+                >
+                  {withdrawSubmitting ? (
+                    <>
+                      <RefreshCw size={14} className="spinning" />
+                      <span>Withdrawing...</span>
+                    </>
+                  ) : (
+                    <span>Confirm Withdrawal</span>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

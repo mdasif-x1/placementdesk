@@ -327,6 +327,26 @@ export default function StudentOffersPage() {
                     </span>
                   </div>
 
+                  {/* Withdrawn Notice (T47) */}
+                  {offer.status === 'WITHDRAWN' && (
+                    <div className="withdrawal-notice-box">
+                      <div className="withdrawal-notice-header">
+                        <XCircle size={16} className="text-rose-600" />
+                        <strong>Offer Withdrawn by Placement Office</strong>
+                        {offer.withdrawnAt && (
+                          <span className="text-xs text-slate-500">
+                            on {new Date(offer.withdrawnAt).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                      {offer.withdrawalReason && (
+                        <div className="withdrawal-reason-text">
+                          <strong>Reason:</strong> {offer.withdrawalReason}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Decision summary if already responded */}
                   {offer.status !== 'ISSUED' && offer.respondedAt && (
                     <div className="response-summary-box">

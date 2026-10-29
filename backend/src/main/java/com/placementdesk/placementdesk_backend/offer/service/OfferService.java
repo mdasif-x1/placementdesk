@@ -16,6 +16,7 @@ import com.placementdesk.placementdesk_backend.offer.dto.OfferResponse;
 import com.placementdesk.placementdesk_backend.offer.dto.OfferResponseRequest;
 import com.placementdesk.placementdesk_backend.offer.dto.ReviseOfferRequest;
 import com.placementdesk.placementdesk_backend.offer.dto.SelectedCandidateResponse;
+import com.placementdesk.placementdesk_backend.offer.dto.WithdrawOfferRequest;
 import com.placementdesk.placementdesk_backend.offer.entity.PlacementOffer;
 import com.placementdesk.placementdesk_backend.offer.entity.PlacementOfferHistory;
 import com.placementdesk.placementdesk_backend.offer.repository.PlacementOfferHistoryRepository;
@@ -128,6 +129,10 @@ public class OfferService {
         DriveDraft drive = driveRepository.findById(request.driveId())
             .orElseThrow(() -> new IllegalArgumentException("Drive not found: " + request.driveId()));
 
+        if ("COMPLETED".equalsIgnoreCase(drive.getStatus()) || "CANCELLED".equalsIgnoreCase(drive.getStatus())) {
+            throw new IllegalStateException("Cannot issue offers for a " + drive.getStatus() + " drive");
+        }
+
         User student = userRepository.findById(request.studentId())
             .orElseThrow(() -> new IllegalArgumentException("Student not found: " + request.studentId()));
 
@@ -231,6 +236,13 @@ public class OfferService {
         PlacementOffer offer = offerRepository.findByIdForUpdate(offerId)
             .orElseThrow(() -> new IllegalArgumentException("Placement offer not found: " + offerId));
 
+        if (offer.getDrive() != null) {
+            String driveStatus = offer.getDrive().getStatus();
+            if ("COMPLETED".equalsIgnoreCase(driveStatus) || "CANCELLED".equalsIgnoreCase(driveStatus)) {
+                throw new IllegalStateException("Cannot revise an offer from a " + driveStatus + " drive");
+            }
+        }
+
         if ("WITHDRAWN".equalsIgnoreCase(offer.getStatus())) {
             throw new IllegalStateException("Cannot revise a WITHDRAWN offer");
         }
@@ -287,6 +299,90 @@ public class OfferService {
         notificationRepository.save(notif);
 
         log.info("Revised offer #{} to version {} by TPO {}", offerId, savedOffer.getVersion(), tpo.getEmail());
+        return OfferResponse.from(savedOffer);
+    }
+
+    /**
+     * TPO withdraws an issued or accepted offer with mandatory reason and audit history (T47).
+     */
+    @Transactional
+    public OfferResponse withdrawOffer(Long offerId, WithdrawOfferRequest request, Long tpoUserId) {
+        if (request == null || request.withdrawalReason() == null || request.withdrawalReason().trim().isBlank()) {
+            throw new IllegalArgumentException("Withdrawal reason is mandatory and cannot be blank");
+        }
+
+        User tpo = userRepository.findById(tpoUserId)
+            .orElseThrow(() -> new IllegalArgumentException("TPO user not found: " + tpoUserId));
+
+        PlacementOffer offer = offerRepository.findByIdForUpdate(offerId)
+            .orElseThrow(() -> new IllegalArgumentException("Placement offer not found: " + offerId));
+
+        if (offer.getDrive() != null) {
+            String driveStatus = offer.getDrive().getStatus();
+            if ("COMPLETED".equalsIgnoreCase(driveStatus) || "CANCELLED".equalsIgnoreCase(driveStatus)) {
+                throw new IllegalStateException("Cannot withdraw an offer from a " + driveStatus + " drive");
+            }
+        }
+
+        String currentStatus = offer.getStatus();
+        if ("WITHDRAWN".equalsIgnoreCase(currentStatus)) {
+            throw new IllegalStateException("Offer has already been withdrawn");
+        }
+        if ("REJECTED".equalsIgnoreCase(currentStatus)) {
+            throw new IllegalStateException("Cannot withdraw an offer that was rejected by the student");
+        }
+        if ("EXPIRED".equalsIgnoreCase(currentStatus) || offer.isExpired()) {
+            throw new IllegalStateException("Cannot withdraw an expired offer");
+        }
+
+        // Permitted states: ISSUED, DEFERRED, and ACCEPTED
+        if (!"ISSUED".equalsIgnoreCase(currentStatus) && !"DEFERRED".equalsIgnoreCase(currentStatus) && !"ACCEPTED".equalsIgnoreCase(currentStatus)) {
+            throw new IllegalStateException("Cannot withdraw an offer in status: " + currentStatus);
+        }
+
+        // If offer was already accepted, require explicit confirmation
+        if ("ACCEPTED".equalsIgnoreCase(currentStatus)) {
+            if (!Boolean.TRUE.equals(request.confirmAcceptedWithdrawal())) {
+                throw new IllegalStateException("Withdrawing an accepted offer requires explicit confirmation");
+            }
+        }
+
+        offer.setStatus("WITHDRAWN");
+        offer.setWithdrawnAt(LocalDateTime.now());
+        offer.setWithdrawalReason(request.withdrawalReason().trim());
+
+        PlacementOffer savedOffer = offerRepository.save(offer);
+
+        // Record audit history snapshot
+        PlacementOfferHistory history = new PlacementOfferHistory(
+            savedOffer,
+            savedOffer.getVersion(),
+            savedOffer.getRoleDesignation(),
+            savedOffer.getCompensationText(),
+            savedOffer.getCtcAmount(),
+            savedOffer.getExpiresAt(),
+            "WITHDRAWN",
+            "WITHDRAWN",
+            tpo,
+            "TPO",
+            request.withdrawalReason().trim()
+        );
+        historyRepository.save(history);
+
+        // Enqueue student notification
+        String companyName = offer.getDrive() != null && offer.getDrive().getCompany() != null
+            ? offer.getDrive().getCompany().getName() : "Company";
+        InAppNotification notif = new InAppNotification(
+            offer.getStudent(),
+            "Offer Withdrawn: " + companyName,
+            "Your placement offer for " + offer.getRoleDesignation() + " at " + companyName + " has been withdrawn by the Placement Office. Reason: " + request.withdrawalReason().trim(),
+            "OFFER"
+        );
+        notificationRepository.save(notif);
+
+        log.info("Offer #{} withdrawn by TPO {} (student={}, previousStatus={})",
+            offerId, tpo.getEmail(), offer.getStudent().getId(), currentStatus);
+
         return OfferResponse.from(savedOffer);
     }
 

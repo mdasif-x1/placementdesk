@@ -36,6 +36,8 @@ public interface DriveApplicationRepository
 
     List<DriveApplication> findByDrive_Id(Long driveId);
 
+    long countByDrive_Id(Long driveId);
+
     List<DriveApplication> findByDrive_IdAndStatusNot(Long driveId, String status);
 
     @EntityGraph(attributePaths = {"student", "drive", "drive.company"})

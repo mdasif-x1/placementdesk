@@ -1891,3 +1891,31 @@ export async function respondToOffer(offerId, actionOrData, offerVersion, notes 
   });
   return readResponse(response, 'Unable to submit offer response');
 }
+
+
+export async function withdrawPlacementOffer(offerId, { withdrawalReason, confirmAcceptedWithdrawal = false } = {}) {
+  const response = await fetch(`${API_BASE}/api/tpo/offers/${offerId}/withdraw`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ withdrawalReason, confirmAcceptedWithdrawal }),
+  });
+  return readResponse(response, 'Unable to withdraw placement offer');
+}
+
+export async function fetchDriveCompletionReadiness(driveId) {
+  return safeFetchRead(
+    `${API_BASE}/api/tpo/drives/${driveId}/completion-readiness`,
+    { credentials: 'include' }
+  );
+}
+
+export async function completePlacementDrive(driveId, { notes = '', force = false } = {}) {
+  const response = await fetch(`${API_BASE}/api/tpo/drives/${driveId}/complete`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes, force }),
+  });
+  return readResponse(response, 'Unable to complete drive');
+}

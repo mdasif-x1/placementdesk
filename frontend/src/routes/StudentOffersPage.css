@@ -421,3 +421,30 @@
   max-width: 480px;
   margin: 0 auto;
 }
+
+
+/* Withdrawn Notice Box (T47) */
+.withdrawal-notice-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 14px;
+}
+
+.withdrawal-notice-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #991b1b;
+  font-size: 0.875rem;
+  margin-bottom: 6px;
+}
+
+.withdrawal-reason-text {
+  font-size: 0.8125rem;
+  color: #7f1d1d;
+  line-height: 1.4;
+  padding-left: 24px;
+}

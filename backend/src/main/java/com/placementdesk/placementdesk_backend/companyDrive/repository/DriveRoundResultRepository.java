@@ -22,5 +22,9 @@ public interface DriveRoundResultRepository extends JpaRepository<DriveRoundResu
 
     List<DriveRoundResult> findByRound_Drive_IdAndStudent_Id(Long driveId, Long studentId);
 
+    long countByRound_Drive_IdAndStatus(Long driveId, String status);
+
+    List<DriveRoundResult> findByRound_Drive_Id(Long driveId);
+
     long countByRound_Id(Long roundId);
 }

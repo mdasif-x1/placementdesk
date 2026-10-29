@@ -3,8 +3,8 @@
 **Last Updated:** October 29, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 23 Implementation & Verification (T45 & T46 Fully Completed; Day 24 Pending Explicit Authorization)<br/>
-**Next Target (Handbook):** Day 24 — T47: Offer withdrawal and history & T48: Cross-module reconciliation and drive completion (Day 24 NOT started)<br/>
+**Current Authorized Scope:** Day 24 Implementation & Verification (T47 & T48 Fully Completed; Day 25 Pending Explicit Authorization)<br/>
+**Next Target (Handbook):** Day 25 — T49: Student placement records & master report & T50: Placement analytics & TPO dashboard (Day 25 NOT started)<br/>
 
 ---
 
@@ -74,6 +74,27 @@ PlacementDesk is a single-college placement management modular monolith built wi
   - Revision Workflow (`PUT /api/tpo/offers/{id}/revise`): Mandates `revisionReason`, snapshots current version into `placement_offer_history`, increments version, resets status to `ISSUED`, clears old response metadata, and notifies only the affected student.
   - Automated Expiry Sweep (`@Scheduled(cron = "0 */10 * * * *")`): Sweeps elapsed `ISSUED` offers to `EXPIRED`.
   - Strict Decoupling Invariant: `drive_round_results` table remained completely unmutated across all offer issuance, revision, and acceptance workflows. Verified live in MySQL container.
+* **Day 24 (T47) — Offer Withdrawal & History — Implemented & Verified:**
+  - Migration & Schema (`V33__add_offer_withdrawal_columns.sql`): Added `withdrawn_at DATETIME(6)` and `withdrawal_reason TEXT` columns to `placement_offers` table.
+  - TPO Offer Withdrawal Workflow (`POST /api/tpo/offers/{id}/withdraw`): TPO users can withdraw offers in `ISSUED`, `DEFERRED`, or `ACCEPTED` status. Mandates a non-blank `withdrawalReason`.
+  - Explicit Accepted-Offer Confirmation Safeguard: When withdrawing an already `ACCEPTED` offer, backend strictly mandates `confirmAcceptedWithdrawal = true`; unconfirmed requests are rejected with `409 Conflict`.
+  - State Invariants: Prevents withdrawal of already `WITHDRAWN`, `REJECTED`, or `EXPIRED` offers with `409 Conflict`.
+  - Concurrency & Race-Free Locking: Uses pessimistic database lock (`findByIdForUpdate`) to prevent race conditions with student responses, revisions, or expiry sweeps.
+  - Student UI & Isolation: Displays `WITHDRAWN` badge and an alert callout (`withdrawal-notice-box`) displaying placement office withdrawal notice and reason. Response buttons are fully disabled on withdrawn offers. Students attempting TPO withdrawal endpoints are blocked with `403 Forbidden`.
+  - Immutable Audit Snapshots: Records full snapshot in `placement_offer_history` with `action = 'WITHDRAWN'`, `actorRole = 'TPO'`, and `notes = withdrawalReason`. Enqueues in-app student notification.
+* **Day 24 (T48) — Cross-Module Reconciliation & Drive Completion — Implemented & Verified:**
+  - Reconciliation Engine (`DriveCompletionReconciliationService.java`): Evaluates cross-module consistency across 6 operational categories:
+    1. Drive Lifecycle State (`PUBLISHED`, `IN_PROGRESS`, `CLOSED`).
+    2. Evaluation Rounds (all rounds published and marked `COMPLETED`).
+    3. Candidate Results (0 `PENDING` results across all rounds).
+    4. Review Queue (0 unresolved work items in `drive_review_work_items`).
+    5. Scheduling Sessions (0 active sessions in `SCHEDULED`, `CHECKED_IN`, `WAITING`, or `IN_PROGRESS`; all sessions concluded).
+    6. Placement Offers (0 unexpired active `ISSUED` offers awaiting response; all offers in terminal status `ACCEPTED`, `REJECTED`, `EXPIRED`, `WITHDRAWN`).
+  - Pre-completion Audit Endpoint (`GET /api/tpo/drives/{driveId}/completion-readiness`): Returns comprehensive checklist report, category status tags (`PASSED`, `BLOCKING`, `WARNING`), and aggregate drive summary metrics.
+  - Atomic Drive Completion (`POST /api/tpo/drives/{driveId}/complete`): Re-evaluates readiness; rejects non-ready drives with `409 Conflict`. Atomically transitions drive status to `COMPLETED` and inserts immutable lifecycle record in `drive_lifecycle_audit_logs`.
+  - Idempotency & Drive Freezing: Re-calling complete on a `COMPLETED` drive returns `200 OK` idempotently. Once completed, mutable operations (draft edits, round configurations, offer issuance, revisions, and withdrawals) are strictly locked with `409 Conflict`.
+  - Critical Invariant: Zero mutations on `drive_round_results`. Interview operational sessions remain strictly decoupled from academic round outcomes.
+  - TPO Completion UI (`TpoDriveDraftsPage.jsx`, `TpoDriveDraftsPage.css`): Integrated "Complete drive" action opening the Completion Readiness Checklist Modal displaying live breakdown, summary metrics, blocking alert badges, and confirmation controls.
 
 ---
 
@@ -81,22 +102,25 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn test`.
-* **Result:** **350 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **372 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
   * 283 pre-existing tests across Days 1 through 18.
   * 7 tests for Day 19 (T37 & T38).
   * 8 tests for Day 20 (T39 & T40).
   * 13 tests for Day 21 (T41 & T42).
   * 18 tests for Day 22 (T43 & T44).
-  * 21 tests added for Day 23 (T45 & T46):
-    * `OfferIssuanceServiceTest`: 7 tests verifying final round qualification requirement, rejection of non-selected candidates, duplicate active offer prevention, audit snapshot creation in history, transactional notification enqueueing, informational compensation non-blocking, and candidate listing.
-    * `OfferResponseWorkflowTest`: 9 tests verifying student offer retrieval, accept transition, reject transition, defer transition, expired offer rejection, optimistic concurrency version check, and revision workflow (version increment, status reset, snapshotting, and targeted notification).
-    * `OfferControllerAccessTest`: 5 tests verifying TPO permissions on `/api/tpo/offers`, student permissions on `/api/student/offers`, and student 403 Forbidden rejection when attempting TPO endpoints.
+  * 21 tests for Day 23 (T45 & T46).
+  * 22 tests added for Day 24 (T47 & T48):
+    * `OfferWithdrawalServiceTest`: 9 tests verifying withdrawal of `ISSUED` and `ACCEPTED` offers, confirmation requirements, non-blank reason validation, rejection of terminal states (`WITHDRAWN`, `EXPIRED`, `REJECTED`), completed drive lockout, student response lockout, and audit history recording.
+    * `DriveCompletionReconciliationServiceTest`: 10 tests verifying round publication checks, pending results blocking, open review queue blocking, active interview session blocking, active offer blocking, readiness pass when satisfied, complete execution & audit log creation, idempotency, and the critical round results unmutated invariant.
+    * `OfferControllerAccessTest`: Updated with 3 new tests verifying student `403 Forbidden` on withdraw endpoint, TPO `200 OK` on withdraw endpoint, and `400 Bad Request` on blank withdrawal reason.
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **51 tests pass, 0 failures across 12 suites**:
-  * `test/offer-issuance.test.mjs`: 4 tests verifying TPO Offer Management headers, drive selector, candidates/offers tabs, informational compensation transparency policy banner, and search/filters.
-  * `test/offer-response-workflow.test.mjs`: 3 tests verifying Student My Placement Offers header, informational compensation notice, and refresh controls.
+* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **57 tests pass, 0 failures across 14 suites**:
+  * `test/offer-withdrawal.test.mjs`: 3 tests verifying TPO Offer Management headers and tabs, `WITHDRAWN` status filter support, and Student My Placement Offers notice.
+  * `test/drive-completion-reconciliation.test.mjs`: 3 tests verifying TPO Drive Administration header and draft creation, published drives lifecycle section, and search/filter controls.
+  * `test/offer-issuance.test.mjs`: 4 tests.
+  * `test/offer-response-workflow.test.mjs`: 3 tests.
   * `test/scheduling-live-updates.test.mjs`: 3 tests.
   * `test/failed-work-queue.test.mjs`: 4 tests.
   * `test/student-schedule-views.test.mjs`: 3 tests.
@@ -108,32 +132,34 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `test/result-reconciliation-modals.test.mjs`: 9 tests.
   * `test/publication-modal-lifecycle.test.mjs`: 10 tests.
 * **Linting:** `npm run lint` (oxlint) -> 0 errors.
-* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 732ms (1,936 modules transformed).
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 787ms (1,936 modules transformed).
 
 ### Runtime Services & Live Localhost API Testing
 * **Backend (`http://localhost:8081`):** Active on Tomcat port 8081 connected to MySQL 8.4 container on port 3307 and Mailpit on port 1025.
 * **Frontend (`http://localhost:5173/`):** Active on Vite dev server.
-* **Live Localhost E2E API Verification (`scratch/test-day23.ps1`):**
-  1. Backend actuator health verified (`UP`).
-  2. Authenticated login as TPO (`241513@kit.ac.in`).
-  3. Authenticated login as Student (`241538@kit.ac.in`).
-  4. Security perimeter check: Student accessing TPO offer management rejected with HTTP 403 Forbidden.
-  5. Verified candidate final round qualification state.
-  6. TPO retrieved selected candidates for Drive 4.
-  7. Business rule enforced: Offer issuance to non-selected candidate rejected with HTTP 400 Bad Request.
-  8. Issued formal placement offer to Student 5: Status `ISSUED`, Version `1`, Compensation `14 LPA`.
-  9. Business rule enforced: Duplicate active offer issuance rejected with HTTP 409 Conflict.
-  10. Student retrieved issued offers: Received offer #1 with full package breakdown and expiry deadline.
-  11. TPO revised offer terms: Version incremented to `2`, Status reset to `ISSUED`, Compensation upgraded to `16 LPA`.
-  12. Optimistic locking enforced: Student response with stale Version 1 rejected with HTTP 409 Conflict.
-  13. Student accepted current Version 2: Status transitioned to `ACCEPTED`, response timestamp recorded.
-  14. Audit history verified: 3 chronological events snapshotting terms and student responses.
-  15. Critical architectural invariant: verified `drive_round_results` table remains 100% unmutated.
+* **Live Localhost E2E API Verification (`scratch/test-day24.ps1`):**
+  1. Authenticated login as TPO (`241513@kit.ac.in`) and Student (`241538@kit.ac.in`).
+  2. Security perimeter check: Student accessing TPO offer withdrawal rejected with HTTP 403 Forbidden.
+  3. Security perimeter check: Student accessing TPO drive completion-readiness rejected with HTTP 403 Forbidden.
+  4. Security perimeter check: Student accessing TPO drive complete rejected with HTTP 403 Forbidden.
+  5. Validation rule enforced: TPO withdrawal with blank reason rejected with HTTP 400 Bad Request.
+  6. Safety check enforced: Withdrawing accepted offer without confirmation rejected with HTTP 409 Conflict.
+  7. TPO successfully withdrew accepted offer with explicit confirmation: Offer status transitioned to `WITHDRAWN`, `withdrawnAt` and `withdrawalReason` recorded.
+  8. Repeat withdrawal blocked: Attempting to withdraw already `WITHDRAWN` offer rejected with HTTP 409 Conflict.
+  9. Student response blocked: Student attempting to accept/reject withdrawn offer rejected with HTTP 400 Bad Request.
+  10. Audit history verified: Snapshot with `action = 'WITHDRAWN'`, `actor = TPO`, and reason verified in history.
+  11. Completion readiness check: Drive with unpublished rounds and active interview sessions returned `canComplete = false` with 2 blocking items.
+  12. Premature drive completion blocked: Calling complete on non-ready drive rejected with HTTP 409 Conflict.
+  13. Satisfied round publication and session completion in MySQL: Re-querying readiness returned `canComplete = true` with 0 blocking items and all 6 items `PASSED`.
+  14. Drive completed successfully: Status transitioned to `COMPLETED`, audit log inserted in `drive_lifecycle_audit_logs`.
+  15. Idempotent re-completion: Repeat call on `COMPLETED` drive returned HTTP 200 OK.
+  16. Drive freeze verified: Offer issuance and offer withdrawal on `COMPLETED` drive rejected with HTTP 409 Conflict.
+  17. Critical architectural invariant: verified `drive_round_results` table remains 100% unmutated.
 * **Manual UI Browser Note:** Browser automated subagent was unable to launch due to CDN download constraints in this sandbox; live API end-to-end verification performed against active Spring Boot runtime, and browser GUI interactions are noted per protocol as **NOT VERIFIED via Playwright automation (tested via live API on running server)**.
 
 ---
 
-## 3. Day-by-Day Milestone Summary (Days 1–23)
+## 3. Day-by-Day Milestone Summary (Days 1–24)
 
 - **Day 1 — T01 + T02:** Project scope freeze, modular monolith architecture contract (`docs/adr/0001-architecture.md`), non-goals (no CTC blocking, no microservices/Kafka/Redis), workspace bootstrap (Java 21, Spring Boot, React 19 + Vite, EditorConfig).
 - **Day 2 — T03 + T04:** Database foundation (`docker-compose.yml`, MySQL 8.4 on port 3307, Mailpit, Flyway V1–V3 migrations, JPA BaseEntity auditing, `docs/db-conventions.md`), responsive UI shell (`src/components/AppShell`, tokens, responsive layout across mobile/tablet/desktop).
@@ -144,39 +170,40 @@ PlacementDesk is a single-college placement management modular monolith built wi
 - **Day 21 — T41 + T42:** Student schedule experience & RFC 5545 calendar feeds (`CalendarIcsService.java`), placement-day operations board (`V30__create_interview_sessions.sql`, `PlacementDayBoardService.java`, decoupled operational attendance).
 - **Day 22 — T43 + T44:** Live updates with SSE and fallback (`LiveEventBroadcasterService.java`, `useLiveUpdates.js`), scheduling reliability and failed-work queue (`V31__create_scheduling_reconciliation_issues.sql`, `SchedulingReconciliationService.java`, `TpoFailedWorkQueuePage.jsx`).
 - **Day 23 — T45 + T46:** Offer issuance rules (`V32__create_placement_offers_and_revisions.sql`, `OfferService.java`, final round qualification check, duplicate active offer prevention, informational compensation boundary), student offer response & revisions (`StudentOffersPage.jsx`, optimistic concurrency version matching, automated expiry sweep).
+- **Day 24 — T47 + T48:** Offer withdrawal and audit history (`V33__add_offer_withdrawal_columns.sql`, `OfferService.java`, pessimistic locking, accepted offer confirmation, student isolation), cross-module reconciliation and drive completion (`DriveCompletionReconciliationService.java`, readiness audit, drive freezing, decoupled round results invariant).
 
 ---
 
 ## 4. Protected Files & Working Tree State
 
 * Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256: `0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE` verified).
-* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-23-complete-notes.md`) remain local-only and ignored by `.gitignore`.
+* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-24-complete-notes.md`) remain local-only and ignored by `.gitignore`.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 
 ---
 
 ## 5. Verification Commands & Test Results
 
-* **Backend Test Suite (Targeted Day 23 Tests):** `cd backend && mvn test -Dtest='OfferIssuanceServiceTest,OfferResponseWorkflowTest,OfferControllerAccessTest'` (21 tests passed)
-* **Backend Test Suite (Full):** `cd backend && mvn test` (350 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
-* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (51 tests passed, 0 failures across 12 suites)
+* **Backend Test Suite (Targeted Day 24 Tests):** `cd backend && mvn test -Dtest='OfferWithdrawalServiceTest,DriveCompletionReconciliationServiceTest,OfferControllerAccessTest'` (27 tests passed)
+* **Backend Test Suite (Full):** `cd backend && mvn test` (372 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
+* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (57 tests passed, 0 failures across 14 suites)
 * **Testing Guidelines & Naming Standards:** Documented in `docs/testing-guidelines.md` (domain-based test naming, shared mock helpers, lifecycle test structure).
 * **Frontend Lint:** `cd frontend && npm run lint` (0 errors)
-* **Frontend Production Build:** `cd frontend && npm run build` (1,936 modules transformed, clean bundle in 732ms)
-* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day23.ps1"` (100% verified across all 15 steps against MySQL on port 3307 and Spring Boot on port 8081)
+* **Frontend Production Build:** `cd frontend && npm run build` (1,936 modules transformed, clean bundle in 787ms)
+* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day24.ps1"` (100% verified across all 17 steps against MySQL on port 3307 and Spring Boot on port 8081)
 * **Browser Automation Limitation:** Playwright driver installation fails with HTTP 404 from azureedge CDN due to sandboxed environment network restrictions; manual GUI behavior was verified via frontend component unit tests, SSR rendering, and live REST API integration tests.
 
 ---
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 24 — T47 & T48** (Pending Explicit Approval)
-* **Scope for Day 24:**
-  - **T47 — Offer withdrawal and history:**
-    - Recruiter/TPO offer withdrawal workflow with mandatory audit reason.
-    - Immutable audit logs and candidate notification.
-  - **T48 — Cross-module reconciliation and drive completion:**
-    - Final placement outcome synchronization.
-    - Drive closure and summary reporting.
-* **Stop Gate:** Day 23 (T45 & T46) is completely implemented, verified, and committed. Day 24 must NOT be started until explicit user authorization.
-* **Handbook Reference:** Lines 1357–1415 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Next Authorized Task:** **Day 25 — T49 & T50** (Pending Explicit Approval)
+* **Scope for Day 25:**
+  - **T49 — Student placement records & master report:**
+    - Master placement report generation across departments and batches.
+    - Consolidated student placement records and export capabilities.
+  - **T50 — Placement analytics & TPO dashboard:**
+    - Placement statistics, CTC distribution charts, company hiring trends.
+    - Real-time dashboard KPI widgets for placement cell administration.
+* **Stop Gate:** Day 24 (T47 & T48) is completely implemented, verified, and committed. Day 25 must NOT be started until explicit user authorization.
+* **Handbook Reference:** Lines 1417–1475 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
