@@ -12,7 +12,14 @@ import com.placementdesk.placementdesk_backend.scheduling.dto.UpdateAvailability
 import com.placementdesk.placementdesk_backend.scheduling.dto.UpdatePanelMemberRequest;
 import com.placementdesk.placementdesk_backend.scheduling.dto.UpdatePanelRequest;
 import com.placementdesk.placementdesk_backend.scheduling.dto.UpdateRoomRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.AllocationResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ConflictCheckRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ConflictCheckResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.CreateAllocationRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.UpdateAllocationRequest;
+import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingResourceService;
+import java.security.Principal;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -38,9 +45,14 @@ import java.util.Map;
 public class TpoSchedulingController {
 
     private final SchedulingResourceService schedulingService;
+    private final com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService allocationService;
 
-    public TpoSchedulingController(SchedulingResourceService schedulingService) {
+    public TpoSchedulingController(
+        SchedulingResourceService schedulingService,
+        com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService allocationService
+    ) {
         this.schedulingService = schedulingService;
+        this.allocationService = allocationService;
     }
 
     // =========================================================================
@@ -199,5 +211,69 @@ public class TpoSchedulingController {
     ) {
         boolean active = body != null && Boolean.TRUE.equals(body.get("active"));
         return ResponseEntity.ok(schedulingService.toggleAvailabilitySlotStatus(slotId, active));
+    }
+
+    // =========================================================================
+    // ALLOCATIONS (T36)
+    // =========================================================================
+
+    @PostMapping("/allocations")
+    public ResponseEntity<AllocationResponse> createAllocation(
+        @Valid @RequestBody CreateAllocationRequest request,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        AllocationResponse response = allocationService.allocateInterviewWithRetry(request, tpoEmail);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/allocations/check-conflict")
+    public ResponseEntity<ConflictCheckResponse> checkConflict(
+        @Valid @RequestBody ConflictCheckRequest request
+    ) {
+        ConflictCheckResponse response = allocationService.checkConflict(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/rounds/{roundId}/allocations")
+    public ResponseEntity<List<AllocationResponse>> getAllocationsForRound(
+        @PathVariable Long roundId
+    ) {
+        return ResponseEntity.ok(allocationService.getAllocationsForRound(roundId));
+    }
+
+    @GetMapping("/drives/{driveId}/allocations")
+    public ResponseEntity<List<AllocationResponse>> getAllocationsForDrive(
+        @PathVariable Long driveId
+    ) {
+        return ResponseEntity.ok(allocationService.getAllocationsForDrive(driveId));
+    }
+
+    @GetMapping("/allocations/{id}")
+    public ResponseEntity<AllocationResponse> getAllocationById(
+        @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(allocationService.getAllocation(id));
+    }
+
+    @PutMapping("/allocations/{id}")
+    public ResponseEntity<AllocationResponse> updateAllocation(
+        @PathVariable Long id,
+        @RequestBody UpdateAllocationRequest request,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        return ResponseEntity.ok(allocationService.updateAllocation(id, request, tpoEmail));
+    }
+
+    @PostMapping("/allocations/{id}/cancel")
+    public ResponseEntity<AllocationResponse> cancelAllocation(
+        @PathVariable Long id,
+        @RequestBody(required = false) Map<String, String> body,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        String reason = body != null ? body.get("reason") : null;
+        return ResponseEntity.ok(allocationService.cancelAllocation(id, reason, tpoEmail));
     }
 }

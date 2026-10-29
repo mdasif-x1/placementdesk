@@ -19,4 +19,8 @@ public interface InterviewPanelMemberRepository extends JpaRepository<InterviewP
     List<InterviewPanelMember> findByPanelIdAndIsActiveTrueOrderByNameAsc(Long panelId);
 
     Optional<InterviewPanelMember> findByIdAndIsActiveTrue(Long id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT m FROM InterviewPanelMember m WHERE m.id = :id")
+    Optional<InterviewPanelMember> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
 }

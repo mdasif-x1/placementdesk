@@ -31,6 +31,14 @@ describe('Day 18 Scheduling Resource Management Lifecycle Verification (T35)', (
       export const fetchMemberAvailabilitySlots = async () => [];
       export const toggleAvailabilitySlotStatus = async () => ({});
       export const fetchTpoDriveDrafts = async () => [];
+      export const fetchDriveRounds = async () => [];
+      export const fetchRoundParticipants = async () => [];
+      export const fetchRoundAllocations = async () => [];
+      export const fetchDriveAllocations = async () => [];
+      export const createAllocation = async () => ({});
+      export const checkAllocationConflict = async () => ({ hasConflict: false, details: [] });
+      export const updateAllocation = async () => ({});
+      export const cancelAllocation = async () => ({});
     `, 'utf8');
 
     // Read TpoSchedulingPage.jsx source, strip css import and redirect authApi import to mock
@@ -75,10 +83,11 @@ describe('Day 18 Scheduling Resource Management Lifecycle Verification (T35)', (
     // Campus-local timezone pill
     assert.ok(html.includes('Campus Local Time (IST / UTC+5:30)'), 'Should display campus-local calendar time indicator');
 
-    // 3 Primary Resource Tabs
+    // 4 Primary Resource Tabs
     assert.ok(html.includes('Interview Panels &amp; Interviewers') || html.includes('Interview Panels & Interviewers'), 'Should have Panels tab');
     assert.ok(html.includes('Rooms &amp; Locations') || html.includes('Rooms & Locations'), 'Should have Rooms tab');
     assert.ok(html.includes('Availability Slots'), 'Should have Availability tab');
+    assert.ok(html.includes('Interview Allocations'), 'Should have Allocations tab (T36)');
   });
 
   test('TpoSchedulingPage initial state shows panels tab with create button and active toggle', () => {
@@ -92,5 +101,10 @@ describe('Day 18 Scheduling Resource Management Lifecycle Verification (T35)', (
     const html = renderToString(React.createElement(TpoSchedulingPage));
     assert.ok(html.includes('aria-label="Scheduling resource tabs"'), 'Should contain accessible nav label');
     assert.ok(html.includes('tpo-scheduling-breadcrumb'), 'Should render breadcrumb navigation');
+  });
+
+  test('TpoSchedulingPage has Interview Allocations navigation capability', () => {
+    const html = renderToString(React.createElement(TpoSchedulingPage));
+    assert.ok(html.includes('Interview Allocations'), 'Should render Interview Allocations tab button');
   });
 });

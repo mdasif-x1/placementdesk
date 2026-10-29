@@ -53,6 +53,35 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(com.placementdesk.placementdesk_backend.scheduling.exception.SchedulingConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleSchedulingConflict(
+        com.placementdesk.placementdesk_backend.scheduling.exception.SchedulingConflictException exception,
+        HttpServletRequest request) {
+
+        Map<String, Object> body = Map.of(
+            "timestamp", Instant.now().toString(),
+            "status", HttpStatus.CONFLICT.value(),
+            "error", HttpStatus.CONFLICT.getReasonPhrase(),
+            "conflictType", exception.getConflictType(),
+            "message", exception.getMessage(),
+            "path", request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> handlePessimisticLockFailure(
+        Exception exception,
+        HttpServletRequest request) {
+
+        return buildResponse(
+            HttpStatus.CONFLICT,
+            "Resource is currently being scheduled by another concurrent request. Please retry.",
+            request
+        );
+    }
+
     @ExceptionHandler({
         org.springframework.orm.ObjectOptimisticLockingFailureException.class,
         jakarta.persistence.OptimisticLockException.class

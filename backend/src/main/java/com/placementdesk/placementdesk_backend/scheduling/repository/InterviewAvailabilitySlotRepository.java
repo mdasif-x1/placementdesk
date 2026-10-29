@@ -45,4 +45,17 @@ public interface InterviewAvailabilitySlotRepository extends JpaRepository<Inter
         @Param("startDate") LocalDateTime startDate,
         @Param("endDate") LocalDateTime endDate
     );
+
+    @Query("""
+        SELECT COUNT(s) > 0 FROM InterviewAvailabilitySlot s
+        WHERE s.panelMember.id = :panelMemberId
+          AND s.isActive = true
+          AND s.startTime <= :startTime
+          AND s.endTime >= :endTime
+    """)
+    boolean hasCoveringActiveAvailabilitySlot(
+        @Param("panelMemberId") Long panelMemberId,
+        @Param("startTime") LocalDateTime startTime,
+        @Param("endTime") LocalDateTime endTime
+    );
 }

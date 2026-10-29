@@ -19,4 +19,8 @@ public interface InterviewRoomRepository extends JpaRepository<InterviewRoom, Lo
     List<InterviewRoom> findAllByOrderByNameAsc();
 
     Optional<InterviewRoom> findByIdAndIsActiveTrue(Long id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT r FROM InterviewRoom r WHERE r.id = :id")
+    Optional<InterviewRoom> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
 }

@@ -16,6 +16,13 @@ import {
   fetchMemberAvailabilitySlots,
   toggleAvailabilitySlotStatus,
   fetchTpoDriveDrafts,
+  fetchDriveRounds,
+  fetchRoundParticipants,
+  fetchRoundAllocations,
+  createAllocation,
+  checkAllocationConflict,
+  updateAllocation,
+  cancelAllocation,
 } from '../api/authApi';
 import './TpoSchedulingPage.css';
 
@@ -27,6 +34,29 @@ export default function TpoSchedulingPage() {
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [drives, setDrives] = useState([]);
+
+  // Allocation state
+  const [allocationDriveId, setAllocationDriveId] = useState(filterDriveId);
+  const [allocationRoundId, setAllocationRoundId] = useState(filterRoundId);
+  const [roundsForDrive, setRoundsForDrive] = useState([]);
+  const [roundParticipants, setRoundParticipants] = useState([]);
+  const [allocations, setAllocations] = useState([]);
+  const [loadingAllocations, setLoadingAllocations] = useState(false);
+  const [showAllocationModal, setShowAllocationModal] = useState(false);
+  const [editingAllocation, setEditingAllocation] = useState(null);
+  const [conflictCheckResult, setConflictCheckResult] = useState(null);
+  const [checkingConflict, setCheckingConflict] = useState(false);
+  const [modalConflictError, setModalConflictError] = useState(null);
+
+  const [allocationForm, setAllocationForm] = useState({
+    studentId: '',
+    panelId: '',
+    panelMemberId: '',
+    roomId: '',
+    startTime: '',
+    endTime: '',
+    notes: '',
+  });
 
   // Room state
   const [rooms, setRooms] = useState([]);
@@ -436,6 +466,173 @@ export default function TpoSchedulingPage() {
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // ALLOCATION LOGIC
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    if (allocationDriveId) {
+      fetchDriveRounds(allocationDriveId)
+        .then((rounds) => {
+          setRoundsForDrive(rounds || []);
+          if (rounds && rounds.length > 0) {
+            if (!rounds.some((r) => String(r.id) === String(allocationRoundId))) {
+              setAllocationRoundId(String(rounds[0].id));
+            }
+          } else {
+            setAllocationRoundId('');
+          }
+        })
+        .catch(() => setRoundsForDrive([]));
+    } else {
+      setRoundsForDrive([]);
+      setAllocationRoundId('');
+    }
+  }, [allocationDriveId, allocationRoundId]);
+
+  const loadAllocations = useCallback(async () => {
+    if (!allocationRoundId) {
+      setAllocations([]);
+      return;
+    }
+    try {
+      setLoadingAllocations(true);
+      const data = await fetchRoundAllocations(allocationRoundId);
+      setAllocations(data || []);
+    } catch (err) {
+      setError(err.message || 'Failed to load allocations');
+    } finally {
+      setLoadingAllocations(false);
+    }
+  }, [allocationRoundId]);
+
+  useEffect(() => {
+    if (activeTab === 'allocations') {
+      loadAllocations();
+      if (allocationDriveId && allocationRoundId) {
+        fetchRoundParticipants(allocationDriveId, allocationRoundId)
+          .then((p) => setRoundParticipants(p || []))
+          .catch(() => setRoundParticipants([]));
+        fetchRooms({ activeOnly: true }).then(setRooms).catch(() => {});
+        fetchPanels({ driveId: allocationDriveId, roundId: allocationRoundId, activeOnly: true })
+          .then(setPanels)
+          .catch(() => {});
+      }
+    }
+  }, [activeTab, allocationDriveId, allocationRoundId, loadAllocations]);
+
+  const handleOpenAllocationModal = (alloc = null) => {
+    setModalConflictError(null);
+    setConflictCheckResult(null);
+    if (alloc) {
+      setEditingAllocation(alloc);
+      setAllocationForm({
+        studentId: alloc.studentId ? String(alloc.studentId) : '',
+        panelId: alloc.panelId ? String(alloc.panelId) : '',
+        panelMemberId: alloc.panelMemberId ? String(alloc.panelMemberId) : '',
+        roomId: alloc.roomId ? String(alloc.roomId) : '',
+        startTime: alloc.startTime ? alloc.startTime.slice(0, 16) : '',
+        endTime: alloc.endTime ? alloc.endTime.slice(0, 16) : '',
+        notes: alloc.notes || '',
+      });
+    } else {
+      setEditingAllocation(null);
+      setAllocationForm({
+        studentId: roundParticipants.length > 0 ? String(roundParticipants[0].studentId) : '',
+        panelId: panels.length > 0 ? String(panels[0].id) : '',
+        panelMemberId: '',
+        roomId: rooms.length > 0 ? String(rooms[0].id) : '',
+        startTime: '',
+        endTime: '',
+        notes: '',
+      });
+    }
+    setShowAllocationModal(true);
+  };
+
+  const handleRunConflictCheck = async () => {
+    if (!allocationForm.roomId || !allocationForm.startTime || !allocationForm.endTime) {
+      setModalConflictError('Room, start time, and end time are required to check conflicts.');
+      return;
+    }
+    try {
+      setCheckingConflict(true);
+      setModalConflictError(null);
+      const res = await checkAllocationConflict({
+        roomId: Number(allocationForm.roomId),
+        studentId: allocationForm.studentId ? Number(allocationForm.studentId) : null,
+        panelMemberId: allocationForm.panelMemberId ? Number(allocationForm.panelMemberId) : null,
+        startTime: allocationForm.startTime,
+        endTime: allocationForm.endTime,
+        excludeAllocationId: editingAllocation ? editingAllocation.id : null,
+      });
+      setConflictCheckResult(res);
+    } catch (err) {
+      setConflictCheckResult({ hasConflict: true, message: err.message, details: [] });
+    } finally {
+      setCheckingConflict(false);
+    }
+  };
+
+  const handleSaveAllocation = async (e) => {
+    e.preventDefault();
+    if (!allocationForm.studentId || !allocationForm.roomId || !allocationForm.panelId || !allocationForm.startTime || !allocationForm.endTime) {
+      setModalConflictError('Student, room, panel, start time, and end time are required.');
+      return;
+    }
+    if (new Date(allocationForm.startTime) >= new Date(allocationForm.endTime)) {
+      setModalConflictError('Start time must be strictly before end time.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setModalConflictError(null);
+      if (editingAllocation) {
+        await updateAllocation(editingAllocation.id, {
+          roomId: Number(allocationForm.roomId),
+          panelId: Number(allocationForm.panelId),
+          panelMemberId: allocationForm.panelMemberId ? Number(allocationForm.panelMemberId) : null,
+          startTime: allocationForm.startTime,
+          endTime: allocationForm.endTime,
+          notes: allocationForm.notes ? allocationForm.notes.trim() : null,
+        });
+        setSuccess('Interview allocation updated successfully.');
+      } else {
+        await createAllocation({
+          driveId: Number(allocationDriveId),
+          roundId: Number(allocationRoundId),
+          studentId: Number(allocationForm.studentId),
+          panelId: Number(allocationForm.panelId),
+          panelMemberId: allocationForm.panelMemberId ? Number(allocationForm.panelMemberId) : null,
+          roomId: Number(allocationForm.roomId),
+          startTime: allocationForm.startTime,
+          endTime: allocationForm.endTime,
+          notes: allocationForm.notes ? allocationForm.notes.trim() : null,
+        });
+        setSuccess('Interview allocation scheduled successfully.');
+      }
+      setShowAllocationModal(false);
+      loadAllocations();
+    } catch (err) {
+      setModalConflictError(err.message || 'Failed to save allocation due to scheduling conflict');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelAllocation = async (alloc) => {
+    const confirmCancel = window.confirm(`Cancel interview for ${alloc.studentName || alloc.studentEmail}? This will free the room and slot.`);
+    if (!confirmCancel) return;
+    try {
+      setError('');
+      await cancelAllocation(alloc.id, 'Cancelled by TPO');
+      setSuccess('Interview allocation cancelled successfully.');
+      loadAllocations();
+    } catch (err) {
+      setError(err.message || 'Failed to cancel allocation');
+    }
+  };
+
   // Format date for display
   const formatDateTime = (dateStr) => {
     if (!dateStr) return '—';
@@ -500,6 +697,13 @@ export default function TpoSchedulingPage() {
           onClick={() => handleTabChange('availability')}
         >
           Availability Slots
+        </button>
+        <button
+          type="button"
+          className={`tpo-tab-btn ${activeTab === 'allocations' ? 'active' : ''}`}
+          onClick={() => handleTabChange('allocations')}
+        >
+          Interview Allocations
         </button>
       </nav>
 
@@ -895,6 +1099,174 @@ export default function TpoSchedulingPage() {
       )}
 
       {/* =================================================================== */}
+      {/* TAB 4: INTERVIEW ALLOCATIONS */}
+      {/* =================================================================== */}
+      {activeTab === 'allocations' && (
+        <section>
+          {/* Drive and Round Selection Bar */}
+          <div className="tpo-resource-filter-card" style={{ marginBottom: '24px' }}>
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                  Select Drive *
+                </label>
+                <select
+                  className="tpo-select"
+                  style={{ minWidth: '240px' }}
+                  value={allocationDriveId}
+                  onChange={(e) => setAllocationDriveId(e.target.value)}
+                >
+                  <option value="">-- Choose Placement Drive --</option>
+                  {drives.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title} ({d.companyName || 'Company'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                  Select Round *
+                </label>
+                <select
+                  className="tpo-select"
+                  style={{ minWidth: '220px' }}
+                  disabled={!allocationDriveId || roundsForDrive.length === 0}
+                  value={allocationRoundId}
+                  onChange={(e) => setAllocationRoundId(e.target.value)}
+                >
+                  <option value="">-- Choose Round --</option>
+                  {roundsForDrive.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      Round {r.roundSequence}: {r.name} ({r.roundType})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {allocationRoundId && (
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    className="tpo-btn primary"
+                    onClick={() => handleOpenAllocationModal()}
+                  >
+                    + Schedule Interview
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Allocation List Table */}
+          {!allocationDriveId || !allocationRoundId ? (
+            <div className="tpo-empty-state">
+              <h3>Select a Drive and Round to view interview allocations</h3>
+              <p>Choose the placement drive and interview round from the dropdowns above to schedule and manage conflict-safe allocations.</p>
+            </div>
+          ) : loadingAllocations ? (
+            <div className="tpo-empty-state">Loading interview allocations...</div>
+          ) : allocations.length === 0 ? (
+            <div className="tpo-empty-state">
+              <h3>No interview allocations scheduled yet for this round</h3>
+              <p>Schedule students to interview panels and rooms. The system guarantees safe conflict avoidance across students, rooms, and interviewers.</p>
+              <button
+                type="button"
+                className="tpo-btn primary"
+                style={{ marginTop: '12px' }}
+                onClick={() => handleOpenAllocationModal()}
+              >
+                + Schedule First Interview
+              </button>
+            </div>
+          ) : (
+            <div className="tpo-table-container">
+              <table className="tpo-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Interview Room</th>
+                    <th>Panel &amp; Interviewer</th>
+                    <th>Time Slot (Campus Local)</th>
+                    <th>Status</th>
+                    <th>Instructions</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allocations.map((alloc) => (
+                    <tr key={alloc.id} className={alloc.status === 'CANCELLED' ? 'inactive' : ''}>
+                      <td>
+                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{alloc.studentName || alloc.studentEmail}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          {alloc.studentRollNumber ? `Roll: ${alloc.studentRollNumber} • ` : ''}{alloc.studentEmail}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{alloc.roomName}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          {alloc.roomBuilding}{alloc.roomCapacity ? ` (Cap: ${alloc.roomCapacity})` : ''}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{alloc.panelName}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          {alloc.panelMemberName ? `${alloc.panelMemberName} (${alloc.panelMemberEmail})` : 'Entire Panel'}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 500, color: '#1e293b' }}>
+                          {formatDateTime(alloc.startTime)}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          to {formatDateTime(alloc.endTime)}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`tpo-badge ${alloc.status === 'SCHEDULED' ? 'active' : 'inactive'}`}>
+                          {alloc.status}
+                        </span>
+                      </td>
+                      <td style={{ maxWidth: '200px', fontSize: '0.8125rem' }}>
+                        {alloc.notes || '—'}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        {alloc.status === 'SCHEDULED' && (
+                          <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                            <button
+                              type="button"
+                              className="tpo-btn secondary sm"
+                              onClick={() => handleOpenAllocationModal(alloc)}
+                            >
+                              Reschedule
+                            </button>
+                            <button
+                              type="button"
+                              className="tpo-btn secondary sm"
+                              style={{ color: '#b91c1c' }}
+                              onClick={() => handleCancelAllocation(alloc)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+                        {alloc.status === 'CANCELLED' && (
+                          <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
+                            Cancelled {alloc.cancellationReason ? `(${alloc.cancellationReason})` : ''}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* =================================================================== */}
       {/* MODALS */}
       {/* =================================================================== */}
 
@@ -1218,6 +1590,209 @@ export default function TpoSchedulingPage() {
                 >
                   {submitting ? 'Saving...' : 'Add Slot'}
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Allocation Modal */}
+      {showAllocationModal && (
+        <div className="tpo-modal-overlay">
+          <div className="tpo-modal" style={{ maxWidth: '640px' }}>
+            <div className="tpo-modal-header">
+              <h2>{editingAllocation ? 'Reschedule Interview Allocation' : 'Schedule Interview Allocation'}</h2>
+              <button type="button" className="tpo-btn secondary sm" onClick={() => setShowAllocationModal(false)}>
+                &times;
+              </button>
+            </div>
+
+            {modalConflictError && (
+              <div className="tpo-scheduling-alert error" style={{ margin: '16px 24px 0 24px' }}>
+                <span>{modalConflictError}</span>
+              </div>
+            )}
+
+            {conflictCheckResult && (
+              <div
+                className={`tpo-conflict-box ${conflictCheckResult.hasConflict ? 'error' : 'success'}`}
+                style={{ margin: '16px 24px 0 24px' }}
+              >
+                {conflictCheckResult.hasConflict ? (
+                  <div>
+                    <strong>⚠️ Scheduling Conflict Detected:</strong> {conflictCheckResult.message}
+                    {conflictCheckResult.details?.length > 0 && (
+                      <ul style={{ margin: '6px 0 0 16px', padding: 0 }}>
+                        {conflictCheckResult.details.map((d, i) => (
+                          <li key={i}>{d}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : (
+                  <div>✓ All resources (room, student, interviewer) are available for this slot!</div>
+                )}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveAllocation}>
+              {/* Student selection (disabled if editing) */}
+              <div className="tpo-form-group">
+                <label htmlFor="alloc-student">Student Participant *</label>
+                <select
+                  id="alloc-student"
+                  className="tpo-select"
+                  disabled={Boolean(editingAllocation)}
+                  value={allocationForm.studentId}
+                  onChange={(e) => setAllocationForm({ ...allocationForm, studentId: e.target.value })}
+                  required
+                >
+                  <option value="">-- Choose Student --</option>
+                  {roundParticipants.map((p) => (
+                    <option key={p.studentId} value={p.studentId}>
+                      {p.studentName || p.studentEmail} {p.rollNumber ? `(${p.rollNumber})` : ''}
+                    </option>
+                  ))}
+                </select>
+                {roundParticipants.length === 0 && (
+                  <div className="tpo-form-help" style={{ color: '#b91c1c' }}>
+                    No qualified applicants found for this round.
+                  </div>
+                )}
+              </div>
+
+              {/* Room selection */}
+              <div className="tpo-form-group">
+                <label htmlFor="alloc-room">Interview Room / Venue *</label>
+                <select
+                  id="alloc-room"
+                  className="tpo-select"
+                  value={allocationForm.roomId}
+                  onChange={(e) => setAllocationForm({ ...allocationForm, roomId: e.target.value })}
+                  required
+                >
+                  <option value="">-- Choose Room --</option>
+                  {rooms.filter((r) => r.isActive).map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name} ({r.building || 'Campus Venue'}{r.capacity ? `, Cap: ${r.capacity}` : ''})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Panel selection */}
+              <div className="tpo-form-row">
+                <div className="tpo-form-group">
+                  <label htmlFor="alloc-panel">Interview Panel *</label>
+                  <select
+                    id="alloc-panel"
+                    className="tpo-select"
+                    value={allocationForm.panelId}
+                    onChange={(e) => {
+                      setAllocationForm({
+                        ...allocationForm,
+                        panelId: e.target.value,
+                        panelMemberId: '',
+                      });
+                    }}
+                    required
+                  >
+                    <option value="">-- Choose Panel --</option>
+                    {panels.filter((p) => p.isActive).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="tpo-form-group">
+                  <label htmlFor="alloc-member">Interviewer (Optional)</label>
+                  <select
+                    id="alloc-member"
+                    className="tpo-select"
+                    value={allocationForm.panelMemberId}
+                    onChange={(e) => setAllocationForm({ ...allocationForm, panelMemberId: e.target.value })}
+                  >
+                    <option value="">-- Entire Panel --</option>
+                    {panels
+                      .find((p) => String(p.id) === String(allocationForm.panelId))
+                      ?.members?.filter((m) => m.isActive)
+                      ?.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.email})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Time interval */}
+              <div className="tpo-form-row">
+                <div className="tpo-form-group">
+                  <label htmlFor="alloc-start">Start Time (Campus Time) *</label>
+                  <input
+                    id="alloc-start"
+                    type="datetime-local"
+                    className="tpo-input"
+                    value={allocationForm.startTime}
+                    onChange={(e) => setAllocationForm({ ...allocationForm, startTime: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="tpo-form-group">
+                  <label htmlFor="alloc-end">End Time (Campus Time) *</label>
+                  <input
+                    id="alloc-end"
+                    type="datetime-local"
+                    className="tpo-input"
+                    value={allocationForm.endTime}
+                    onChange={(e) => setAllocationForm({ ...allocationForm, endTime: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Special Instructions */}
+              <div className="tpo-form-group">
+                <label htmlFor="alloc-notes">Special Instructions (Optional)</label>
+                <textarea
+                  id="alloc-notes"
+                  className="tpo-input"
+                  rows={2}
+                  placeholder="e.g. Bring hard copy of resume and coding portfolio"
+                  value={allocationForm.notes}
+                  onChange={(e) => setAllocationForm({ ...allocationForm, notes: e.target.value })}
+                />
+              </div>
+
+              {/* Pre-check Conflict Button & Actions */}
+              <div className="tpo-modal-actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="tpo-btn secondary"
+                  onClick={handleRunConflictCheck}
+                  disabled={checkingConflict || !allocationForm.roomId || !allocationForm.startTime || !allocationForm.endTime}
+                >
+                  {checkingConflict ? 'Checking...' : '🔍 Check Conflicts'}
+                </button>
+
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    type="button"
+                    className="tpo-btn secondary"
+                    onClick={() => setShowAllocationModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="tpo-btn primary"
+                    disabled={submitting}
+                  >
+                    {submitting ? 'Allocating...' : editingAllocation ? 'Update Allocation' : 'Confirm Allocation'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

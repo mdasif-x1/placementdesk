@@ -1266,3 +1266,81 @@ export async function toggleAvailabilitySlotStatus(slotId, active) {
   );
   return readResponse(response, 'Unable to update availability slot status');
 }
+
+export async function createAllocation(payload) {
+  const response = await fetch(`${API_BASE}/api/tpo/scheduling/allocations`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return readResponse(response, 'Unable to create interview allocation');
+}
+
+export async function checkAllocationConflict(payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/allocations/check-conflict`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to check allocation conflicts');
+}
+
+export async function fetchRoundAllocations(roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/allocations`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load round allocations');
+}
+
+export async function fetchDriveAllocations(driveId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/drives/${driveId}/allocations`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load drive allocations');
+}
+
+export async function fetchAllocation(allocationId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/allocations/${allocationId}`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load allocation details');
+}
+
+export async function updateAllocation(allocationId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/allocations/${allocationId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to update allocation');
+}
+
+export async function cancelAllocation(allocationId, reason) {
+  const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/allocations/${allocationId}/cancel${query}`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to cancel allocation');
+}

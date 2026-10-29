@@ -51,6 +51,9 @@ class TpoSchedulingControllerIntegrationTest {
     @MockitoBean
     private SchedulingResourceService schedulingService;
 
+    @MockitoBean
+    private com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService allocationService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
