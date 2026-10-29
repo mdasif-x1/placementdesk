@@ -862,3 +862,132 @@ All TPO scheduling endpoints require `ROLE_TPO` and authenticated session.
   * **Architectural Invariant:** Zero mutation on `drive_round_results` table.
 * **Success `200 OK`:** Updated `ReconciliationIssueResponse`.
 * **Errors:** `400 Bad Request` (invalid repair action or target entity in wrong state), `404 Not Found`.
+
+---
+
+## 26. Offer Issuance Rules (Day 23: T45)
+
+### `GET /api/tpo/offers/drives/{driveId}/selected-candidates`
+* **Role:** `ROLE_TPO`
+* **Description:** Identifies and returns all candidates who cleared the final evaluation round of the drive (highest `roundSequence` where the student has `status = 'QUALIFIED'` in `drive_round_results`). Includes student name, roll number, final round details, current offer status, and existing offer reference if already offered.
+* **Success `200 OK`:** Array of `SelectedCandidateResponse`:
+  * `studentId` (`Long`): Identifier of student user.
+  * `studentName` (`String`): Candidate's full name.
+  * `rollNumber` (`String`): Candidate's institutional roll number.
+  * `finalRoundSequence` (`Integer`): Sequence number of the final evaluation round.
+  * `finalRoundName` (`String`): Name of final round.
+  * `offerStatus` (`String`): `NOT_OFFERED`, `ISSUED`, `ACCEPTED`, `REJECTED`, `DEFERRED`, `EXPIRED`, `WITHDRAWN`.
+  * `existingOfferId` (`Long` or `null`).
+  * `currentVersion` (`Integer` or `null`).
+* **Errors:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (drive not found or has no rounds).
+
+### `POST /api/tpo/offers`
+* **Role:** `ROLE_TPO`
+* **Payload:** `IssueOfferRequest`:
+  * `driveId` (required `Long`): Associated drive ID.
+  * `studentId` (required `Long`): Candidate user ID.
+  * `roleDesignation` (required `String`, max 150): Job designation / title.
+  * `compensationText` (required `String`, max 255): CTC summary string (e.g., "₹14 LPA").
+  * `ctcAmount` (optional `BigDecimal`): Numeric annual CTC figure.
+  * `baseSalary` (optional `BigDecimal`): Base component.
+  * `bonusAmount` (optional `BigDecimal`): Signing / performance bonus component.
+  * `joiningLocation` (optional `String`, max 150): Work location.
+  * `tentativeJoiningDate` (optional `LocalDate`): Expected date of joining.
+  * `offerLetterText` (optional `String`): Extended offer letter stipulations and conditions.
+  * `offerCategory` (optional `String`, default `REGULAR`).
+  * `expiresAt` (required `LocalDateTime`, must be in future): Decision deadline.
+  * `notes` (optional `String`): Internal creation notes.
+* **Description:** Issues a formal placement offer to a qualified candidate.
+  * **Business Rule 1 (Qualification Verification):** Verifies the student is `APPROVED` and has an explicit `QUALIFIED` record in `drive_round_results` for the final round of the drive. Non-qualified students are rejected with `400 Bad Request`.
+  * **Business Rule 2 (Duplicate Active Offer Prevention):** Prevents duplicate active offers (`ISSUED` or `ACCEPTED`) for the same drive and student. Rejected with `409 Conflict`.
+  * **Business Rule 3 (Informational Compensation Boundary):** Compensation figures and breakdowns are strictly informational; they never enforce multiplier policies or block student placement eligibility.
+  * **Business Rule 4 (Audit Snapshots):** Initial terms are snapshotted in `placement_offer_history` with `version = 1`, `action = 'ISSUED'`, and `actor = TPO`.
+  * **Business Rule 5 (Notification Dispatch):** Enqueues an in-app notification to the affected student upon transaction commit.
+* **Success `201 Created`:** `OfferResponse` object.
+* **Errors:** `400 Bad Request` (validation errors or student not qualified in final round), `409 Conflict` (duplicate active offer exists).
+
+### `GET /api/tpo/offers`
+* **Role:** `ROLE_TPO`
+* **Query Params:**
+  * `driveId` (optional `Long`): Filter offers by drive ID.
+  * `status` (optional `String`, default `ALL`): Filter by offer status (`ISSUED`, `ACCEPTED`, `REJECTED`, `DEFERRED`, `EXPIRED`, `WITHDRAWN`, or `ALL`).
+  * `page` (optional `int`, default `0`).
+  * `size` (optional `int`, default `20`).
+* **Description:** Retrieves paginated placement offers matching the query criteria.
+* **Success `200 OK`:** Page of `OfferResponse`.
+* **Errors:** `401 Unauthorized`, `403 Forbidden`.
+
+### `GET /api/tpo/offers/{id}`
+* **Role:** `ROLE_TPO`
+* **Description:** Retrieves detailed terms and response metadata for a specific offer.
+* **Success `200 OK`:** `OfferResponse`.
+* **Errors:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+### `GET /api/tpo/offers/{id}/history`
+* **Role:** `ROLE_TPO`
+* **Description:** Retrieves the complete, immutable revision and student response history for an offer.
+* **Success `200 OK`:** Array of `OfferHistoryResponse` (`id`, `offerId`, `version`, `roleDesignation`, `compensationText`, `ctcAmount`, `status`, `action`, `actorUserId`, `actorRole`, `changeSummary`, `studentResponseNotes`, `createdAt`).
+* **Errors:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+---
+
+## 27. Offer Response & Revision Workflows (Day 23: T46)
+
+### `GET /api/student/offers`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Retrieves all formal placement offers issued to the authenticated student across all campus drives.
+  * **Security Perimeter:** Strictly isolated to the authenticated student's own records.
+* **Success `200 OK`:** Array of `OfferResponse` with computed `isExpired` boolean.
+* **Errors:** `401 Unauthorized`, `403 Forbidden`.
+
+### `GET /api/student/offers/{id}`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Retrieves single offer letter and terms for the authenticated student.
+  * Returns `403 Forbidden` if the offer belongs to a different student.
+* **Success `200 OK`:** `OfferResponse`.
+* **Errors:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+### `GET /api/student/offers/{id}/history`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Retrieves revision and response history for the student's own offer.
+  * Returns `403 Forbidden` if accessed by another student.
+* **Success `200 OK`:** Array of `OfferHistoryResponse`.
+* **Errors:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+### `POST /api/student/offers/{id}/respond`
+* **Role:** `ROLE_STUDENT`
+* **Payload:** `OfferResponseRequest`:
+  * `action` (required `String`): Must be `ACCEPT`, `REJECT`, or `DEFER`.
+  * `offerVersion` (required `Integer`): Current version the student is responding to.
+  * `notes` (optional `String`): Explanatory note or feedback.
+* **Description:** Records the student's formal response to an issued placement offer.
+  * **Ownership Invariant:** Verifies offer belongs to the authenticated student (`403 Forbidden` otherwise).
+  * **Status & Expiry Invariant:** Can only respond to active offers with `status = 'ISSUED'`. Expired offers (`expiresAt < now()`) cannot be accepted and return `400 Bad Request`.
+  * **Optimistic Concurrency / Version Invariant:** Verifies `offerVersion` matches `offer.version`. If terms were revised in flight, rejects with `409 Conflict` prompting the student to review updated terms.
+  * **Status Transitions:** Sets `status` to `ACCEPTED`, `REJECTED`, or `DEFERRED`. Records `responseAt` timestamp and `responseNotes`.
+  * **Audit Snapshot:** Records snapshot in `placement_offer_history` with `action = request.action()` and `actor = STUDENT`.
+* **Success `200 OK`:** Updated `OfferResponse`.
+* **Errors:** `400 Bad Request` (expired offer or invalid state), `403 Forbidden` (cross-student access), `404 Not Found`, `409 Conflict` (version mismatch).
+
+### `PUT /api/tpo/offers/{id}/revise`
+* **Role:** `ROLE_TPO`
+* **Payload:** `ReviseOfferRequest`:
+  * `roleDesignation` (required `String`, max 150).
+  * `compensationText` (required `String`, max 255).
+  * `ctcAmount` (optional `BigDecimal`).
+  * `baseSalary` (optional `BigDecimal`).
+  * `bonusAmount` (optional `BigDecimal`).
+  * `joiningLocation` (optional `String`, max 150).
+  * `tentativeJoiningDate` (optional `LocalDate`).
+  * `offerLetterText` (optional `String`).
+  * `offerCategory` (optional `String`, default `REGULAR`).
+  * `expiresAt` (required `LocalDateTime`, must be in future).
+  * `revisionReason` (required `String`): Mandatory audit explanation for the revision.
+* **Description:** Revises an issued placement offer with new terms.
+  * **Revision Workflow Rules:**
+    1. Snapshots existing terms in `placement_offer_history` with `action = 'REVISED'` and `changeSummary = revisionReason`.
+    2. Increments `version` (`version = version + 1`).
+    3. Resets response requirement: sets `status = 'ISSUED'`, clears previous `responseAt` and `responseNotes`.
+    4. Enqueues a notification only to the affected student informing them of the revised terms.
+* **Success `200 OK`:** Updated `OfferResponse`.
+* **Errors:** `400 Bad Request` (validation errors or missing revision reason), `404 Not Found`.

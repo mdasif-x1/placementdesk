@@ -3,8 +3,8 @@
 **Last Updated:** October 29, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 22 Implementation & Verification (T43 & T44 Fully Completed; Day 23 Pending Explicit Authorization)<br/>
-**Next Target (Handbook):** Day 23 — T45: Offer issuance rules & T46: Offer response and revisions (Day 23 NOT started)<br/>
+**Current Authorized Scope:** Day 23 Implementation & Verification (T45 & T46 Fully Completed; Day 24 Pending Explicit Authorization)<br/>
+**Next Target (Handbook):** Day 24 — T47: Offer withdrawal and history & T48: Cross-module reconciliation and drive completion (Day 24 NOT started)<br/>
 
 ---
 
@@ -56,15 +56,24 @@ PlacementDesk is a single-college placement management modular monolith built wi
   - Security Perimeter: Students strictly forbidden from subscribing to TPO board events (`403 Forbidden`) or cross-student streams.
 * **Day 22 (T44) — Scheduling Reliability & Failed-Work Review — Implemented & Verified:**
   - Migration & Schema (`V31__create_scheduling_reconciliation_issues.sql`): `scheduling_reconciliation_issues` table tracking operational discrepancies, severity, audit notes, resolution status, and correlation IDs.
-  - Background Reconciliation Worker (`SchedulingReconciliationService.java`): Automated scan runs every 15 minutes (cron: `0 */15 * * * *`) and on-demand via `POST /api/tpo/scheduling/reconciliation/run`. Detects:
-    1. `STALE_IN_PROGRESS_SESSION`: Sessions running > 90 minutes without completion.
-    2. `ORPHAN_SESSION`: Active sessions referencing cancelled or missing scheduling allocations.
-    3. `INVALID_PARTICIPANT_SCHEDULE`: Allocations assigned to unverified students or students who failed prerequisite rounds.
+  - Background Reconciliation Worker (`SchedulingReconciliationService.java`): Automated scan runs every 15 minutes (cron: `0 */15 * * * *`) and on-demand via `POST /api/tpo/scheduling/reconciliation/run`. Detects stale in-progress sessions, orphan sessions, and invalid participant schedules.
   - Audited Recovery Actions: `FORCE_COMPLETE_SESSION`, `MARK_SESSION_ABSENT`, `RESET_SESSION_TO_SCHEDULED`, `CANCEL_ALLOCATION`, `DISMISS`.
-  - Structured Logging & Distributed Tracing: `CorrelationIdFilter.java` populates MDC with `X-Correlation-ID` header, propagating through HTTP responses and audit logs.
-  - Strict Decoupling Invariant: Zero mutation on `drive_round_results`.
+  - Structured Logging & Distributed Tracing: `CorrelationIdFilter.java` populates MDC with `X-Correlation-ID` header.
   - TPO Failed-Work Queue UI (`TpoFailedWorkQueuePage.jsx`, `/tpo/failed-work`): Filterable issue table, status tabs, severity indicators, on-demand scan trigger, and audited resolution modal with mandatory notes.
   - Incident Recovery Runbook (`docs/runbooks/schedule-incident-recovery.md`): Diagnostic SQL queries, operational procedures, and safety checklists.
+* **Day 23 (T45) — Offer Issuance Rules — Implemented & Verified:**
+  - Migration & Schema (`V32__create_placement_offers_and_revisions.sql`): `placement_offers` table with unique constraint `uq_offer_drive_student (drive_id, student_id)`, version tracking, status (`ISSUED`, `ACCEPTED`, `REJECTED`, `DEFERRED`, `EXPIRED`, `WITHDRAWN`), compensation details, joining terms, and `placement_offer_history` table for immutable version snapshots and student response auditing.
+  - Final Round Qualification Enforcement: Verified via `OfferService.java` that offers can ONLY be issued to students who are `APPROVED` and have an explicit `QUALIFIED` record in `drive_round_results` for the drive's highest sequence round. Non-qualified candidate offer issuance is rejected with `400 Bad Request`.
+  - Duplicate Active Offer Prevention: Enforced rule rejecting duplicate `ISSUED` or `ACCEPTED` offers for the same candidate and drive with `409 Conflict`.
+  - Informational Compensation Boundary: Compensation figures and breakdowns are strictly informational; they never enforce multiplier policies or block student placement eligibility (explicit handbook boundary).
+  - Student In-App Notification: Enqueues transactional student notification upon offer issuance.
+  - TPO Offer Management UI (`TpoOffersPage.jsx`, `/tpo/offers`): Drive selector, tabs for "Selected Candidates" and "Issued Offers", search, status filters, Issue Offer modal, and Revise Offer modal.
+* **Day 23 (T46) — Offer Response & Revision Workflows — Implemented & Verified:**
+  - Student Offer Experience (`StudentOffersPage.jsx`, `/offers`): Displays current offer cards, designation, breakdown, expiry countdown alert, decision badges, offer letter modal viewer, and revision history modal.
+  - Response Endpoints & Optimistic Locking (`POST /api/student/offers/{id}/respond`): Student actions `ACCEPT`, `REJECT`, `DEFER` enforce ownership, deadline non-expiry, and optimistic version validation (`request.offerVersion == offer.version`), rejecting stale version submissions with `409 Conflict`.
+  - Revision Workflow (`PUT /api/tpo/offers/{id}/revise`): Mandates `revisionReason`, snapshots current version into `placement_offer_history`, increments version, resets status to `ISSUED`, clears old response metadata, and notifies only the affected student.
+  - Automated Expiry Sweep (`@Scheduled(cron = "0 */10 * * * *")`): Sweeps elapsed `ISSUED` offers to `EXPIRED`.
+  - Strict Decoupling Invariant: `drive_round_results` table remained completely unmutated across all offer issuance, revision, and acceptance workflows. Verified live in MySQL container.
 
 ---
 
@@ -72,21 +81,24 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn test`.
-* **Result:** **329 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **350 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
   * 283 pre-existing tests across Days 1 through 18.
   * 7 tests for Day 19 (T37 & T38).
   * 8 tests for Day 20 (T39 & T40).
   * 13 tests for Day 21 (T41 & T42).
-  * 18 tests added for Day 22 (T43 & T44):
-    * `SchedulingLiveUpdatesTest`: 6 tests verifying TPO board emitter subscription, student schedule emitter subscription, ping heartbeat broadcast, event delivery on session update, and security boundary isolation.
-    * `SchedulingReconciliationServiceTest`: 9 tests verifying stale in-progress session detection, orphan session detection, invalid participant schedule detection, clean state reconciliation, forced completion, marking absent, resetting to scheduled, allocation cancellation, and issue dismissal.
-    * `FailedWorkQueueTest`: 3 tests verifying TPO reconciliation endpoints, permission checks, and audited issue resolution.
+  * 18 tests for Day 22 (T43 & T44).
+  * 21 tests added for Day 23 (T45 & T46):
+    * `OfferIssuanceServiceTest`: 7 tests verifying final round qualification requirement, rejection of non-selected candidates, duplicate active offer prevention, audit snapshot creation in history, transactional notification enqueueing, informational compensation non-blocking, and candidate listing.
+    * `OfferResponseWorkflowTest`: 9 tests verifying student offer retrieval, accept transition, reject transition, defer transition, expired offer rejection, optimistic concurrency version check, and revision workflow (version increment, status reset, snapshotting, and targeted notification).
+    * `OfferControllerAccessTest`: 5 tests verifying TPO permissions on `/api/tpo/offers`, student permissions on `/api/student/offers`, and student 403 Forbidden rejection when attempting TPO endpoints.
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **44 tests pass, 0 failures across 10 suites**:
-  * `test/scheduling-live-updates.test.mjs`: 3 tests verifying SSR polling fallback, disabled state, and EventSource message/ping event dispatch.
-  * `test/failed-work-queue.test.mjs`: 4 tests verifying reliability review headers, scan trigger button, status filter tabs, and container structure.
+* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **51 tests pass, 0 failures across 12 suites**:
+  * `test/offer-issuance.test.mjs`: 4 tests verifying TPO Offer Management headers, drive selector, candidates/offers tabs, informational compensation transparency policy banner, and search/filters.
+  * `test/offer-response-workflow.test.mjs`: 3 tests verifying Student My Placement Offers header, informational compensation notice, and refresh controls.
+  * `test/scheduling-live-updates.test.mjs`: 3 tests.
+  * `test/failed-work-queue.test.mjs`: 4 tests.
   * `test/student-schedule-views.test.mjs`: 3 tests.
   * `test/placement-day-board.test.mjs`: 3 tests.
   * `test/schedule-publication-acknowledgement.test.mjs`: 2 tests.
@@ -96,31 +108,32 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `test/result-reconciliation-modals.test.mjs`: 9 tests.
   * `test/publication-modal-lifecycle.test.mjs`: 10 tests.
 * **Linting:** `npm run lint` (oxlint) -> 0 errors.
-* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 729ms (1,932 modules transformed).
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 732ms (1,936 modules transformed).
 
 ### Runtime Services & Live Localhost API Testing
 * **Backend (`http://localhost:8081`):** Active on Tomcat port 8081 connected to MySQL 8.4 container on port 3307 and Mailpit on port 1025.
 * **Frontend (`http://localhost:5173/`):** Active on Vite dev server.
-* **Live Localhost E2E API Verification (`scratch/test-day22.ps1`):**
+* **Live Localhost E2E API Verification (`scratch/test-day23.ps1`):**
   1. Backend actuator health verified (`UP`).
   2. Authenticated login as TPO (`241513@kit.ac.in`).
   3. Authenticated login as Student (`241538@kit.ac.in`).
-  4. Security perimeter check: Student accessing TPO Placement Board SSE stream rejected with HTTP 403 Forbidden.
-  5. Security perimeter check: Student accessing TPO Reconciliation API rejected with HTTP 403 Forbidden.
-  6. Verified Student SSE connection returns `Content-Type: text/event-stream`.
-  7. Verified TPO Placement Board SSE connection returns `Content-Type: text/event-stream`.
-  8. Sent request with `X-Correlation-ID: e2e-run-309784` and verified returned correlation ID in response header (MDC propagation confirmed).
-  9. Triggered on-demand reconciliation scan via `POST /api/tpo/scheduling/reconciliation/run?staleThresholdMinutes=90` -> summary response verified.
-  10. Queried failed-work queue issues (`GET /api/tpo/scheduling/reconciliation/issues`).
-  11. Executed audited repair action `DISMISS` on issue #1 via `POST /api/tpo/scheduling/reconciliation/issues/1/resolve` -> verified `status = 'DISMISSED'`, `resolved_by = '241513@kit.ac.in'`, audit notes recorded.
-  12. Verified Flyway migration V31 applied successfully in MySQL container (`success = 1`).
-  13. Critical architectural invariant: verified `drive_round_results` table remains 100% unmutated (total rows: 2).
-  17. Critical Invariant Verification: Queried `drive_round_results` table in MySQL directly — verified 0 rows mutated or created. Operational attendance is completely decoupled from academic round outcomes.
+  4. Security perimeter check: Student accessing TPO offer management rejected with HTTP 403 Forbidden.
+  5. Verified candidate final round qualification state.
+  6. TPO retrieved selected candidates for Drive 4.
+  7. Business rule enforced: Offer issuance to non-selected candidate rejected with HTTP 400 Bad Request.
+  8. Issued formal placement offer to Student 5: Status `ISSUED`, Version `1`, Compensation `14 LPA`.
+  9. Business rule enforced: Duplicate active offer issuance rejected with HTTP 409 Conflict.
+  10. Student retrieved issued offers: Received offer #1 with full package breakdown and expiry deadline.
+  11. TPO revised offer terms: Version incremented to `2`, Status reset to `ISSUED`, Compensation upgraded to `16 LPA`.
+  12. Optimistic locking enforced: Student response with stale Version 1 rejected with HTTP 409 Conflict.
+  13. Student accepted current Version 2: Status transitioned to `ACCEPTED`, response timestamp recorded.
+  14. Audit history verified: 3 chronological events snapshotting terms and student responses.
+  15. Critical architectural invariant: verified `drive_round_results` table remains 100% unmutated.
 * **Manual UI Browser Note:** Browser automated subagent was unable to launch due to CDN download constraints in this sandbox; live API end-to-end verification performed against active Spring Boot runtime, and browser GUI interactions are noted per protocol as **NOT VERIFIED via Playwright automation (tested via live API on running server)**.
 
 ---
 
-## 3. Day-by-Day Milestone Summary (Days 1–20)
+## 3. Day-by-Day Milestone Summary (Days 1–23)
 
 - **Day 1 — T01 + T02:** Project scope freeze, modular monolith architecture contract (`docs/adr/0001-architecture.md`), non-goals (no CTC blocking, no microservices/Kafka/Redis), workspace bootstrap (Java 21, Spring Boot, React 19 + Vite, EditorConfig).
 - **Day 2 — T03 + T04:** Database foundation (`docker-compose.yml`, MySQL 8.4 on port 3307, Mailpit, Flyway V1–V3 migrations, JPA BaseEntity auditing, `docs/db-conventions.md`), responsive UI shell (`src/components/AppShell`, tokens, responsive layout across mobile/tablet/desktop).
@@ -128,95 +141,42 @@ PlacementDesk is a single-college placement management modular monolith built wi
 - **Day 4 — T07 + T08:** Student registration with validation (`RegisterRequest.java`, BCrypt password hashing, pending approval default), Spring Session JDBC (`V4__add_spring_session_tables.sql`), session login/logout (`/api/auth/login`, `/api/auth/logout`, `/api/auth/me`), React router route protection (`ProtectedRoute.jsx`).
 - **Day 5 — T09 + T10:** Out-of-band profile-controlled TPO bootstrap (`TpoBootstrapRunner.java`), TPO account administration queue, student approval/deactivation/reactivation with mandatory audited reasons (`V5__add_account_audit_logs.sql`), active session revocation on deactivation (`SessionRevocationService.java`), secure SHA-256 password reset (`V6__add_password_reset_tokens.sql`, `V7__add_email_jobs.sql`, `ResetPasswordPage.jsx`).
 - **Day 6 — T11 + T12:** Student profile onboarding (`V8__extend_student_profiles_for_onboarding.sql`, draft save & final submit, server-computed completeness checklist, `StudentProfilePage.jsx`), academic record verification (`V9__create_academic_verification_tables.sql`, student academic submission `StudentAcademicPage.jsx`, TPO verification queue `TpoAcademicVerificationPage.jsx`, immutable verified academic snapshots).
-- **Day 7 — T13 + T14:** Academic correction requests (`V10__create_academic_correction_requests.sql`, student request form `StudentAcademicCorrectionPage.jsx`, TPO review `TpoAcademicCorrectionPage.jsx`, atomic snapshot version increment on approval, existing verified data unchanged while pending), private versioned resume storage (`V11__create_student_resume_tables.sql`, Supabase storage integration with signed URLs, active resume selection, `StudentResumesPage.jsx`).
-- **Day 8 — T15 + T16:** Profile experience sections (`V12__add_student_profile_experience_sections.sql`, projects, internships, certifications, skill tags), student dashboard completeness score (`Dashboard.jsx`), TPO 360-degree student detail view (`TpoStudentAdminPage.jsx`), company administration (`V13__create_companies.sql`, `TpoCompanyAdminPage.jsx`), drive draft creation & management (`V14__create_drive_drafts.sql`, `TpoDriveDraftsPage.jsx`, criteria & deadline validation).
-- **Day 9 — T17 + T18:** Audited drive lifecycle (`V15__add_drive_lifecycle_and_criteria_snapshots.sql`, state machine: DRAFT, PUBLISHED, CLOSED, IN_PROGRESS, COMPLETED, CANCELLED, criteria snapshot freezing on publish, mandatory audit reasons for close/cancel, audited deadline extensions), explainable eligibility engine (`DriveEligibilityService.java`, preview endpoint `/api/student/drives/{id}/eligibility`, reason codes, fix links in frontend).
-- **Day 10 — T19 + T20:** Student drive discovery (`StudentDriveListingService.java`, `DriveEligibilityController.java`, `StudentDrivesPage.jsx`, responsive filter/search/pagination controls, URL query param retention, skeleton loader), atomic drive applications (`V16__create_drive_applications.sql`, `V17__add_resume_version_to_drive_applications.sql`, `DriveApplicationService.java`, atomic `@Transactional` boundary, submission-time eligibility/deadline recheck, duplicate submission rejection via DB unique constraint `uq_drive_application_student`, point-in-time snapshotting of criteria version, academic version, and active resume version, double-click protection, and structured application receipt card).
-- **Day 11 — T21 + T22:** Application tracking and audited withdrawal (`V18__enhance_drive_applications_and_add_audit_logs.sql`, `StudentApplicationsPage.jsx`, timeline drawer, withdrawal modal) and applicant management with safe CSV export (`TpoApplicantsPage.jsx`, formula injection sanitization).
-- **Day 12 — T23 + T24:**
-  - **T23:** Durable background jobs queue (`V19__create_job_queue_table.sql`, `JobQueue.java`, `JobQueueRepository.java`, `DurableJobRunner.java`, atomic leased worker claims, capped backoff, lease reaper, non-transactional external I/O execution, `JobQueueService.java` after-commit synchronization, handlers for `EMAIL`, `REMINDER`, and `CLEANUP`, `FailedJobsController.java` `/api/tpo/jobs/failed`).
-  - **T24:** In-app notifications and targeted announcements (`V20__create_notifications_and_announcements.sql`, `Announcement.java`, `InAppNotification.java`, `NotificationAndAnnouncementService.java`, audience targeting across `ALL`, `BRANCH`, `BATCH`, and `DRIVE`, companion email job scheduling, stale reminder suppression, lifecycle states `ACCEPTED -> DELIVERED -> READ -> ACKNOWLEDGED`, cross-student tampering protection throwing `AccessDeniedException` -> HTTP 403 Forbidden in `GlobalExceptionHandler.java`, student `NotificationCenter.jsx` drawer, and TPO announcement management page `TpoAnnouncementsPage.jsx` at `/tpo/announcements`).
-- **Day 13 — T25 + T26:**
-  - **T25:** Core student application journey checkpoint (`CoreJourneyCheckpointIntegrationTest.java`), idempotent seed script (`seed-core-journey.sql`), and API contracts documentation update (`docs/api-contracts.md`).
-  - **T26:** Ordered drive rounds and prerequisite rules (`V21__create_drive_rounds.sql`, `DriveRound.java`, `DriveRoundResult.java`, `DriveRoundAuditLog.java`, `DriveRoundService.java`, duplicate sequence rejection, Round N qualification prerequisite from Round N - 1, out-of-order publication protection, unsafe round mutation/deletion locks once results recorded or published, `TpoDriveRoundController.java`, and TPO Ordered Rounds UI `TpoDriveRoundsPage.jsx` at `/tpo/drives/:driveId/rounds`).
-- **Day 14 — T27 + T28:**
-  - **T27:** Manual result entry and distribution preview (`GET /api/tpo/drives/{driveId}/rounds/{roundId}/preview`, `DriveRoundService.java`, `TpoDriveRoundController.java`, React table with filters, search, multi-row bulk selection, and publication confirmation modal).
-  - **T28:** Atomic publication and after-commit notification scheduling (`V22__add_version_to_drive_rounds.sql` optimistic locking, `@Transactional` atomic batch lock and qualification cascades, `JobQueueService.enqueueAfterCommit("EMAIL", ...)` companion notifications, and `DriveRoundAtomicPublicationIntegrationTest.java`).
-- **Day 15 — T29 + T30:**
-  - **T29:** Student result timeline (`GET /api/student/applications/{id}/timeline`, `DriveApplicationTimelineResponse.java`, `StudentRoundTimelineItem.java`, masking draft results, hiding internal TPO remarks, truncating post-rejection rounds, React timeline drawer in `StudentApplicationsPage.jsx`).
-  - **T30:** CSV result staging (`V23__create_csv_result_staging.sql`, `CsvResultStagingBatch.java`, `CsvResultStagingRow.java`, `CsvResultStagingService.java`, `TpoCsvResultController.java`, Apache Commons CSV parser with formula injection sanitization, row-by-row error reporting, template generator, zero mutation on live results, React staging review sandbox in `TpoDriveRoundsPage.jsx`).
-- **Day 16 — T31 + T32:**
-  - **T31:** CSV error review and expiry (`V24__update_csv_staging_lifecycle.sql` updating batch check constraint to `UPLOADED`, `VALIDATED_WITH_ERRORS`, `READY`, `EXPIRED`, `PUBLISHED` and adding `version` column, `exportErrorRowsCsv` generating sanitized error-report CSV, `CsvStagingBatchExpiryScheduler` hourly cleanup, re-upload batch immutability, `TpoDriveRoundsPage.jsx` "Only show errors" filter and error report download).
-  - **T32:** Safe CSV import publication (`POST .../batches/{batchId}/publish`, `PublishStagedResultsRequest.java`, optimistic locking on batch and round version, pre-publication live DB revalidation, atomic transaction writing round results and application status cascades, idempotency guards, missing students non-rejection rule, and post-commit companion email enqueueing).
-- **Day 18 — T35 + T36:**
-  - **T35:** Scheduling Resource Management (`V27__create_scheduling_resources.sql`, `InterviewRoom.java`, `InterviewPanel.java`, `InterviewPanelMember.java`, `InterviewAvailabilitySlot.java`, `SchedulingResourceService.java`, `TpoSchedulingController.java`, and UI in `TpoSchedulingPage.jsx`).
-  - **T36:** Conflict-Safe Interview Allocations (`InterviewAllocation.java`, `SchedulingAllocationService.java`, Pessimistic locking `PESSIMISTIC_WRITE` on rooms, panels, interviewers, and students, live conflict check endpoint, reschedules, cancellations, slot releases, and concurrency tests).
-- **Day 19 — T37 + T38:**
-  - **T37 — Manual Schedule Allocation:**
-    - Migration `V28__add_draft_proposal_to_allocations.sql` adding `is_published` (default `false`), `schedule_version` (default `1`), `generated_by` (default `'MANUAL'`), and `proposal_status` (default `'ACCEPTED'`) with index `idx_allocations_round_published` and `idx_allocations_student_published`.
-    - Candidate Scheduling Queue API (`GET /api/tpo/scheduling/rounds/{roundId}/queue`) delivering qualified candidates with allocated status, room, and slot information.
-    - Candidate Scheduling Queue UI integrated in `TpoSchedulingPage.jsx`.
-    - Student draft privacy enforced via `StudentScheduleController.java` strictly filtering `isPublished = true`.
-  - **T38 — Deterministic Schedule Proposal:**
-    - Deterministic scheduling algorithm in `DeterministicScheduleProposalService.java`: sorts qualified candidates deterministically (`rollNumber ASC, id ASC`), checks active panel interviewer availability slots, respects existing confirmed allocations, and assigns earliest non-conflicting time slot and room.
-    - Endpoints: generate proposals, list proposals, accept proposal, reject proposal, accept all, and clear all.
-    - TPO Proposal Review UI in `TpoSchedulingPage.jsx` supporting individual slot accept, edit/adjust, reject (with reason prompt), accept all, and clear all.
-- **Day 20 — T39 + T40:**
-  - **T39 — Schedule Publication and Acknowledgements:**
-    - Migration `V29__create_published_schedules_acknowledgements_history.sql`: `published_schedule_versions`, `schedule_acknowledgements`, and `interview_allocation_history`.
-    - Publication API `POST /api/tpo/scheduling/rounds/{roundId}/publish` with transactional conflict revalidation and atomic rollback upon collision.
-    - Student schedule page with interactive "Acknowledge" button (`POST /api/student/schedules/{allocationId}/acknowledge`) backed by unique constraint `(student_id, allocation_id, schedule_version)`.
-    - Asynchronous reminder enqueueing for current version via `JobQueueService.enqueueAfterCommit`.
-  - **T40 — Rescheduling and Cancellation History:**
-    - Rescheduling API `POST /api/tpo/scheduling/allocations/{id}/reschedule` with mandatory reason, pessimistic locking conflict checks, incremented `schedule_version`, `rescheduled_at` timestamp, and candidate acknowledgement invalidation.
-    - Cancellation API `POST /api/tpo/scheduling/allocations/{id}/cancel` with mandatory reason, `status = 'CANCELLED'`, slot release, and immutable audit logging.
-    - Audit history timeline endpoints (`GET /api/tpo/scheduling/allocations/{id}/history`, `GET /api/student/schedules/{allocationId}/history`).
-    - Stale schedule version reminders suppressed in `ReminderJobHandler`.
-    - Student UI displays prominent "Changed" badge, previous slot summary, and acknowledgement reset.
-- **Day 21 — T41 + T42:**
-  - **T41 — Student Schedule Experience & RFC 5545 Calendar Feed:**
-    - Responsive calendar & list views with date grouping, status filtering (`all`, `upcoming`, `past`, `cancelled`), and touch targets >= 44px (`StudentSchedulePage.jsx`, `StudentSchedulePage.css`).
-    - Calendar Export (`CalendarIcsService.java`): RFC 5545 compliant `.ics` feeds (`GET /api/student/schedules/{id}/calendar.ics` and `GET /api/student/schedules/calendar.ics`). Correctly converts Asia/Kolkata wall-clock time to UTC `Instant` formatted as `yyyyMMddTHHmmssZ`, escapes text characters, and emits `STATUS:CONFIRMED` or `STATUS:CANCELLED`.
-    - Safe read retries in `authApi.js` bounded to GET requests for backend cold-start resilience.
-    - Student privacy and isolation: strict backend verification ensuring students access only their own published allocations.
-  - **T42 — Placement-Day Operations Board & Decoupled Attendance:**
-    - Migration `V30__create_interview_sessions.sql`: `interview_sessions` table with unique constraint on `allocation_id` and audit notes.
-    - Operations board service (`PlacementDayBoardService.java`): Pessimistic locking on session transitions, auto-synchronization of published round allocations, and strict state machine (`SCHEDULED` -> `CHECKED_IN` -> `WAITING` -> `IN_PROGRESS` -> `COMPLETED`, `ABSENT` with late arrival `re-check-in`).
-    - Strict architectural decoupling: zero mutation on `drive_round_results`.
-    - TPO Operations Board UI (`TpoPlacementBoardPage.jsx`, `/tpo/placement-day`): 6-column Kanban operational board with live aggregate stats, contextual action buttons, note modal, and multi-dimensional filters.
+- **Day 21 — T41 + T42:** Student schedule experience & RFC 5545 calendar feeds (`CalendarIcsService.java`), placement-day operations board (`V30__create_interview_sessions.sql`, `PlacementDayBoardService.java`, decoupled operational attendance).
+- **Day 22 — T43 + T44:** Live updates with SSE and fallback (`LiveEventBroadcasterService.java`, `useLiveUpdates.js`), scheduling reliability and failed-work queue (`V31__create_scheduling_reconciliation_issues.sql`, `SchedulingReconciliationService.java`, `TpoFailedWorkQueuePage.jsx`).
+- **Day 23 — T45 + T46:** Offer issuance rules (`V32__create_placement_offers_and_revisions.sql`, `OfferService.java`, final round qualification check, duplicate active offer prevention, informational compensation boundary), student offer response & revisions (`StudentOffersPage.jsx`, optimistic concurrency version matching, automated expiry sweep).
 
 ---
 
 ## 4. Protected Files & Working Tree State
 
 * Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256: `0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE` verified).
-* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-21-complete-notes.md`) remain local-only and ignored by `.gitignore`.
+* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-23-complete-notes.md`) remain local-only and ignored by `.gitignore`.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 
 ---
 
 ## 5. Verification Commands & Test Results
 
-* **Backend Test Suite (Targeted Day 21 Tests):** `cd backend && mvn test -Dtest='StudentScheduleExperienceTest,PlacementDayBoardServiceTest,PlacementDayResultSeparationTest'` (13 tests passed)
-* **Backend Test Suite (Full):** `cd backend && mvn test` (311 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
-* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (37 tests passed, 0 failures across 8 suites)
+* **Backend Test Suite (Targeted Day 23 Tests):** `cd backend && mvn test -Dtest='OfferIssuanceServiceTest,OfferResponseWorkflowTest,OfferControllerAccessTest'` (21 tests passed)
+* **Backend Test Suite (Full):** `cd backend && mvn test` (350 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
+* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (51 tests passed, 0 failures across 12 suites)
 * **Testing Guidelines & Naming Standards:** Documented in `docs/testing-guidelines.md` (domain-based test naming, shared mock helpers, lifecycle test structure).
 * **Frontend Lint:** `cd frontend && npm run lint` (0 errors)
-* **Frontend Production Build:** `cd frontend && npm run build` (1930 modules transformed, clean bundle in 1.15s)
-* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day21.ps1"` (100% verified across all 15 steps against MySQL on port 3307 and Spring Boot on port 8081)
+* **Frontend Production Build:** `cd frontend && npm run build` (1,936 modules transformed, clean bundle in 732ms)
+* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day23.ps1"` (100% verified across all 15 steps against MySQL on port 3307 and Spring Boot on port 8081)
 * **Browser Automation Limitation:** Playwright driver installation fails with HTTP 404 from azureedge CDN due to sandboxed environment network restrictions; manual GUI behavior was verified via frontend component unit tests, SSR rendering, and live REST API integration tests.
 
 ---
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 22 — T43 & T44** (Pending Explicit Approval)
-* **Scope for Day 22:**
-  - **T43 — Live updates with SSE and fallback:**
-    - Real-time event notifications for schedule changes, candidate arrival, and session state transitions.
-    - Server-Sent Events (SSE) with resilient polling fallback.
-  - **T44 — Scheduling reliability and failed-work review:**
-    - Deadlock recovery and failed job review tooling.
-    - Operational recovery for interrupted placement-day workflows.
-* **Stop Gate:** Day 21 (T41 & T42) is completely implemented, verified, and committed. Day 22 must NOT be started until explicit user authorization.
-* **Handbook Reference:** Lines 1297–1355 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Next Authorized Task:** **Day 24 — T47 & T48** (Pending Explicit Approval)
+* **Scope for Day 24:**
+  - **T47 — Offer withdrawal and history:**
+    - Recruiter/TPO offer withdrawal workflow with mandatory audit reason.
+    - Immutable audit logs and candidate notification.
+  - **T48 — Cross-module reconciliation and drive completion:**
+    - Final placement outcome synchronization.
+    - Drive closure and summary reporting.
+* **Stop Gate:** Day 23 (T45 & T46) is completely implemented, verified, and committed. Day 24 must NOT be started until explicit user authorization.
+* **Handbook Reference:** Lines 1357–1415 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`

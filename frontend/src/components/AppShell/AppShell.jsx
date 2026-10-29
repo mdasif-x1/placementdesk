@@ -16,6 +16,7 @@ import {
   Calendar,
   ClipboardList,
   ShieldAlert,
+  Award,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -60,6 +61,12 @@ const NAV_ITEMS = [
      icon: Calendar,
      roles: ['STUDENT'],
    },
+   {
+     label: 'My offers',
+     path: '/offers',
+     icon: Award,
+     roles: ['STUDENT'],
+   },
   {
     label: 'Students',
     path: '/admin/students',
@@ -100,6 +107,12 @@ const NAV_ITEMS = [
       label: 'Reliability Queue',
       path: '/tpo/failed-work',
       icon: ShieldAlert,
+      roles: ['TPO'],
+    },
+    {
+      label: 'Placement Offers',
+      path: '/tpo/offers',
+      icon: Award,
       roles: ['TPO'],
     },
   {

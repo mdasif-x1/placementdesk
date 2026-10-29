@@ -158,6 +158,165 @@ export const resolveReconciliationIssue = async (id, action) => ({
   resolvedAt: '2026-11-10T12:05:00'
 });
 
+// Day 23: Placement Offers mocks (T45 + T46)
+export const fetchSelectedCandidates = async (driveId) => [
+  {
+    studentId: 101,
+    fullName: 'Jane Doe',
+    studentName: 'Jane Doe',
+    rollNumber: 'CS2026-042',
+    email: 'jane.doe@college.edu',
+    finalRoundId: 2,
+    finalRoundName: 'Final Technical & HR',
+    finalRoundSequence: 2,
+    qualificationStatus: 'QUALIFIED',
+    score: '95',
+    hasActiveOffer: false,
+    existingOfferId: null,
+    existingOfferStatus: null,
+    existingOfferVersion: null,
+    offerStatus: 'NOT_OFFERED',
+    currentVersion: null,
+  }
+];
+
+export const issuePlacementOffer = async (offerData) => ({
+  id: 1,
+  driveId: offerData.driveId,
+  companyName: 'Acme Corp',
+  driveTitle: 'Campus Drive 2026',
+  studentId: offerData.studentId,
+  studentName: 'Jane Doe',
+  studentEmail: 'jane.doe@college.edu',
+  studentRollNumber: 'CS2026-042',
+  roleDesignation: offerData.roleDesignation,
+  compensationText: offerData.compensationText,
+  ctcAmount: offerData.ctcAmount || 1200000,
+  baseSalary: offerData.baseSalary || 1000000,
+  bonusAmount: offerData.bonusAmount || 200000,
+  joiningLocation: offerData.joiningLocation || 'Bengaluru',
+  tentativeJoiningDate: offerData.tentativeJoiningDate || '2027-06-01',
+  offerLetterText: offerData.offerLetterText || 'Offer Letter Content',
+  offerCategory: offerData.offerCategory || 'REGULAR',
+  expiresAt: offerData.expiresAt,
+  status: 'ISSUED',
+  version: 1,
+  responseAt: null,
+  responseNotes: null,
+  issuedBy: 'tpo@college.edu',
+  createdAt: '2026-11-01T10:00:00',
+  updatedAt: '2026-11-01T10:00:00',
+  isExpired: false,
+});
+
+export const revisePlacementOffer = async (offerId, revisionData) => ({
+  id: offerId,
+  driveId: 1,
+  companyName: 'Acme Corp',
+  driveTitle: 'Campus Drive 2026',
+  studentId: 101,
+  studentName: 'Jane Doe',
+  studentEmail: 'jane.doe@college.edu',
+  studentRollNumber: 'CS2026-042',
+  roleDesignation: revisionData.roleDesignation,
+  compensationText: revisionData.compensationText,
+  expiresAt: revisionData.expiresAt,
+  status: 'ISSUED',
+  version: 2,
+  responseAt: null,
+  responseNotes: null,
+  issuedBy: 'tpo@college.edu',
+  isExpired: false,
+});
+
+export const fetchTpoOffers = async () => ({
+  content: [
+    {
+      id: 1,
+      driveId: 1,
+      companyName: 'Acme Corp',
+      driveTitle: 'Campus Drive 2026',
+      studentId: 101,
+      studentName: 'Jane Doe',
+      studentEmail: 'jane.doe@college.edu',
+      studentRollNumber: 'CS2026-042',
+      roleDesignation: 'Software Engineer',
+      compensationText: '12 LPA',
+      ctcAmount: 1200000,
+      status: 'ISSUED',
+      version: 1,
+      expiresAt: '2026-11-15T18:00:00',
+      isExpired: false,
+    }
+  ],
+  totalElements: 1,
+  totalPages: 1
+});
+
+export const fetchTpoOfferDetails = async (id) => ({
+  id,
+  driveId: 1,
+  companyName: 'Acme Corp',
+  roleDesignation: 'Software Engineer',
+  compensationText: '12 LPA',
+  status: 'ISSUED',
+  version: 1,
+});
+
+export const fetchOfferHistory = async (id) => [
+  {
+    id: 10,
+    offerId: id,
+    version: 1,
+    roleDesignation: 'Software Engineer',
+    compensationText: '12 LPA',
+    status: 'ISSUED',
+    action: 'ISSUED',
+    actor: 'tpo@college.edu',
+    actorRole: 'TPO',
+    notes: 'Initial issue',
+    createdAt: '2026-11-01T10:00:00',
+  }
+];
+
+export const fetchStudentOffers = async () => [
+  {
+    id: 1,
+    driveId: 1,
+    companyName: 'Acme Corp',
+    driveTitle: 'Campus Drive 2026',
+    roleDesignation: 'Software Engineer',
+    compensationText: '12 LPA (Fixed: 10 LPA, Bonus: 2 LPA)',
+    ctcAmount: 1200000,
+    baseSalary: 1000000,
+    bonusAmount: 200000,
+    joiningLocation: 'Bengaluru',
+    tentativeJoiningDate: '2027-06-01',
+    offerLetterText: 'Dear Jane,\n\nWe are pleased to offer you the position of Software Engineer...',
+    offerCategory: 'REGULAR',
+    expiresAt: '2026-11-15T18:00:00',
+    status: 'ISSUED',
+    version: 1,
+    responseAt: null,
+    responseNotes: null,
+    issuedBy: 'tpo@college.edu',
+    createdAt: '2026-11-01T10:00:00',
+    isExpired: false,
+  }
+];
+
+export const fetchStudentOfferDetails = async (id) => fetchStudentOffers().then((list) => list[0]);
+
+export const fetchStudentOfferHistory = async (id) => fetchOfferHistory(id);
+
+export const respondToOffer = async (offerId, action, offerVersion, notes) => ({
+  id: offerId,
+  status: action === 'ACCEPT' ? 'ACCEPTED' : action === 'REJECT' ? 'REJECTED' : 'DEFERRED',
+  version: offerVersion,
+  responseAt: '2026-11-05T12:00:00',
+  responseNotes: notes,
+});
+
 // Default stubs for remaining user & auth endpoints
 export const registerStudent = async () => ({});
 export const loginUser = async () => ({});

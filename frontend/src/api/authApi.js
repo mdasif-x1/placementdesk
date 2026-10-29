@@ -1759,3 +1759,135 @@ export async function resolveReconciliationIssue(issueId, action, notes) {
   );
   return readResponse(response, 'Unable to resolve reconciliation issue');
 }
+
+// =========================================================================
+// DAY 23: PLACEMENT OFFERS, REVISIONS & STUDENT RESPONSES (T45 + T46)
+// =========================================================================
+
+export async function fetchSelectedCandidates(driveId) {
+  return safeFetchRead(
+    `${API_BASE}/api/tpo/offers/drives/${driveId}/selected-candidates`,
+    { credentials: 'include' }
+  );
+}
+
+export async function issuePlacementOffer(offerData) {
+  const payload = {
+    driveId: offerData.driveId,
+    studentId: offerData.studentId,
+    roleDesignation: offerData.roleDesignation || offerData.jobRole,
+    compensationText: offerData.compensationText,
+    ctcAmount: offerData.ctcAmount,
+    baseSalary: offerData.baseSalary,
+    bonusAmount: offerData.bonusAmount || offerData.joiningBonus,
+    joiningLocation: offerData.joiningLocation || offerData.location,
+    tentativeJoiningDate: offerData.tentativeJoiningDate || offerData.joiningDate,
+    offerLetterText: offerData.offerLetterText,
+    offerCategory: offerData.offerCategory || 'REGULAR',
+    expiresAt: offerData.expiresAt,
+    notes: offerData.notes,
+  };
+  const response = await fetch(`${API_BASE}/api/tpo/offers`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return readResponse(response, 'Unable to issue placement offer');
+}
+
+export async function revisePlacementOffer(offerId, revisionData) {
+  const payload = {
+    roleDesignation: revisionData.roleDesignation || revisionData.jobRole,
+    compensationText: revisionData.compensationText,
+    ctcAmount: revisionData.ctcAmount,
+    baseSalary: revisionData.baseSalary,
+    bonusAmount: revisionData.bonusAmount || revisionData.joiningBonus,
+    joiningLocation: revisionData.joiningLocation || revisionData.location,
+    tentativeJoiningDate: revisionData.tentativeJoiningDate || revisionData.joiningDate,
+    offerLetterText: revisionData.offerLetterText,
+    offerCategory: revisionData.offerCategory || 'REGULAR',
+    expiresAt: revisionData.expiresAt,
+    revisionReason: revisionData.revisionReason,
+  };
+  const response = await fetch(`${API_BASE}/api/tpo/offers/${offerId}/revise`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return readResponse(response, 'Unable to revise placement offer');
+}
+
+export async function fetchTpoOffers(driveId = null, status = 'ALL', page = 0, size = 20) {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  if (driveId && driveId > 0) params.set('driveId', String(driveId));
+  if (status && status !== 'ALL') params.set('status', status);
+
+  return safeFetchRead(
+    `${API_BASE}/api/tpo/offers?${params.toString()}`,
+    { credentials: 'include' }
+  );
+}
+
+export async function fetchTpoOfferDetails(offerId) {
+  return safeFetchRead(
+    `${API_BASE}/api/tpo/offers/${offerId}`,
+    { credentials: 'include' }
+  );
+}
+
+export async function fetchOfferHistory(offerId) {
+  return safeFetchRead(
+    `${API_BASE}/api/tpo/offers/${offerId}/history`,
+    { credentials: 'include' }
+  );
+}
+
+export async function fetchStudentOffers() {
+  return safeFetchRead(
+    `${API_BASE}/api/student/offers`,
+    { credentials: 'include' }
+  );
+}
+
+export async function fetchStudentOfferDetails(offerId) {
+  return safeFetchRead(
+    `${API_BASE}/api/student/offers/${offerId}`,
+    { credentials: 'include' }
+  );
+}
+
+export async function fetchStudentOfferHistory(offerId) {
+  return safeFetchRead(
+    `${API_BASE}/api/student/offers/${offerId}/history`,
+    { credentials: 'include' }
+  );
+}
+
+export async function respondToOffer(offerId, actionOrData, offerVersion, notes = '') {
+  let body;
+  if (typeof actionOrData === 'object' && actionOrData !== null) {
+    body = {
+      action: actionOrData.action,
+      offerVersion: actionOrData.offerVersion,
+      notes: actionOrData.notes || actionOrData.responseNotes || null,
+    };
+  } else {
+    body = {
+      action: actionOrData,
+      offerVersion,
+      notes: notes || null,
+    };
+  }
+  const response = await fetch(`${API_BASE}/api/student/offers/${offerId}/respond`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return readResponse(response, 'Unable to submit offer response');
+}
