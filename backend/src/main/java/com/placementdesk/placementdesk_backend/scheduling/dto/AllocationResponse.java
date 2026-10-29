@@ -26,6 +26,10 @@ public record AllocationResponse(
     LocalDateTime startTime,
     LocalDateTime endTime,
     String status,
+    boolean isPublished,
+    int scheduleVersion,
+    String generatedBy,
+    String proposalStatus,
     String notes,
     LocalDateTime createdAt,
     LocalDateTime updatedAt

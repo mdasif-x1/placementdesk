@@ -23,6 +23,13 @@ import {
   checkAllocationConflict,
   updateAllocation,
   cancelAllocation,
+  fetchScheduleQueue,
+  generateScheduleProposal,
+  fetchRoundProposals,
+  acceptProposal,
+  rejectProposal,
+  acceptAllProposals,
+  clearProposals,
 } from '../api/authApi';
 import './TpoSchedulingPage.css';
 
@@ -56,6 +63,27 @@ export default function TpoSchedulingPage() {
     startTime: '',
     endTime: '',
     notes: '',
+  });
+
+  // Day 19 (T37 & T38): Candidate Scheduling Queue & Deterministic Proposals
+  const [scheduleQueue, setScheduleQueue] = useState([]);
+  const [loadingQueue, setLoadingQueue] = useState(false);
+  const [proposals, setProposals] = useState([]);
+  const [proposalResult, setProposalResult] = useState(null);
+  const [showProposalModal, setShowProposalModal] = useState(false);
+  const [proposalForm, setProposalForm] = useState({
+    slotDurationMinutes: 45,
+    breakDurationMinutes: 15,
+    windowStart: '',
+    windowEnd: '',
+    panelIds: [],
+    roomIds: [],
+  });
+  const [rejectModal, setRejectModal] = useState({
+    show: false,
+    allocationId: null,
+    studentName: '',
+    reason: '',
   });
 
   // Room state
@@ -505,9 +533,40 @@ export default function TpoSchedulingPage() {
     }
   }, [allocationRoundId]);
 
+  const loadQueue = useCallback(async () => {
+    if (!allocationRoundId) {
+      setScheduleQueue([]);
+      return;
+    }
+    try {
+      setLoadingQueue(true);
+      const data = await fetchScheduleQueue(allocationRoundId);
+      setScheduleQueue(data || []);
+    } catch {
+      setScheduleQueue([]);
+    } finally {
+      setLoadingQueue(false);
+    }
+  }, [allocationRoundId]);
+
+  const loadProposals = useCallback(async () => {
+    if (!allocationRoundId) {
+      setProposals([]);
+      return;
+    }
+    try {
+      const data = await fetchRoundProposals(allocationRoundId);
+      setProposals(data || []);
+    } catch {
+      setProposals([]);
+    }
+  }, [allocationRoundId]);
+
   useEffect(() => {
     if (activeTab === 'allocations') {
       loadAllocations();
+      loadQueue();
+      loadProposals();
       if (allocationDriveId && allocationRoundId) {
         fetchRoundParticipants(allocationDriveId, allocationRoundId)
           .then((p) => setRoundParticipants(p || []))
@@ -518,7 +577,7 @@ export default function TpoSchedulingPage() {
           .catch(() => {});
       }
     }
-  }, [activeTab, allocationDriveId, allocationRoundId, loadAllocations]);
+  }, [activeTab, allocationDriveId, allocationRoundId, loadAllocations, loadQueue, loadProposals]);
 
   const handleOpenAllocationModal = (alloc = null) => {
     setModalConflictError(null);
@@ -628,8 +687,156 @@ export default function TpoSchedulingPage() {
       await cancelAllocation(alloc.id, 'Cancelled by TPO');
       setSuccess('Interview allocation cancelled successfully.');
       loadAllocations();
+      loadQueue();
     } catch (err) {
       setError(err.message || 'Failed to cancel allocation');
+    }
+  };
+
+  const handleScheduleFromQueue = (participant) => {
+    setModalConflictError(null);
+    setConflictCheckResult(null);
+    setEditingAllocation(null);
+    setAllocationForm({
+      studentId: String(participant.studentId),
+      panelId: panels.length > 0 ? String(panels[0].id) : '',
+      panelMemberId: '',
+      roomId: rooms.length > 0 ? String(rooms[0].id) : '',
+      startTime: '',
+      endTime: '',
+      notes: '',
+    });
+    setShowAllocationModal(true);
+  };
+
+  const handleOpenProposalModal = () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const yyyy = tomorrow.getFullYear();
+    const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+    const dd = String(tomorrow.getDate()).padStart(2, '0');
+    const startStr = `${yyyy}-${mm}-${dd}T09:00`;
+    const endStr = `${yyyy}-${mm}-${dd}T18:00`;
+
+    const activePanelIds = panels.filter((p) => p.isActive).map((p) => p.id);
+    const activeRoomIds = rooms.filter((r) => r.isActive).map((r) => r.id);
+
+    setProposalForm({
+      slotDurationMinutes: 45,
+      breakDurationMinutes: 15,
+      windowStart: startStr,
+      windowEnd: endStr,
+      panelIds: activePanelIds,
+      roomIds: activeRoomIds,
+    });
+    setShowProposalModal(true);
+  };
+
+  const handleGenerateProposal = async (e) => {
+    e.preventDefault();
+    if (!proposalForm.windowStart || !proposalForm.windowEnd) {
+      setError('Proposal window start and end times are required.');
+      return;
+    }
+    if (new Date(proposalForm.windowStart) >= new Date(proposalForm.windowEnd)) {
+      setError('Proposal window start time must be before end time.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError('');
+      const res = await generateScheduleProposal(allocationRoundId, {
+        driveId: Number(allocationDriveId),
+        roundId: Number(allocationRoundId),
+        slotDurationMinutes: Number(proposalForm.slotDurationMinutes) || 45,
+        breakDurationMinutes: Number(proposalForm.breakDurationMinutes) || 15,
+        windowStart: proposalForm.windowStart,
+        windowEnd: proposalForm.windowEnd,
+        panelIds: proposalForm.panelIds.length > 0 ? proposalForm.panelIds.map(Number) : null,
+        roomIds: proposalForm.roomIds.length > 0 ? proposalForm.roomIds.map(Number) : null,
+      });
+      setProposalResult(res);
+      setSuccess(`Deterministic proposal generated: ${res.proposedCount} candidate(s) scheduled.${res.unallocatedCount > 0 ? ` ${res.unallocatedCount} unallocated due to capacity.` : ''}`);
+      setShowProposalModal(false);
+      loadProposals();
+      loadAllocations();
+      loadQueue();
+    } catch (err) {
+      setError(err.message || 'Failed to generate deterministic schedule proposal');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAcceptProposal = async (allocId) => {
+    try {
+      setError('');
+      await acceptProposal(allocId);
+      setSuccess('Proposed allocation accepted into draft schedule.');
+      loadProposals();
+      loadAllocations();
+      loadQueue();
+    } catch (err) {
+      setError(err.message || 'Failed to accept proposal');
+    }
+  };
+
+  const handleOpenRejectModal = (alloc) => {
+    setRejectModal({
+      show: true,
+      allocationId: alloc.id,
+      studentName: alloc.studentName || alloc.studentEmail,
+      reason: '',
+    });
+  };
+
+  const handleConfirmRejectProposal = async (e) => {
+    e.preventDefault();
+    if (!rejectModal.allocationId) return;
+    try {
+      setError('');
+      await rejectProposal(rejectModal.allocationId, rejectModal.reason || 'Rejected by TPO');
+      setSuccess('Proposed allocation rejected and removed.');
+      setRejectModal({ show: false, allocationId: null, studentName: '', reason: '' });
+      loadProposals();
+      loadAllocations();
+      loadQueue();
+    } catch (err) {
+      setError(err.message || 'Failed to reject proposal');
+    }
+  };
+
+  const handleAcceptAllProposals = async () => {
+    if (!window.confirm('Accept all proposed interview allocations? They will be locked into the draft schedule.')) {
+      return;
+    }
+    try {
+      setError('');
+      const res = await acceptAllProposals(allocationRoundId);
+      setSuccess(`Accepted all ${res.acceptedCount || 'proposed'} allocations.`);
+      loadProposals();
+      loadAllocations();
+      loadQueue();
+    } catch (err) {
+      setError(err.message || 'Failed to accept proposals');
+    }
+  };
+
+  const handleClearProposals = async () => {
+    if (!window.confirm('Discard all pending schedule proposals? This cannot be undone.')) {
+      return;
+    }
+    try {
+      setError('');
+      await clearProposals(allocationRoundId);
+      setSuccess('Cleared all pending proposals.');
+      setProposalResult(null);
+      loadProposals();
+      loadAllocations();
+      loadQueue();
+    } catch (err) {
+      setError(err.message || 'Failed to clear proposals');
     }
   };
 
@@ -1149,6 +1356,14 @@ export default function TpoSchedulingPage() {
                 <div style={{ marginLeft: 'auto', display: 'flex', gap: '10px', alignItems: 'center' }}>
                   <button
                     type="button"
+                    className="tpo-btn secondary"
+                    onClick={handleOpenProposalModal}
+                    title="Generate conflict-safe deterministic proposals for qualified students"
+                  >
+                    ⚡ Generate Proposal
+                  </button>
+                  <button
+                    type="button"
                     className="tpo-btn primary"
                     onClick={() => handleOpenAllocationModal()}
                   >
@@ -1159,109 +1374,336 @@ export default function TpoSchedulingPage() {
             </div>
           </div>
 
-          {/* Allocation List Table */}
           {!allocationDriveId || !allocationRoundId ? (
             <div className="tpo-empty-state">
               <h3>Select a Drive and Round to view interview allocations</h3>
               <p>Choose the placement drive and interview round from the dropdowns above to schedule and manage conflict-safe allocations.</p>
             </div>
-          ) : loadingAllocations ? (
-            <div className="tpo-empty-state">Loading interview allocations...</div>
-          ) : allocations.length === 0 ? (
-            <div className="tpo-empty-state">
-              <h3>No interview allocations scheduled yet for this round</h3>
-              <p>Schedule students to interview panels and rooms. The system guarantees safe conflict avoidance across students, rooms, and interviewers.</p>
-              <button
-                type="button"
-                className="tpo-btn primary"
-                style={{ marginTop: '12px' }}
-                onClick={() => handleOpenAllocationModal()}
-              >
-                + Schedule First Interview
-              </button>
-            </div>
           ) : (
-            <div className="tpo-table-container">
-              <table className="tpo-table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th>Interview Room</th>
-                    <th>Panel &amp; Interviewer</th>
-                    <th>Time Slot (Campus Local)</th>
-                    <th>Status</th>
-                    <th>Instructions</th>
-                    <th style={{ textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {allocations.map((alloc) => (
-                    <tr key={alloc.id} className={alloc.status === 'CANCELLED' ? 'inactive' : ''}>
-                      <td>
-                        <div style={{ fontWeight: 600, color: '#0f172a' }}>{alloc.studentName || alloc.studentEmail}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                          {alloc.studentRollNumber ? `Roll: ${alloc.studentRollNumber} • ` : ''}{alloc.studentEmail}
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{alloc.roomName}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                          {alloc.roomBuilding}{alloc.roomCapacity ? ` (Cap: ${alloc.roomCapacity})` : ''}
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{alloc.panelName}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                          {alloc.panelMemberName ? `${alloc.panelMemberName} (${alloc.panelMemberEmail})` : 'Entire Panel'}
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 500, color: '#1e293b' }}>
-                          {formatDateTime(alloc.startTime)}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                          to {formatDateTime(alloc.endTime)}
-                        </div>
-                      </td>
-                      <td>
-                        <span className={`tpo-badge ${alloc.status === 'SCHEDULED' ? 'active' : 'inactive'}`}>
-                          {alloc.status}
-                        </span>
-                      </td>
-                      <td style={{ maxWidth: '200px', fontSize: '0.8125rem' }}>
-                        {alloc.notes || '—'}
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        {alloc.status === 'SCHEDULED' && (
-                          <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                            <button
-                              type="button"
-                              className="tpo-btn secondary sm"
-                              onClick={() => handleOpenAllocationModal(alloc)}
-                            >
-                              Reschedule
-                            </button>
-                            <button
-                              type="button"
-                              className="tpo-btn secondary sm"
-                              style={{ color: '#b91c1c' }}
-                              onClick={() => handleCancelAllocation(alloc)}
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        )}
-                        {alloc.status === 'CANCELLED' && (
-                          <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
-                            Cancelled {alloc.cancellationReason ? `(${alloc.cancellationReason})` : ''}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              {/* Proposal Unallocated Diagnostic Warning */}
+              {proposalResult && proposalResult.unallocatedCount > 0 && (
+                <div className="tpo-conflict-box error" style={{ marginBottom: '24px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div>
+                      <strong>⚠️ Insufficient Capacity Warning:</strong> {proposalResult.unallocatedCount} candidate(s) could not be scheduled in this proposal window.
+                      <ul style={{ margin: '8px 0 0 18px', padding: 0, fontSize: '0.85rem' }}>
+                        {proposalResult.unallocatedStudents?.map((u) => (
+                          <li key={u.studentId}>
+                            <strong>{u.studentName}</strong> ({u.rollNumber ? `Roll: ${u.rollNumber}` : 'No roll'}, {u.branch || '—'}) — <em>{u.reason}</em>: {u.diagnosticDetails}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <button type="button" className="tpo-btn secondary sm" onClick={() => setProposalResult(null)}>
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Proposals Review Section */}
+              {proposals.length > 0 && (
+                <div style={{ marginBottom: '32px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#92400e', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>📋 Deterministic Proposals Awaiting Review</span>
+                        <span className="tpo-badge warning">{proposals.length} Proposed</span>
+                      </h3>
+                      <p style={{ margin: '4px 0 0 0', fontSize: '0.8125rem', color: '#b45309' }}>
+                        Deterministic matching algorithm assigned earliest available slots without collisions. Accept, adjust, or reject slots.
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className="tpo-btn primary sm"
+                        onClick={handleAcceptAllProposals}
+                      >
+                        ✓ Accept All Proposals
+                      </button>
+                      <button
+                        type="button"
+                        className="tpo-btn secondary sm"
+                        style={{ color: '#b91c1c' }}
+                        onClick={handleClearProposals}
+                      >
+                        Discard All
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="tpo-table-container">
+                    <table className="tpo-table">
+                      <thead>
+                        <tr>
+                          <th>Candidate</th>
+                          <th>Room</th>
+                          <th>Panel &amp; Interviewer</th>
+                          <th>Proposed Time Slot</th>
+                          <th style={{ textAlign: 'right' }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {proposals.map((prop) => (
+                          <tr key={prop.id}>
+                            <td>
+                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{prop.studentName || prop.studentEmail}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                {prop.studentRollNumber ? `Roll: ${prop.studentRollNumber} • ` : ''}{prop.studentEmail}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 600 }}>{prop.roomName}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{prop.roomBuilding}</div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 600 }}>{prop.panelName}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                {prop.panelMemberName ? `${prop.panelMemberName}` : 'Entire Panel'}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 500, color: '#1e293b' }}>
+                                {formatDateTime(prop.startTime)}
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                to {formatDateTime(prop.endTime)}
+                              </div>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                                <button
+                                  type="button"
+                                  className="tpo-btn primary sm"
+                                  onClick={() => handleAcceptProposal(prop.id)}
+                                >
+                                  Accept
+                                </button>
+                                <button
+                                  type="button"
+                                  className="tpo-btn secondary sm"
+                                  onClick={() => handleOpenAllocationModal(prop)}
+                                >
+                                  Adjust
+                                </button>
+                                <button
+                                  type="button"
+                                  className="tpo-btn secondary sm"
+                                  style={{ color: '#b91c1c' }}
+                                  onClick={() => handleOpenRejectModal(prop)}
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* T37: Candidate Scheduling Queue */}
+              <div style={{ marginBottom: '32px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a' }}>Candidate Scheduling Queue</h3>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '0.8125rem', color: '#64748b' }}>
+                      Qualified applicants for this round. Unscheduled candidates can be manually allocated or deterministically scheduled.
+                    </p>
+                  </div>
+                  <span className="tpo-scheduling-tz-pill">
+                    {scheduleQueue.filter((q) => q.isAllocated).length} / {scheduleQueue.length} Candidates Scheduled
+                  </span>
+                </div>
+
+                {loadingQueue ? (
+                  <div className="tpo-empty-state">Loading candidate queue...</div>
+                ) : scheduleQueue.length === 0 ? (
+                  <div className="tpo-empty-state">
+                    <h3>No qualified candidates found in queue</h3>
+                    <p>Candidates must qualify from the previous round or have an applied status in round 1 to appear here.</p>
+                  </div>
+                ) : (
+                  <div className="tpo-table-container">
+                    <table className="tpo-table">
+                      <thead>
+                        <tr>
+                          <th>Roll No</th>
+                          <th>Candidate Name</th>
+                          <th>Branch</th>
+                          <th>Status</th>
+                          <th>Allocated Time / Venue</th>
+                          <th style={{ textAlign: 'right' }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {scheduleQueue.map((item) => (
+                          <tr key={item.studentId}>
+                            <td style={{ fontWeight: 600 }}>{item.rollNumber || '—'}</td>
+                            <td>
+                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.fullName || item.email}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{item.email}</div>
+                            </td>
+                            <td>{item.branch || '—'}</td>
+                            <td>
+                              <span className={`tpo-badge ${item.isAllocated ? 'active' : 'inactive'}`}>
+                                {item.allocationStatus}
+                              </span>
+                              {item.proposalStatus === 'PROPOSED' && (
+                                <span className="tpo-badge warning" style={{ marginLeft: '4px' }}>
+                                  Proposed
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              {item.isAllocated && item.startTime ? (
+                                <div style={{ fontSize: '0.8125rem' }}>
+                                  <strong>{formatDateTime(item.startTime)}</strong>
+                                  <div style={{ color: '#64748b' }}>{item.roomName} • {item.panelName}</div>
+                                </div>
+                              ) : (
+                                <span style={{ color: '#94a3b8' }}>Unscheduled</span>
+                              )}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              {!item.isAllocated ? (
+                                <button
+                                  type="button"
+                                  className="tpo-btn secondary sm"
+                                  onClick={() => handleScheduleFromQueue(item)}
+                                >
+                                  + Schedule
+                                </button>
+                              ) : (
+                                <span style={{ fontSize: '0.75rem', color: '#16a34a' }}>✓ In Schedule</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Confirmed / Saved Allocations Table */}
+              <div style={{ marginBottom: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a' }}>Interview Allocations</h3>
+                    <span className="tpo-badge inactive" style={{ background: '#f1f5f9', color: '#475569' }}>
+                      Draft Version 1 (Unpublished)
+                    </span>
+                  </div>
+                </div>
+
+                {loadingAllocations ? (
+                  <div className="tpo-empty-state">Loading interview allocations...</div>
+                ) : allocations.length === 0 ? (
+                  <div className="tpo-empty-state">
+                    <h3>No confirmed interview allocations scheduled yet for this round</h3>
+                    <p>Schedule students manually from the queue or use deterministic proposal generation.</p>
+                  </div>
+                ) : (
+                  <div className="tpo-table-container">
+                    <table className="tpo-table">
+                      <thead>
+                        <tr>
+                          <th>Student</th>
+                          <th>Interview Room</th>
+                          <th>Panel &amp; Interviewer</th>
+                          <th>Time Slot (Campus Local)</th>
+                          <th>Source &amp; Version</th>
+                          <th>Status</th>
+                          <th>Instructions</th>
+                          <th style={{ textAlign: 'right' }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {allocations.map((alloc) => (
+                          <tr key={alloc.id} className={alloc.status === 'CANCELLED' ? 'inactive' : ''}>
+                            <td>
+                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{alloc.studentName || alloc.studentEmail}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                {alloc.studentRollNumber ? `Roll: ${alloc.studentRollNumber} • ` : ''}{alloc.studentEmail}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 600 }}>{alloc.roomName}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                {alloc.roomBuilding}{alloc.roomCapacity ? ` (Cap: ${alloc.roomCapacity})` : ''}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 600 }}>{alloc.panelName}</div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                {alloc.panelMemberName ? `${alloc.panelMemberName} (${alloc.panelMemberEmail})` : 'Entire Panel'}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 500, color: '#1e293b' }}>
+                                {formatDateTime(alloc.startTime)}
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                to {formatDateTime(alloc.endTime)}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ fontSize: '0.8125rem' }}>
+                                <span className="tpo-badge inactive" style={{ fontSize: '0.7rem' }}>
+                                  v{alloc.scheduleVersion || 1} • {alloc.isPublished ? 'Published' : 'Draft'}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>
+                                {alloc.generatedBy === 'SYSTEM_PROPOSAL' ? 'System Proposal' : 'Manual'}
+                              </div>
+                            </td>
+                            <td>
+                              <span className={`tpo-badge ${alloc.status === 'SCHEDULED' ? 'active' : 'inactive'}`}>
+                                {alloc.status}
+                              </span>
+                            </td>
+                            <td style={{ maxWidth: '180px', fontSize: '0.8125rem' }}>
+                              {alloc.notes || '—'}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              {alloc.status === 'SCHEDULED' && (
+                                <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                                  <button
+                                    type="button"
+                                    className="tpo-btn secondary sm"
+                                    onClick={() => handleOpenAllocationModal(alloc)}
+                                  >
+                                    Reschedule
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="tpo-btn secondary sm"
+                                    style={{ color: '#b91c1c' }}
+                                    onClick={() => handleCancelAllocation(alloc)}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              )}
+                              {alloc.status === 'CANCELLED' && (
+                                <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
+                                  Cancelled {alloc.cancellationReason ? `(${alloc.cancellationReason})` : ''}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </section>
       )}
@@ -1793,6 +2235,239 @@ export default function TpoSchedulingPage() {
                     {submitting ? 'Allocating...' : editingAllocation ? 'Update Allocation' : 'Confirm Allocation'}
                   </button>
                 </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* T38: Deterministic Proposal Generation Modal */}
+      {showProposalModal && (
+        <div className="tpo-modal-overlay">
+          <div className="tpo-modal" style={{ maxWidth: '640px' }}>
+            <div className="tpo-modal-header">
+              <h2>⚡ Generate Deterministic Schedule Proposal</h2>
+              <button type="button" className="tpo-btn secondary sm" onClick={() => setShowProposalModal(false)}>
+                &times;
+              </button>
+            </div>
+
+            <p style={{ margin: '8px 24px 16px 24px', fontSize: '0.875rem', color: '#64748b' }}>
+              The deterministic algorithm sorts candidates by roll number, matches them to earliest interviewer availability slots, and allocates available rooms without resource collisions.
+            </p>
+
+            <form onSubmit={handleGenerateProposal}>
+              <div className="tpo-form-row">
+                <div className="tpo-form-group">
+                  <label htmlFor="prop-slot-duration">Interview Duration (Minutes) *</label>
+                  <input
+                    id="prop-slot-duration"
+                    type="number"
+                    min="15"
+                    max="180"
+                    step="5"
+                    className="tpo-input"
+                    value={proposalForm.slotDurationMinutes}
+                    onChange={(e) => setProposalForm({ ...proposalForm, slotDurationMinutes: e.target.value })}
+                    required
+                  />
+                  <div className="tpo-form-help">Default: 45 minutes</div>
+                </div>
+
+                <div className="tpo-form-group">
+                  <label htmlFor="prop-break-duration">Break Between Slots (Minutes) *</label>
+                  <input
+                    id="prop-break-duration"
+                    type="number"
+                    min="0"
+                    max="60"
+                    step="5"
+                    className="tpo-input"
+                    value={proposalForm.breakDurationMinutes}
+                    onChange={(e) => setProposalForm({ ...proposalForm, breakDurationMinutes: e.target.value })}
+                    required
+                  />
+                  <div className="tpo-form-help">Default: 15 minutes</div>
+                </div>
+              </div>
+
+              <div className="tpo-form-row">
+                <div className="tpo-form-group">
+                  <label htmlFor="prop-window-start">Window Start Time *</label>
+                  <input
+                    id="prop-window-start"
+                    type="datetime-local"
+                    className="tpo-input"
+                    value={proposalForm.windowStart}
+                    onChange={(e) => setProposalForm({ ...proposalForm, windowStart: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className="tpo-form-group">
+                  <label htmlFor="prop-window-end">Window End Time *</label>
+                  <input
+                    id="prop-window-end"
+                    type="datetime-local"
+                    className="tpo-input"
+                    value={proposalForm.windowEnd}
+                    onChange={(e) => setProposalForm({ ...proposalForm, windowEnd: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Panel Selection Checkboxes */}
+              <div className="tpo-form-group">
+                <label>Eligible Interview Panels *</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '8px', marginTop: '6px' }}>
+                  {panels.filter((p) => p.isActive).map((panel) => {
+                    const checked = proposalForm.panelIds.includes(panel.id);
+                    return (
+                      <label
+                        key={panel.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '6px 10px',
+                          background: checked ? '#eff6ff' : '#f8fafc',
+                          border: checked ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setProposalForm({ ...proposalForm, panelIds: [...proposalForm.panelIds, panel.id] });
+                            } else {
+                              setProposalForm({ ...proposalForm, panelIds: proposalForm.panelIds.filter((id) => id !== panel.id) });
+                            }
+                          }}
+                        />
+                        <span>{panel.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {panels.filter((p) => p.isActive).length === 0 && (
+                  <div style={{ color: '#b91c1c', fontSize: '0.8125rem' }}>No active panels available for this drive/round.</div>
+                )}
+              </div>
+
+              {/* Room Selection Checkboxes */}
+              <div className="tpo-form-group">
+                <label>Eligible Interview Rooms *</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '8px', marginTop: '6px' }}>
+                  {rooms.filter((r) => r.isActive).map((room) => {
+                    const checked = proposalForm.roomIds.includes(room.id);
+                    return (
+                      <label
+                        key={room.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '6px 10px',
+                          background: checked ? '#eff6ff' : '#f8fafc',
+                          border: checked ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setProposalForm({ ...proposalForm, roomIds: [...proposalForm.roomIds, room.id] });
+                            } else {
+                              setProposalForm({ ...proposalForm, roomIds: proposalForm.roomIds.filter((id) => id !== room.id) });
+                            }
+                          }}
+                        />
+                        <span>{room.name} ({room.building || 'Campus'})</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {rooms.filter((r) => r.isActive).length === 0 && (
+                  <div style={{ color: '#b91c1c', fontSize: '0.8125rem' }}>No active interview rooms found.</div>
+                )}
+              </div>
+
+              <div className="tpo-modal-actions">
+                <button
+                  type="button"
+                  className="tpo-btn secondary"
+                  onClick={() => setShowProposalModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="tpo-btn primary"
+                  disabled={submitting || proposalForm.panelIds.length === 0 || proposalForm.roomIds.length === 0}
+                >
+                  {submitting ? 'Computing Schedule...' : '⚡ Generate Proposal'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Proposal Reason Modal */}
+      {rejectModal.show && (
+        <div className="tpo-modal-overlay">
+          <div className="tpo-modal" style={{ maxWidth: '480px' }}>
+            <div className="tpo-modal-header">
+              <h2>Reject Proposed Slot</h2>
+              <button
+                type="button"
+                className="tpo-btn secondary sm"
+                onClick={() => setRejectModal({ show: false, allocationId: null, studentName: '', reason: '' })}
+              >
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleConfirmRejectProposal}>
+              <div className="tpo-form-group">
+                <p style={{ margin: '0 0 12px 0', fontSize: '0.875rem', color: '#475569' }}>
+                  Are you sure you want to reject the proposed interview for <strong>{rejectModal.studentName}</strong>?
+                </p>
+                <label htmlFor="reject-reason">Reason for Rejection</label>
+                <textarea
+                  id="reject-reason"
+                  className="tpo-textarea"
+                  rows="3"
+                  placeholder="e.g. Panel time conflict, candidate requested change"
+                  value={rejectModal.reason}
+                  onChange={(e) => setRejectModal({ ...rejectModal, reason: e.target.value })}
+                />
+              </div>
+
+              <div className="tpo-modal-actions">
+                <button
+                  type="button"
+                  className="tpo-btn secondary"
+                  onClick={() => setRejectModal({ show: false, allocationId: null, studentName: '', reason: '' })}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="tpo-btn primary"
+                  style={{ background: '#dc2626', borderColor: '#dc2626' }}
+                  disabled={submitting}
+                >
+                  {submitting ? 'Rejecting...' : 'Confirm Reject'}
+                </button>
               </div>
             </form>
           </div>

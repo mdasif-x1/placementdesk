@@ -17,12 +17,16 @@ import com.placementdesk.placementdesk_backend.scheduling.dto.ConflictCheckReque
 import com.placementdesk.placementdesk_backend.scheduling.dto.ConflictCheckResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.CreateAllocationRequest;
 import com.placementdesk.placementdesk_backend.scheduling.dto.UpdateAllocationRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.GenerateProposalRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleProposalResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleQueueParticipantResponse;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingResourceService;
 import java.security.Principal;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -275,5 +279,70 @@ public class TpoSchedulingController {
         String tpoEmail = principal != null ? principal.getName() : null;
         String reason = body != null ? body.get("reason") : null;
         return ResponseEntity.ok(allocationService.cancelAllocation(id, reason, tpoEmail));
+    }
+
+    // =========================================================================
+    // DAY 19: QUEUE & PROPOSALS (T37 + T38)
+    // =========================================================================
+
+    @GetMapping("/rounds/{roundId}/queue")
+    public ResponseEntity<List<ScheduleQueueParticipantResponse>> getScheduleQueue(
+        @PathVariable Long roundId
+    ) {
+        return ResponseEntity.ok(allocationService.getScheduleQueueForRound(roundId));
+    }
+
+    @PostMapping("/rounds/{roundId}/proposals/generate")
+    public ResponseEntity<ScheduleProposalResponse> generateProposal(
+        @PathVariable Long roundId,
+        @Valid @RequestBody GenerateProposalRequest request,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        return ResponseEntity.ok(allocationService.generateProposal(request, tpoEmail));
+    }
+
+    @GetMapping("/rounds/{roundId}/proposals")
+    public ResponseEntity<List<AllocationResponse>> getProposalsForRound(
+        @PathVariable Long roundId
+    ) {
+        return ResponseEntity.ok(allocationService.getProposalsForRound(roundId));
+    }
+
+    @PostMapping("/proposals/{allocationId}/accept")
+    public ResponseEntity<AllocationResponse> acceptProposal(
+        @PathVariable Long allocationId,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        return ResponseEntity.ok(allocationService.acceptProposal(allocationId, tpoEmail));
+    }
+
+    @PostMapping("/proposals/{allocationId}/reject")
+    public ResponseEntity<AllocationResponse> rejectProposal(
+        @PathVariable Long allocationId,
+        @RequestBody(required = false) Map<String, String> body,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        String reason = body != null ? body.get("reason") : null;
+        return ResponseEntity.ok(allocationService.rejectProposal(allocationId, reason, tpoEmail));
+    }
+
+    @PostMapping("/rounds/{roundId}/proposals/accept-all")
+    public ResponseEntity<List<AllocationResponse>> acceptAllProposals(
+        @PathVariable Long roundId,
+        Principal principal
+    ) {
+        String tpoEmail = principal != null ? principal.getName() : null;
+        return ResponseEntity.ok(allocationService.acceptAllProposals(roundId, tpoEmail));
+    }
+
+    @DeleteMapping("/rounds/{roundId}/proposals")
+    public ResponseEntity<Map<String, String>> clearProposals(
+        @PathVariable Long roundId
+    ) {
+        allocationService.clearProposalsForRound(roundId);
+        return ResponseEntity.ok(Map.of("message", "All unaccepted proposals cleared successfully"));
     }
 }

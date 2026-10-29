@@ -71,6 +71,18 @@ public class InterviewAllocation {
     @Column(nullable = false, length = 30)
     private String status = "SCHEDULED";
 
+    @Column(name = "is_published", nullable = false)
+    private boolean isPublished = false;
+
+    @Column(name = "schedule_version", nullable = false)
+    private int scheduleVersion = 1;
+
+    @Column(name = "generated_by", nullable = false, length = 30)
+    private String generatedBy = "MANUAL";
+
+    @Column(name = "proposal_status", nullable = false, length = 30)
+    private String proposalStatus = "ACCEPTED";
+
     @Column(length = 255)
     private String notes;
 
@@ -109,6 +121,44 @@ public class InterviewAllocation {
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = "SCHEDULED";
+        this.isPublished = false;
+        this.scheduleVersion = 1;
+        this.generatedBy = "MANUAL";
+        this.proposalStatus = "ACCEPTED";
+        this.notes = notes;
+        this.allocatedBy = allocatedBy;
+    }
+
+    public InterviewAllocation(
+        DriveDraft drive,
+        DriveRound round,
+        DriveApplication application,
+        User student,
+        InterviewPanel panel,
+        InterviewPanelMember panelMember,
+        InterviewRoom room,
+        LocalDateTime startTime,
+        LocalDateTime endTime,
+        String status,
+        String generatedBy,
+        String proposalStatus,
+        String notes,
+        User allocatedBy
+    ) {
+        this.drive = drive;
+        this.round = round;
+        this.application = application;
+        this.student = student;
+        this.panel = panel;
+        this.panelMember = panelMember;
+        this.room = room;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status != null ? status : "SCHEDULED";
+        this.isPublished = false;
+        this.scheduleVersion = 1;
+        this.generatedBy = generatedBy != null ? generatedBy : "MANUAL";
+        this.proposalStatus = proposalStatus != null ? proposalStatus : "ACCEPTED";
         this.notes = notes;
         this.allocatedBy = allocatedBy;
     }

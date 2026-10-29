@@ -574,3 +574,86 @@ All endpoints require `ROLE_TPO` and authenticated session.
 * **Role:** `ROLE_TPO`
 * **Description:** Lists all staging batches uploaded for the target round ordered by `createdAt DESC`.
 * **Success `200 OK`:** Array of `CsvStagingBatchResponse`.
+
+---
+
+## 18. Scheduling Resource Management & Conflict-Safe Allocations (Day 18: T35, T36)
+
+All TPO scheduling endpoints require `ROLE_TPO` and authenticated session.
+
+### `GET /api/tpo/scheduling/rooms`
+* **Query Params:** `activeOnly` (optional boolean, default `false`)
+* **Description:** Retrieves all configured interview rooms and venues.
+* **Success `200 OK`:** Array of `RoomResponse` (`id`, `name`, `building`, `locationDetail`, `capacity`, `isActive`, `notes`).
+
+### `POST /api/tpo/scheduling/rooms`
+* **Payload:** `CreateRoomRequest` (`name`, `building`, `locationDetail`, `capacity`, `notes`).
+* **Success `201 CREATED`:** `RoomResponse`.
+
+### `GET /api/tpo/scheduling/panels`
+* **Query Params:** `driveId` (optional), `roundId` (optional), `activeOnly` (optional)
+* **Description:** Retrieves configured interview panels with associated members.
+* **Success `200 OK`:** Array of `PanelResponse`.
+
+### `POST /api/tpo/scheduling/allocations/check-conflict`
+* **Payload:** `ConflictCheckRequest` (`roomId`, `studentId`, `panelMemberId`, `startTime`, `endTime`, `excludeAllocationId`).
+* **Success `200 OK`:** `ConflictCheckResponse` (`hasConflict` boolean, `message`, `details` array).
+
+### `POST /api/tpo/scheduling/allocations`
+* **Payload:** `CreateAllocationRequest` (`driveId`, `roundId`, `studentId`, `panelId`, `panelMemberId`, `roomId`, `startTime`, `endTime`, `notes`).
+* **Description:** Safely books an interview allocation using pessimistic locking (`PESSIMISTIC_WRITE`) preventing concurrent double bookings across rooms, students, and interviewers. Rejects collisions with `409 Conflict`.
+* **Success `201 CREATED`:** `AllocationResponse`.
+
+### `POST /api/tpo/scheduling/allocations/{id}/cancel`
+* **Payload:** `CancelAllocationRequest` (`reason`).
+* **Description:** Cancels allocation and frees all reserved resources.
+* **Success `200 OK`:** `AllocationResponse` with `status: "CANCELLED"`.
+
+---
+
+## 19. Manual Schedule Allocation & Deterministic Schedule Proposal (Day 19: T37, T38)
+
+### `GET /api/tpo/scheduling/rounds/{roundId}/queue`
+* **Role:** `ROLE_TPO`
+* **Description:** Delivers qualified candidate scheduling queue for the round.
+  * For Round 1: derived from drive applications.
+  * For Round N (N > 1): derived from qualified candidates in Round N - 1.
+* **Success `200 OK`:** Array of `ScheduleQueueParticipantResponse` (`studentId`, `fullName`, `rollNumber`, `branch`, `email`, `isAllocated`, `allocationId`, `allocationStatus`, `proposalStatus`, `startTime`, `endTime`, `roomId`, `roomName`, `panelId`, `panelName`, `panelMemberId`, `panelMemberName`, `generatedBy`).
+
+### `POST /api/tpo/scheduling/rounds/{roundId}/proposals/generate`
+* **Role:** `ROLE_TPO`
+* **Payload:** `GenerateProposalRequest` (`driveId`, `roundId`, `slotDurationMinutes`, `breakDurationMinutes`, `windowStart`, `windowEnd`, `panelIds`, `roomIds`).
+* **Description:** Deterministic matching algorithm: sorts candidates (`rollNumber ASC, id ASC`), assigns earliest available non-conflicting slot from panel availability and rooms.
+* **Success `200 OK`:** `ScheduleProposalResponse` (`totalCandidatesCount`, `proposedCount`, `unallocatedCount`, `proposedAllocations`, `unallocatedStudents` with diagnostic reasons).
+
+### `GET /api/tpo/scheduling/rounds/{roundId}/proposals`
+* **Role:** `ROLE_TPO`
+* **Description:** Retrieves draft proposed interview allocations for review.
+* **Success `200 OK`:** Array of `AllocationResponse` with `proposalStatus: "PROPOSED"`.
+
+### `POST /api/tpo/scheduling/proposals/{id}/accept`
+* **Role:** `ROLE_TPO`
+* **Description:** Accepts a proposed allocation, transitioning `proposalStatus` to `ACCEPTED` and locking it in draft schedule.
+* **Success `200 OK`:** `AllocationResponse`.
+
+### `POST /api/tpo/scheduling/proposals/{id}/reject`
+* **Role:** `ROLE_TPO`
+* **Payload:** `RejectProposalRequest` (`reason`).
+* **Description:** Rejects a proposal, transitioning `proposalStatus` to `REJECTED` and `status` to `CANCELLED`.
+* **Success `200 OK`:** `AllocationResponse`.
+
+### `POST /api/tpo/scheduling/rounds/{roundId}/proposals/accept-all`
+* **Role:** `ROLE_TPO`
+* **Description:** Accepts all pending proposed allocations for the round.
+* **Success `200 OK`:** `{"message": "Accepted all proposed allocations", "acceptedCount": N}`.
+
+### `DELETE /api/tpo/scheduling/rounds/{roundId}/proposals`
+* **Role:** `ROLE_TPO`
+* **Description:** Deletes all pending proposed allocations for the round.
+* **Success `200 OK`:** `{"message": "Cleared proposals", "clearedCount": N}`.
+
+### `GET /api/student/schedules`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Returns interview schedules for the logged-in student.
+* **Privacy & Isolation Invariant:** Strictly filters `is_published = true`. Unpublished draft schedules (Day 19 drafts) are concealed and return empty.
+* **Success `200 OK`:** Array of `StudentScheduleResponse`.

@@ -27,10 +27,20 @@ import com.placementdesk.placementdesk_backend.scheduling.repository.InterviewPa
 import com.placementdesk.placementdesk_backend.scheduling.repository.InterviewRoomRepository;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
+import com.placementdesk.placementdesk_backend.academicVerification.entity.AcademicRecord;
+import com.placementdesk.placementdesk_backend.academicVerification.repository.AcademicRecordRepository;
+import com.placementdesk.placementdesk_backend.scheduling.dto.GenerateProposalRequest;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleProposalResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleQueueParticipantResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.StudentScheduleResponse;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.CannotAcquireLockException;
@@ -58,6 +68,8 @@ public class SchedulingAllocationService {
     private final DriveRoundResultRepository roundResultRepository;
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
+    private final AcademicRecordRepository academicRecordRepository;
+    private final DeterministicScheduleProposalService proposalService;
     private final PlatformTransactionManager transactionManager;
 
     private static final int DEFAULT_MAX_RETRIES = 3;
@@ -453,6 +465,273 @@ public class SchedulingAllocationService {
         return mapToResponse(updated);
     }
 
+    // =========================================================================
+    // DAY 19: QUEUE, PROPOSALS, AND STUDENT PUBLISHED SCHEDULES (T37 + T38)
+    // =========================================================================
+
+    /**
+     * T37: Returns the scheduling queue for a round containing all qualified candidates
+     * and their current allocation status. Ordered deterministically.
+     */
+    @Transactional(readOnly = true)
+    public List<ScheduleQueueParticipantResponse> getScheduleQueueForRound(Long roundId) {
+        DriveRound round = driveRoundRepository.findById(roundId)
+            .orElseThrow(() -> new IllegalArgumentException("Round not found: " + roundId));
+        Long driveId = round.getDrive().getId();
+
+        Map<Long, DriveApplication> applicationByStudentId = applicationRepository
+            .findByDrive_IdAndStatusNot(driveId, "WITHDRAWN")
+            .stream()
+            .collect(Collectors.toMap(
+                app -> app.getStudent().getId(),
+                Function.identity(),
+                (existing, replacement) -> existing
+            ));
+
+        List<User> eligibleStudents;
+        if (round.getRoundSequence() == 1) {
+            eligibleStudents = applicationByStudentId.values().stream()
+                .map(DriveApplication::getStudent)
+                .toList();
+        } else {
+            DriveRound previousRound = driveRoundRepository
+                .findByDrive_IdAndRoundSequence(driveId, round.getRoundSequence() - 1)
+                .orElseThrow(() -> new IllegalStateException("Previous round not found for prerequisite verification"));
+
+            List<DriveRoundResult> previousQualified = roundResultRepository
+                .findByRound_IdAndStatus(previousRound.getId(), "QUALIFIED");
+
+            eligibleStudents = previousQualified.stream()
+                .map(DriveRoundResult::getStudent)
+                .filter(u -> applicationByStudentId.containsKey(u.getId()))
+                .toList();
+        }
+
+        List<InterviewAllocation> existingAllocations = allocationRepository.findByRound_Id(roundId);
+        Map<Long, InterviewAllocation> allocationByStudentId = existingAllocations.stream()
+            .filter(a -> !"CANCELLED".equals(a.getStatus()))
+            .collect(Collectors.toMap(a -> a.getStudent().getId(), Function.identity(), (a, b) -> a));
+
+        List<Long> studentIds = eligibleStudents.stream().map(User::getId).toList();
+        Map<Long, StudentProfile> profileMap = studentIds.isEmpty() ? Map.of() :
+            studentProfileRepository.findByUser_IdIn(studentIds).stream()
+                .collect(Collectors.toMap(p -> p.getUser().getId(), Function.identity(), (a, b) -> a));
+
+        Map<Long, AcademicRecord> academicMap = studentIds.isEmpty() ? Map.of() :
+            academicRecordRepository.findByStudentProfile_User_IdIn(studentIds).stream()
+                .collect(Collectors.toMap(ar -> ar.getStudentProfile().getUser().getId(), Function.identity(), (a, b) -> a));
+
+        List<ScheduleQueueParticipantResponse> queue = new ArrayList<>();
+        for (User student : eligibleStudents) {
+            StudentProfile profile = profileMap.get(student.getId());
+            AcademicRecord academic = academicMap.get(student.getId());
+            InterviewAllocation alloc = allocationByStudentId.get(student.getId());
+
+            String fullName = profile != null && profile.getFullName() != null ? profile.getFullName() : student.getEmail();
+            String rollNumber = profile != null ? profile.getRollNumber() : null;
+            String branch = profile != null ? profile.getBranch() : null;
+            Double cgpa = academic != null && academic.getCgpa() != null ? academic.getCgpa().doubleValue() : null;
+
+            boolean isAllocated = alloc != null;
+            Long allocationId = alloc != null ? alloc.getId() : null;
+            String allocationStatus = alloc != null ? alloc.getStatus() : "UNSCHEDULED";
+            String proposalStatus = alloc != null ? alloc.getProposalStatus() : null;
+            LocalDateTime startTime = alloc != null ? alloc.getStartTime() : null;
+            LocalDateTime endTime = alloc != null ? alloc.getEndTime() : null;
+            Long roomId = alloc != null ? alloc.getRoom().getId() : null;
+            String roomName = alloc != null ? alloc.getRoom().getName() : null;
+            Long panelId = alloc != null ? alloc.getPanel().getId() : null;
+            String panelName = alloc != null ? alloc.getPanel().getName() : null;
+            Long panelMemberId = alloc != null && alloc.getPanelMember() != null ? alloc.getPanelMember().getId() : null;
+            String panelMemberName = alloc != null && alloc.getPanelMember() != null ? alloc.getPanelMember().getName() : null;
+            String generatedBy = alloc != null ? alloc.getGeneratedBy() : null;
+
+            queue.add(new ScheduleQueueParticipantResponse(
+                student.getId(),
+                fullName,
+                rollNumber,
+                branch,
+                student.getEmail(),
+                cgpa,
+                isAllocated,
+                allocationId,
+                allocationStatus,
+                proposalStatus,
+                startTime,
+                endTime,
+                roomId,
+                roomName,
+                panelId,
+                panelName,
+                panelMemberId,
+                panelMemberName,
+                generatedBy
+            ));
+        }
+
+        queue.sort(Comparator
+            .comparing((ScheduleQueueParticipantResponse q) -> q.rollNumber() != null ? q.rollNumber() : "")
+            .thenComparing(ScheduleQueueParticipantResponse::studentId)
+        );
+
+        return queue;
+    }
+
+    /**
+     * T38: Delegates deterministic proposal generation to DeterministicScheduleProposalService.
+     */
+    public ScheduleProposalResponse generateProposal(GenerateProposalRequest request, String tpoEmail) {
+        return proposalService.generateProposal(request, tpoEmail);
+    }
+
+    /**
+     * T38: Fetches all currently proposed slots for a round.
+     */
+    @Transactional(readOnly = true)
+    public List<AllocationResponse> getProposalsForRound(Long roundId) {
+        return allocationRepository.findProposalsByRoundIdWithDetails(roundId).stream()
+            .map(this::mapToResponse)
+            .toList();
+    }
+
+    /**
+     * T38: Accepts a proposed interview slot, converting it to an active draft allocation.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public AllocationResponse acceptProposal(Long allocationId, String tpoEmail) {
+        InterviewAllocation alloc = allocationRepository.findById(allocationId)
+            .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
+
+        if (!"PROPOSED".equals(alloc.getProposalStatus())) {
+            throw new IllegalStateException("Allocation is not in PROPOSED state (current: " + alloc.getProposalStatus() + ")");
+        }
+
+        // Re-check for conflicting allocations before accepting
+        List<InterviewAllocation> roomConflicts = allocationRepository.findOverlappingRoomAllocations(
+            alloc.getRoom().getId(), alloc.getStartTime(), alloc.getEndTime(), alloc.getId());
+        if (!roomConflicts.isEmpty()) {
+            throw new SchedulingConflictException("ROOM_CONFLICT", "Room '" + alloc.getRoom().getName() + "' is already occupied during this time");
+        }
+
+        List<InterviewAllocation> studentConflicts = allocationRepository.findOverlappingStudentAllocations(
+            alloc.getStudent().getId(), alloc.getStartTime(), alloc.getEndTime(), alloc.getId());
+        if (!studentConflicts.isEmpty()) {
+            throw new SchedulingConflictException("STUDENT_CONFLICT", "Student already has an interview during this time");
+        }
+
+        if (alloc.getPanelMember() != null) {
+            List<InterviewAllocation> memberConflicts = allocationRepository.findOverlappingMemberAllocations(
+                alloc.getPanelMember().getId(), alloc.getStartTime(), alloc.getEndTime(), alloc.getId());
+            if (!memberConflicts.isEmpty()) {
+                throw new SchedulingConflictException("PANEL_MEMBER_CONFLICT", "Interviewer is already scheduled during this time");
+            }
+        }
+
+        alloc.setStatus("SCHEDULED");
+        alloc.setProposalStatus("ACCEPTED");
+        InterviewAllocation saved = allocationRepository.save(alloc);
+        log.info("Proposal id={} accepted by {}", allocationId, tpoEmail);
+        return mapToResponse(saved);
+    }
+
+    /**
+     * T38: Accepts all proposed slots for a round.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public List<AllocationResponse> acceptAllProposals(Long roundId, String tpoEmail) {
+        List<InterviewAllocation> proposals = allocationRepository.findProposalsByRoundIdWithDetails(roundId);
+        List<AllocationResponse> accepted = new ArrayList<>();
+
+        for (InterviewAllocation alloc : proposals) {
+            alloc.setStatus("SCHEDULED");
+            alloc.setProposalStatus("ACCEPTED");
+            accepted.add(mapToResponse(allocationRepository.save(alloc)));
+        }
+
+        log.info("Accepted {} proposals for round id={} by {}", accepted.size(), roundId, tpoEmail);
+        return accepted;
+    }
+
+    /**
+     * T38: Rejects a proposed interview slot.
+     */
+    @Transactional
+    public AllocationResponse rejectProposal(Long allocationId, String reason, String tpoEmail) {
+        InterviewAllocation alloc = allocationRepository.findById(allocationId)
+            .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
+
+        alloc.setStatus("CANCELLED");
+        alloc.setProposalStatus("REJECTED");
+        String note = "[PROPOSAL REJECTED by " + (tpoEmail != null ? tpoEmail : "TPO") + (reason != null ? ": " + reason.trim() : "") + "]";
+        alloc.setNotes(alloc.getNotes() != null ? alloc.getNotes() + " " + note : note);
+
+        InterviewAllocation saved = allocationRepository.save(alloc);
+        log.info("Proposal id={} rejected by {}", allocationId, tpoEmail);
+        return mapToResponse(saved);
+    }
+
+    /**
+     * T38: Clears/discards all unaccepted proposals for a round.
+     */
+    @Transactional
+    public void clearProposalsForRound(Long roundId) {
+        allocationRepository.deleteByRound_IdAndProposalStatus(roundId, "PROPOSED");
+        log.info("Cleared all unaccepted proposals for round id={}", roundId);
+    }
+
+    /**
+     * T37: Student published schedules view. Draft allocations (isPublished = false) are strictly excluded!
+     */
+    @Transactional(readOnly = true)
+    public List<StudentScheduleResponse> getPublishedSchedulesForStudent(String studentEmail) {
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentEmail));
+
+        return allocationRepository.findPublishedSchedulesForStudent(student.getId()).stream()
+            .map(this::mapToStudentScheduleResponse)
+            .toList();
+    }
+
+    /**
+     * T37: Student schedule for specific application. Draft allocations are strictly excluded!
+     */
+    @Transactional(readOnly = true)
+    public List<StudentScheduleResponse> getPublishedSchedulesForApplication(Long applicationId, String studentEmail) {
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentEmail));
+
+        DriveApplication app = applicationRepository.findById(applicationId)
+            .orElseThrow(() -> new IllegalArgumentException("Application not found: " + applicationId));
+
+        if (!app.getStudent().getId().equals(student.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Unauthorized to view schedule for this application");
+        }
+
+        return allocationRepository.findPublishedSchedulesForApplication(applicationId).stream()
+            .map(this::mapToStudentScheduleResponse)
+            .toList();
+    }
+
+    private StudentScheduleResponse mapToStudentScheduleResponse(InterviewAllocation a) {
+        return new StudentScheduleResponse(
+            a.getId(),
+            a.getDrive().getId(),
+            a.getDrive().getTitle(),
+            a.getDrive().getCompany() != null ? a.getDrive().getCompany().getName() : null,
+            a.getRound().getId(),
+            a.getRound().getName(),
+            a.getRound().getRoundSequence(),
+            a.getStartTime(),
+            a.getEndTime(),
+            a.getRoom().getName(),
+            a.getRoom().getBuilding(),
+            a.getPanel().getName(),
+            a.getPanelMember() != null ? a.getPanelMember().getName() : null,
+            a.getNotes(),
+            a.getStatus()
+        );
+    }
+
     private void validateTimeOrder(LocalDateTime start, LocalDateTime end) {
         if (start == null || end == null) {
             throw new IllegalArgumentException("Interview start time and end time are required");
@@ -489,6 +768,10 @@ public class SchedulingAllocationService {
             a.getStartTime(),
             a.getEndTime(),
             a.getStatus(),
+            a.isPublished(),
+            a.getScheduleVersion(),
+            a.getGeneratedBy(),
+            a.getProposalStatus(),
             a.getNotes(),
             a.getCreatedAt(),
             a.getUpdatedAt()

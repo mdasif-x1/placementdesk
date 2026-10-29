@@ -103,4 +103,50 @@ public interface InterviewAllocationRepository extends JpaRepository<InterviewAl
         Long studentId,
         String status
     );
+
+    List<InterviewAllocation> findByRound_Id(Long roundId);
+
+    List<InterviewAllocation> findByRound_IdAndProposalStatus(Long roundId, String proposalStatus);
+
+    @Query("""
+        SELECT a FROM InterviewAllocation a
+        JOIN FETCH a.student s
+        JOIN FETCH a.room r
+        JOIN FETCH a.panel p
+        LEFT JOIN FETCH a.panelMember m
+        WHERE a.round.id = :roundId
+          AND a.proposalStatus = 'PROPOSED'
+        ORDER BY a.startTime ASC, a.id ASC
+    """)
+    List<InterviewAllocation> findProposalsByRoundIdWithDetails(@Param("roundId") Long roundId);
+
+    void deleteByRound_IdAndProposalStatus(Long roundId, String proposalStatus);
+
+    @Query("""
+        SELECT a FROM InterviewAllocation a
+        JOIN FETCH a.room r
+        JOIN FETCH a.panel p
+        LEFT JOIN FETCH a.panelMember m
+        JOIN FETCH a.round rd
+        JOIN FETCH a.drive d
+        WHERE a.student.id = :studentId
+          AND a.isPublished = true
+          AND a.status = 'SCHEDULED'
+        ORDER BY a.startTime ASC
+    """)
+    List<InterviewAllocation> findPublishedSchedulesForStudent(@Param("studentId") Long studentId);
+
+    @Query("""
+        SELECT a FROM InterviewAllocation a
+        JOIN FETCH a.room r
+        JOIN FETCH a.panel p
+        LEFT JOIN FETCH a.panelMember m
+        JOIN FETCH a.round rd
+        JOIN FETCH a.drive d
+        WHERE a.application.id = :applicationId
+          AND a.isPublished = true
+          AND a.status = 'SCHEDULED'
+        ORDER BY a.startTime ASC
+    """)
+    List<InterviewAllocation> findPublishedSchedulesForApplication(@Param("applicationId") Long applicationId);
 }

@@ -1344,3 +1344,92 @@ export async function cancelAllocation(allocationId, reason) {
   );
   return readResponse(response, 'Unable to cancel allocation');
 }
+
+export async function fetchScheduleQueue(roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/queue`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load scheduling queue');
+}
+
+export async function generateScheduleProposal(roundId, payload) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/proposals/generate`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
+  return readResponse(response, 'Unable to generate schedule proposal');
+}
+
+export async function fetchRoundProposals(roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/proposals`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load round proposals');
+}
+
+export async function acceptProposal(allocationId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/proposals/${allocationId}/accept`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to accept proposal');
+}
+
+export async function rejectProposal(allocationId, reason) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/proposals/${allocationId}/reject`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    },
+  );
+  return readResponse(response, 'Unable to reject proposal');
+}
+
+export async function acceptAllProposals(roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/proposals/accept-all`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to accept all proposals');
+}
+
+export async function clearProposals(roundId) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/rounds/${roundId}/proposals`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to clear proposals');
+}
+
+export async function fetchStudentPublishedSchedules() {
+  const response = await fetch(
+    `${API_BASE}/api/student/schedules`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load interview schedules');
+}

@@ -132,35 +132,58 @@ PlacementDesk is a single-college placement management modular monolith built wi
     - Frontend lint: 0 errors. Frontend build: clean production bundle in 535ms.
     - Handbook SHA-256 integrity: strictly preserved (`0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE`).
 
+- **Day 18 — T35 + T36:**
+  - **T35:** Scheduling Resource Management (`V27__create_scheduling_resources.sql`, `InterviewRoom.java`, `InterviewPanel.java`, `InterviewPanelMember.java`, `InterviewAvailabilitySlot.java`, `SchedulingResourceService.java`, `TpoSchedulingController.java`, and UI in `TpoSchedulingPage.jsx`).
+  - **T36:** Conflict-Safe Interview Allocations (`InterviewAllocation.java`, `SchedulingAllocationService.java`, Pessimistic locking `PESSIMISTIC_WRITE` on rooms, panels, interviewers, and students, live conflict check endpoint, reschedules, cancellations, slot releases, and concurrency tests).
+- **Day 19 — T37 + T38:**
+  - **T37 — Manual Schedule Allocation:**
+    - Migration `V28__add_draft_proposal_to_allocations.sql` adding `is_published` (default `false`), `schedule_version` (default `1`), `generated_by` (default `'MANUAL'`), and `proposal_status` (default `'ACCEPTED'`) with index `idx_allocations_round_published` and `idx_allocations_student_published`.
+    - `InterviewAllocation.java` entity updated with draft versioning, proposal provenance, and publication flags.
+    - Candidate Scheduling Queue API (`GET /api/tpo/scheduling/rounds/{roundId}/queue`) delivering qualified candidates from application submissions (Round 1) or prerequisite round qualifications (Round N) with allocated status, room, and slot information.
+    - Candidate Scheduling Queue UI integrated in `TpoSchedulingPage.jsx` allowing manual scheduling with prefilled candidate selection.
+    - Student-side draft interview privacy enforced via `StudentScheduleController.java` (`GET /api/student/schedules`, `GET /api/student/schedules/applications/{applicationId}`) strictly filtering `isPublished = true`.
+  - **T38 — Deterministic Schedule Proposal:**
+    - Deterministic scheduling algorithm in `DeterministicScheduleProposalService.java`: sorts qualified candidates deterministically (`rollNumber ASC, id ASC`), checks active panel interviewer availability slots, respects existing confirmed allocations, and assigns earliest non-conflicting time slot and room.
+    - Proposals stored with `generated_by = 'SYSTEM_PROPOSAL'` and `proposal_status = 'PROPOSED'`.
+    - Endpoints implemented: `POST /api/tpo/scheduling/rounds/{roundId}/proposals/generate`, `GET /api/tpo/scheduling/rounds/{roundId}/proposals`, `POST /api/tpo/scheduling/proposals/{id}/accept`, `POST /api/tpo/scheduling/proposals/{id}/reject`, `POST /api/tpo/scheduling/rounds/{roundId}/proposals/accept-all`, and `DELETE /api/tpo/scheduling/rounds/{roundId}/proposals`.
+    - TPO Proposal Review UI in `TpoSchedulingPage.jsx` supporting individual slot accept, edit/adjust, reject (with reason prompt), accept all, and clear all.
+    - Clear unallocated candidate diagnostic reporting displaying reasons (e.g. `CAPACITY_EXHAUSTED`, `NO_INTERVIEWER_AVAILABILITY`) when slots or rooms are insufficient.
+    - Replay idempotency: verified that identical inputs produce the exact same proposed schedule.
+
 ---
 
 ## 4. Protected Files & Working Tree State
 
-* Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256 verified).
-* Personal notes (`docs/day-11-complete-notes.md`, `docs/day-12-complete-notes.md`, `docs/day-13-complete-notes.md`, `docs/day-14-complete-notes.md`, `docs/day-15-complete-notes.md`, `docs/day-16-complete-notes.md`, `docs/day-17-complete-notes.md`, `docs/day-18-complete-notes.md`) remain local-only and ignored by `.gitignore`.
+* Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256: `0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE` verified).
+* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-19-complete-notes.md`) remain local-only and ignored by `.gitignore`.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 
 ---
 
-## 5. Verification Commands
+## 5. Verification Commands & Test Results
 
-* **Backend Test Suite (Targeted Scheduling T35):** `cd backend && mvn test "-Dtest=SchedulingResourceServiceTest,TpoSchedulingControllerIntegrationTest"`
-* **Backend Test Suite (Targeted Scheduling T36):** `cd backend && mvn test "-Dtest=SchedulingAllocationConcurrencyTest,SchedulingAllocationServiceTest,TpoAllocationControllerIntegrationTest"`
-* **Backend Test Suite (Full):** `cd backend && mvn test`
-* **Frontend Component Lifecycle Tests:** `cd frontend && node --test test/*.test.mjs`
-* **Frontend Lint:** `cd frontend && npm run lint`
-* **Frontend Production Build:** `cd frontend && npm run build`
-* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day18-t36.ps1"`
-* **Git Status:** `git status`
-* **Git Check:** `git diff --check`
+* **Backend Test Suite (Targeted Proposal Service):** `cd backend && mvn test -Dtest=DeterministicScheduleProposalServiceTest` (3 tests passed)
+* **Backend Test Suite (Targeted Queue & Student Privacy):** `cd backend && mvn test -Dtest=SchedulingQueueAndStudentScheduleTest` (4 tests passed)
+* **Backend Test Suite (Full):** `cd backend && mvn test` (290 tests passed, 0 failures, 0 errors, 0 skipped)
+* **Frontend Component Lifecycle Tests:** `cd frontend && node --test test/*.test.mjs` (26 tests passed, 0 failures)
+* **Frontend Lint:** `cd frontend && npm run lint` (0 errors)
+* **Frontend Production Build:** `cd frontend && npm run build` (1925 modules transformed, clean bundle in 2.05s)
+* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day19.ps1"` (100% verified against MySQL on port 3307 and Spring Boot on port 8081)
+* **Browser Automation Limitation:** Playwright driver installation fails with HTTP 404 from azureedge CDN due to sandboxed environment network restrictions; manual GUI behavior was verified via frontend component unit tests, SSR rendering, and live REST API integration tests.
 
 ---
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 19 — T37 & T38** (Pending Explicit Approval)
-* **Scope for Day 19:**
-  * **T37:** Candidate self-scheduling window (claim slot, reschedule, drop).
-  * **T38:** Calendar feeds (ICS) and automated reminders.
-* **Stop Gate:** Day 18 (T35 & T36) is completely implemented, verified, and committed. Day 19 must NOT be started until explicit user authorization.
-* **Handbook Reference:** Lines 1121–1180 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Next Authorized Task:** **Day 20 — T39 & T40** (Pending Explicit Approval)
+* **Scope for Day 20:**
+  - **T39 — Schedule publication and acknowledgements:**
+    - Schedule publication action version increments (`schedule_version` v1, v2) and toggles `is_published = true`.
+    - Student dashboard timeline integration displaying interview slot, room/venue, interviewer panel, and instructions.
+    - Student acknowledge button with confirmation timestamp (`acknowledged_at`).
+  - **T40 — Automated reminder and calendar feed (ICS):**
+    - Calendar feed endpoints (`/api/student/calendar.ics`, `/api/interviewer/calendar.ics`).
+    - Reminder job enqueueing (24h and 2h before interview start).
+    - Email notification template with date, time, venue, and instructions.
+* **Stop Gate:** Day 19 (T37 & T38) is completely implemented, verified, and committed. Day 20 must NOT be started until explicit user authorization.
+* **Handbook Reference:** Lines 1175–1235 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`

@@ -39,6 +39,14 @@ describe('Day 18 Scheduling Resource Management Lifecycle Verification (T35)', (
       export const checkAllocationConflict = async () => ({ hasConflict: false, details: [] });
       export const updateAllocation = async () => ({});
       export const cancelAllocation = async () => ({});
+      export const fetchScheduleQueue = async () => [];
+      export const generateScheduleProposal = async () => ({ proposedCount: 0, unallocatedCount: 0, proposedAllocations: [], unallocatedStudents: [] });
+      export const fetchRoundProposals = async () => [];
+      export const acceptProposal = async () => ({});
+      export const rejectProposal = async () => ({});
+      export const acceptAllProposals = async () => ({ acceptedCount: 0 });
+      export const clearProposals = async () => ({});
+      export const fetchStudentPublishedSchedules = async () => [];
     `, 'utf8');
 
     // Read TpoSchedulingPage.jsx source, strip css import and redirect authApi import to mock

@@ -76,7 +76,7 @@ class TpoAllocationControllerIntegrationTest {
             10L, 3L, "John Doe", "john@college.edu", "CS101",
             4L, "Panel A", 5L, "Dr. Smith", "smith@college.edu",
             6L, "Room 101", "Block A", 2,
-            start, end, "SCHEDULED", "Technical interview",
+            start, end, "SCHEDULED", false, 1, "MANUAL", "ACCEPTED", "Technical interview",
             LocalDateTime.now(), LocalDateTime.now()
         );
 
@@ -164,7 +164,7 @@ class TpoAllocationControllerIntegrationTest {
             "John Doe", "john@college.edu", "CS101", 4L, "Panel", null, null, null,
             6L, "Room", "Building", 2,
             LocalDateTime.now(), LocalDateTime.now().plusHours(1),
-            "CANCELLED", "Cancelled", LocalDateTime.now(), LocalDateTime.now()
+            "CANCELLED", false, 1, "MANUAL", "ACCEPTED", "Cancelled", LocalDateTime.now(), LocalDateTime.now()
         );
 
         when(allocationService.cancelAllocation(eq(100L), any(), anyString()))
