@@ -37,6 +37,7 @@ describe('T39: Schedule Publication & Candidate Acknowledgement UI Verification'
     let studentSrc = fs.readFileSync(studentPagePath, 'utf8');
     studentSrc = studentSrc.replace("import './StudentSchedulePage.css';", '// css import omitted for node test');
     studentSrc = studentSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");
+    studentSrc = studentSrc.replace("from '../hooks/useLiveUpdates';", "from '../helpers/mockLiveUpdates.mjs';");
 
     const studentTransformed = await transformWithOxc(studentSrc, 'StudentSchedulePage.jsx');
     const studentCompiledPath = path.join(tempDir, 'StudentSchedulePage.mjs');

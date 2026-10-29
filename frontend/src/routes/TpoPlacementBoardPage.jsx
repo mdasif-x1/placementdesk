@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Calendar,
   Clock,
@@ -17,6 +18,7 @@ import {
   X,
   FileText,
   Building,
+  AlertCircle,
 } from 'lucide-react';
 import {
   fetchTpoDriveDrafts,
@@ -25,7 +27,9 @@ import {
   fetchRooms,
   fetchPlacementBoard,
   transitionInterviewSession,
+  getBoardEventsUrl,
 } from '../api/authApi';
+import { useLiveUpdates } from '../hooks/useLiveUpdates';
 import './TpoPlacementBoardPage.css';
 
 function formatTimeOnly(value) {
@@ -147,6 +151,15 @@ export default function TpoPlacementBoardPage() {
     loadBoard();
   }, [loadBoard]);
 
+  // T43: Real-time board updates via SSE with polling fallback
+  const { isConnected, isPolling } = useLiveUpdates({
+    url: selectedRoundId ? getBoardEventsUrl(selectedRoundId) : null,
+    enabled: Boolean(selectedRoundId),
+    onEvent: useCallback(() => {
+      loadBoard();
+    }, [loadBoard]),
+  });
+
   // Execute State Transition
   const executeTransition = async (session, action, notes = '') => {
     try {
@@ -224,16 +237,32 @@ export default function TpoPlacementBoardPage() {
           <p>Real-time check-in, queue orchestration, and live interview attendance tracking (T42)</p>
         </div>
 
-        <button
-          type="button"
-          className="btn-board-refresh"
-          onClick={loadBoard}
-          disabled={loading || !selectedRoundId}
-          aria-label="Refresh board"
-        >
-          <RefreshCw size={16} className={loading ? 'spin' : ''} />
-          Refresh Board
-        </button>
+        <div className="board-header-actions">
+          <div
+            className="live-status-pill"
+            title={isConnected ? 'Live updates active via Server-Sent Events' : isPolling ? 'Polling fallback active (every 15s)' : 'Select round to connect'}
+            aria-label="Live updates connection status"
+          >
+            <span className={`live-status-dot ${isConnected ? 'live-status-dot--connected' : isPolling ? 'live-status-dot--polling' : ''}`} />
+            <span>{isConnected ? 'Live' : isPolling ? 'Polling' : 'Offline'}</span>
+          </div>
+
+          <Link to="/tpo/failed-work" className="btn-failed-work-link" title="Open Failed-Work Queue & Reliability Review">
+            <AlertCircle size={15} />
+            Reliability Review
+          </Link>
+
+          <button
+            type="button"
+            className="btn-board-refresh"
+            onClick={loadBoard}
+            disabled={loading || !selectedRoundId}
+            aria-label="Refresh board"
+          >
+            <RefreshCw size={16} className={loading ? 'spin' : ''} />
+            Refresh Board
+          </button>
+        </div>
       </div>
 
       {/* Selectors & Filters Bar */}

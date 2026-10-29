@@ -25,6 +25,7 @@ import TpoDriveRoundsPage from './routes/TpoDriveRoundsPage';
 import TpoSchedulingPage from './routes/TpoSchedulingPage';
 import StudentSchedulePage from './routes/StudentSchedulePage';
 import TpoPlacementBoardPage from './routes/TpoPlacementBoardPage';
+import TpoFailedWorkQueuePage from './routes/TpoFailedWorkQueuePage';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -219,6 +220,15 @@ function App() {
                 element={
                   <ProtectedRoute allowedRole="TPO">
                     <TpoPlacementBoardPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/tpo/failed-work"
+                element={
+                  <ProtectedRoute allowedRole="TPO">
+                    <TpoFailedWorkQueuePage />
                   </ProtectedRoute>
                 }
               />

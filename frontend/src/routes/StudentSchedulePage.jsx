@@ -23,7 +23,9 @@ import {
   fetchStudentScheduleHistory,
   downloadScheduleIcs,
   downloadAllSchedulesIcs,
+  getStudentEventsUrl,
 } from '../api/authApi';
+import { useLiveUpdates } from '../hooks/useLiveUpdates';
 import './StudentSchedulePage.css';
 
 function formatDateTime(value) {
@@ -118,6 +120,15 @@ export default function StudentSchedulePage() {
   useEffect(() => {
     loadSchedules();
   }, [loadSchedules]);
+
+  // T43: Real-time schedule updates via SSE with polling fallback
+  const { isConnected, isPolling } = useLiveUpdates({
+    url: getStudentEventsUrl(),
+    enabled: true,
+    onEvent: useCallback(() => {
+      loadSchedules();
+    }, [loadSchedules]),
+  });
 
   // Compute filtered schedules
   const now = useMemo(() => new Date(), []);
@@ -283,6 +294,14 @@ export default function StudentSchedulePage() {
           <p>Published interview slots and venue details for your drive applications (Asia/Kolkata campus time)</p>
         </div>
         <div className="student-schedule-header-actions">
+          <div
+            className="live-status-pill"
+            title={isConnected ? 'Live updates active via Server-Sent Events' : isPolling ? 'Polling fallback active (every 15s)' : 'Connecting live stream...'}
+            aria-label="Live updates connection status"
+          >
+            <span className={`live-status-dot ${isConnected ? 'live-status-dot--connected' : isPolling ? 'live-status-dot--polling' : ''}`} />
+            <span>{isConnected ? 'Live' : isPolling ? 'Polling' : 'Connecting'}</span>
+          </div>
           <button
             type="button"
             className="btn-export-calendar"

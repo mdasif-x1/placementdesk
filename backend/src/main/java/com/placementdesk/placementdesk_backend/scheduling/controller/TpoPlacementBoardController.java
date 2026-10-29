@@ -3,10 +3,12 @@ package com.placementdesk.placementdesk_backend.scheduling.controller;
 import com.placementdesk.placementdesk_backend.scheduling.dto.InterviewSessionResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.PlacementBoardResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.UpdateSessionStateRequest;
+import com.placementdesk.placementdesk_backend.scheduling.service.LiveEventBroadcasterService;
 import com.placementdesk.placementdesk_backend.scheduling.service.PlacementDayBoardService;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +18,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * Controller exposing Placement-Day Operations Board endpoints for TPOs (T42).
+ * Controller exposing Placement-Day Operations Board endpoints for TPOs (T42, T43).
  * Strictly decoupled from academic round results.
  */
 @RestController
@@ -28,6 +31,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class TpoPlacementBoardController {
 
     private final PlacementDayBoardService boardService;
+    private final LiveEventBroadcasterService broadcasterService;
+
+    /**
+     * Subscribes to Server-Sent Events (SSE) for live placement-day board updates (T43).
+     */
+    @GetMapping(value = "/rounds/{roundId}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter subscribeBoardEvents(@PathVariable Long roundId, Principal principal) {
+        String tpoEmail = principal != null ? principal.getName() : "TPO";
+        return broadcasterService.subscribeBoard(roundId, tpoEmail);
+    }
 
     /**
      * Retrieves the placement-day board state and statistics for a drive round.

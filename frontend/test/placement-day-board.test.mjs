@@ -19,6 +19,11 @@ describe('T42: Placement-Day Operations Board UI Verification', () => {
     let boardSrc = fs.readFileSync(boardPagePath, 'utf8');
     boardSrc = boardSrc.replace("import './TpoPlacementBoardPage.css';", '// css import omitted for node test');
     boardSrc = boardSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");
+    boardSrc = boardSrc.replace("from '../hooks/useLiveUpdates';", "from '../helpers/mockLiveUpdates.mjs';");
+    boardSrc = boardSrc.replace(
+      "import { Link } from 'react-router-dom';",
+      "import React from 'react'; const Link = ({children, ...props}) => React.createElement('a', props, children);"
+    );
 
     const boardTransformed = await transformWithOxc(boardSrc, 'TpoPlacementBoardPage.jsx');
     const boardCompiledPath = path.join(tempDir, 'TpoPlacementBoardPage.mjs');

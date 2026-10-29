@@ -27,6 +27,8 @@ import com.placementdesk.placementdesk_backend.scheduling.repository.InterviewPa
 import com.placementdesk.placementdesk_backend.scheduling.repository.InterviewRoomRepository;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
+import com.placementdesk.placementdesk_backend.scheduling.dto.LiveScheduleEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.placementdesk.placementdesk_backend.academicVerification.entity.AcademicRecord;
 import com.placementdesk.placementdesk_backend.academicVerification.repository.AcademicRecordRepository;
@@ -97,6 +99,7 @@ public class SchedulingAllocationService {
     private final JobQueueService jobQueueService;
     private final ObjectMapper objectMapper;
     private final PlatformTransactionManager transactionManager;
+    private final ApplicationEventPublisher eventPublisher;
 
     private static final int DEFAULT_MAX_RETRIES = 3;
 
@@ -536,6 +539,17 @@ public class SchedulingAllocationService {
         notificationRepository.save(notif);
 
         log.info("Allocation id={} cancelled by {} with reason: {}", allocationId, tpoEmail, reason.trim());
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(LiveScheduleEvent.forSchedule(
+                "SCHEDULE_CANCELLED",
+                updated.getRound().getId(),
+                updated.getId(),
+                updated.getStudent().getId(),
+                updated.getScheduleVersion()
+            ));
+        }
+
         return mapToResponse(updated);
     }
 
@@ -683,6 +697,17 @@ public class SchedulingAllocationService {
         }
 
         log.info("Allocation id={} rescheduled to v{} by {}", allocationId, newVersion, tpoEmail);
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(LiveScheduleEvent.forSchedule(
+                "SCHEDULE_RESCHEDULED",
+                updated.getRound().getId(),
+                updated.getId(),
+                updated.getStudent().getId(),
+                updated.getScheduleVersion()
+            ));
+        }
+
         return mapToResponse(updated);
     }
 
@@ -828,6 +853,16 @@ public class SchedulingAllocationService {
         log.info("Successfully published schedule version {} for round id={} with {} allocations by {}",
             newVersion, roundId, scheduledAllocations.size(), tpoEmail);
 
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(LiveScheduleEvent.forSchedule(
+                "SCHEDULE_PUBLISHED",
+                roundId,
+                null,
+                null,
+                newVersion
+            ));
+        }
+
         return new PublishScheduleResponse(
             roundId,
             newVersion,
@@ -892,6 +927,16 @@ public class SchedulingAllocationService {
         acknowledgementRepository.save(acknowledgement);
 
         log.info("Student {} acknowledged allocation id={} version {}", student.getEmail(), allocationId, currentVersion);
+
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(LiveScheduleEvent.forSchedule(
+                "SCHEDULE_ACKNOWLEDGED",
+                alloc.getRound().getId(),
+                allocationId,
+                studentUserId,
+                currentVersion
+            ));
+        }
 
         return new ScheduleAcknowledgementResponse(
             allocationId,

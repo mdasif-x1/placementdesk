@@ -1,10 +1,13 @@
 package com.placementdesk.placementdesk_backend.scheduling.controller;
 
+import com.placementdesk.placementdesk_backend.identity.entity.User;
+import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
 import com.placementdesk.placementdesk_backend.scheduling.dto.AllocationHistoryResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleAcknowledgementResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.StudentScheduleResponse;
 import com.placementdesk.placementdesk_backend.scheduling.entity.InterviewAllocation;
 import com.placementdesk.placementdesk_backend.scheduling.service.CalendarIcsService;
+import com.placementdesk.placementdesk_backend.scheduling.service.LiveEventBroadcasterService;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api/student/schedules")
@@ -30,6 +34,19 @@ public class StudentScheduleController {
 
     private final SchedulingAllocationService allocationService;
     private final CalendarIcsService calendarIcsService;
+    private final LiveEventBroadcasterService broadcasterService;
+    private final UserRepository userRepository;
+
+    /**
+     * T43: Subscribes student to Server-Sent Events (SSE) for real-time interview slot and notification updates.
+     */
+    @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter subscribeStudentEvents(Principal principal) {
+        String studentEmail = principal != null ? principal.getName() : null;
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found"));
+        return broadcasterService.subscribeStudent(student.getId(), studentEmail);
+    }
 
     /**
      * T37: Returns published interview schedules for the authenticated student.

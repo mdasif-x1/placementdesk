@@ -15,6 +15,7 @@ import {
   Megaphone,
   Calendar,
   ClipboardList,
+  ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -93,6 +94,12 @@ const NAV_ITEMS = [
       label: 'Placement-Day Board',
       path: '/tpo/placement-day',
       icon: ClipboardList,
+      roles: ['TPO'],
+    },
+    {
+      label: 'Reliability Queue',
+      path: '/tpo/failed-work',
+      icon: ShieldAlert,
       roles: ['TPO'],
     },
   {

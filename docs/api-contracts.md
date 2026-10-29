@@ -793,3 +793,72 @@ All TPO scheduling endpoints require `ROLE_TPO` and authenticated session.
 * **`POST /api/tpo/placement-day/sessions/{id}/complete`**: Shortcut to transition session to `COMPLETED`.
 * **`POST /api/tpo/placement-day/sessions/{id}/mark-absent`**: Shortcut to transition session to `ABSENT`.
 * **`POST /api/tpo/placement-day/sessions/{id}/re-check-in`**: Shortcut to transition absent candidate back to `CHECKED_IN`.
+
+---
+
+## 24. Live Updates & Server-Sent Events (SSE) (Day 22: T43)
+
+### `GET /api/tpo/placement-day/rounds/{roundId}/events`
+* **Role:** `ROLE_TPO`
+* **Produces:** `text/event-stream`
+* **Description:** Establishes an authenticated Server-Sent Events (SSE) connection streaming real-time operational updates for the Placement-Day Operations Board.
+  * Emits minimal refetch triggers (identifiers, state, version) whenever candidate interview sessions change state (`SESSION_UPDATED`).
+  * Emits periodic heartbeat comments (`event: ping`) every 15 seconds to keep long-lived connections open through NAT gateways and proxies.
+  * Connections automatically clean up on client disconnect, timeout, or completion.
+  * **Security Perimeter:** Non-TPO users (including students) are strictly denied with `403 Forbidden`.
+* **Success `200 OK`:** SSE stream of `LiveScheduleEvent` payloads.
+* **Errors:** `401 Unauthorized`, `403 Forbidden`.
+
+### `GET /api/student/schedules/events`
+* **Role:** `ROLE_STUDENT`
+* **Produces:** `text/event-stream`
+* **Description:** Establishes an authenticated Server-Sent Events (SSE) connection streaming schedule publication and revision notices specifically scoped to the authenticated student.
+  * Emits minimal refetch events on `SCHEDULE_PUBLISHED`, `SCHEDULE_RESCHEDULED`, `SCHEDULE_CANCELLED`, `SCHEDULE_ACKNOWLEDGED`.
+  * Emits periodic heartbeat comments (`event: ping`) every 15 seconds.
+  * Strictly scoped to the authenticated student's own allocations; students cannot view or intercept events for other candidates.
+* **Success `200 OK`:** SSE stream of `LiveScheduleEvent` payloads.
+* **Errors:** `401 Unauthorized`, `403 Forbidden`.
+
+---
+
+## 25. Scheduling Reliability & Failed-Work Review (Day 22: T44)
+
+### `POST /api/tpo/scheduling/reconciliation/run`
+* **Role:** `ROLE_TPO`
+* **Query Params:**
+  * `staleThresholdMinutes` (optional `int`, default `90`): Threshold in minutes beyond which an `IN_PROGRESS` session without completion is flagged as stale.
+* **Headers:**
+  * `X-Correlation-ID` (optional `String`): Distributed correlation identifier. If provided, echoed back in the response headers and stored with detected issues for end-to-end tracing.
+* **Description:** Executes an on-demand reconciliation scan across interview sessions and scheduling allocations to detect operational anomalies:
+  * `STALE_IN_PROGRESS_SESSION`: Sessions remaining `IN_PROGRESS` exceeding threshold minutes.
+  * `ORPHAN_SESSION`: Active sessions referencing missing or `CANCELLED` scheduling allocations.
+  * `INVALID_PARTICIPANT_SCHEDULE`: Active allocations assigned to unverified or disqualified students.
+* **Success `200 OK`:** `ReconciliationSummaryResponse` (`openCount`, `resolvedCount`, `newlyDetectedCount`, `lastRunAt`).
+* **Errors:** `401 Unauthorized`, `403 Forbidden`.
+
+### `GET /api/tpo/scheduling/reconciliation/issues`
+* **Role:** `ROLE_TPO`
+* **Query Params:**
+  * `status` (optional `String`, default `ALL`): Filter by `OPEN`, `RESOLVED`, `DISMISSED`, or `ALL`.
+  * `page` (optional `int`, default `0`).
+  * `size` (optional `int`, default `20`).
+* **Description:** Retrieves paginated reconciliation issues with severity indicators, linked entity references, and resolution audit details.
+* **Success `200 OK`:** Page of `ReconciliationIssueResponse` (`id`, `issueType`, `severity`, `status`, `sessionId`, `allocationId`, `studentId`, `roundId`, `details`, `correlationId`, `detectedAt`, `resolutionAction`, `resolvedBy`, `resolvedAt`, `resolutionNotes`).
+* **Errors:** `401 Unauthorized`, `403 Forbidden`.
+
+### `POST /api/tpo/scheduling/reconciliation/issues/{id}/resolve`
+* **Role:** `ROLE_TPO`
+* **Headers:**
+  * `X-Correlation-ID` (optional `String`): Correlates resolution audit log with client session.
+* **Payload:** `ResolveIssueRequest`:
+  * `action` (required `String`): One of `FORCE_COMPLETE_SESSION`, `MARK_SESSION_ABSENT`, `RESET_SESSION_TO_SCHEDULED`, `CANCEL_ALLOCATION`, `DISMISS`.
+  * `notes` (optional `String`): Explanatory reason recorded in the operational audit trail.
+* **Description:** Applies an audited resolution to a reconciliation issue and synchronizes the target entity's state:
+  * `FORCE_COMPLETE_SESSION`: Transitions stale/orphan session to `COMPLETED`.
+  * `MARK_SESSION_ABSENT`: Transitions stale/orphan session to `ABSENT`.
+  * `RESET_SESSION_TO_SCHEDULED`: Resets session to `SCHEDULED`, clearing start/check-in timestamps.
+  * `CANCEL_ALLOCATION`: Cancels the associated scheduling allocation.
+  * `DISMISS`: Marks the issue `DISMISSED` without state mutation when deemed benign.
+  * **Architectural Invariant:** Zero mutation on `drive_round_results` table.
+* **Success `200 OK`:** Updated `ReconciliationIssueResponse`.
+* **Errors:** `400 Bad Request` (invalid repair action or target entity in wrong state), `404 Not Found`.

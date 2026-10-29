@@ -1710,3 +1710,52 @@ export async function reCheckInSession(sessionId, notes = '') {
   );
   return readResponse(response, 'Unable to re-check in student');
 }
+
+// =========================================================================
+// DAY 22: SCHEDULING RELIABILITY, RECONCILIATION & LIVE UPDATES (T43 + T44)
+// =========================================================================
+
+export function getBoardEventsUrl(roundId) {
+  return `${API_BASE}/api/tpo/placement-day/rounds/${roundId}/events`;
+}
+
+export function getStudentEventsUrl() {
+  return `${API_BASE}/api/student/schedules/events`;
+}
+
+export async function fetchReconciliationIssues(status = 'ALL', page = 0, size = 20) {
+  const params = new URLSearchParams({
+    status,
+    page: String(page),
+    size: String(size),
+  });
+
+  return safeFetchRead(
+    `${API_BASE}/api/tpo/scheduling/reconciliation/issues?${params.toString()}`,
+    { credentials: 'include' }
+  );
+}
+
+export async function triggerReconciliationScan(staleThresholdMinutes = 90) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/reconciliation/run?staleThresholdMinutes=${staleThresholdMinutes}`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    }
+  );
+  return readResponse(response, 'Unable to run reconciliation scan');
+}
+
+export async function resolveReconciliationIssue(issueId, action, notes) {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/scheduling/reconciliation/issues/${issueId}/resolve`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, notes }),
+    }
+  );
+  return readResponse(response, 'Unable to resolve reconciliation issue');
+}

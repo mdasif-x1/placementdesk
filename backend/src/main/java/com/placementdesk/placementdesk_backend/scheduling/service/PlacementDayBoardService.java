@@ -3,6 +3,7 @@ package com.placementdesk.placementdesk_backend.scheduling.service;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveRound;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundRepository;
 import com.placementdesk.placementdesk_backend.scheduling.dto.InterviewSessionResponse;
+import com.placementdesk.placementdesk_backend.scheduling.dto.LiveScheduleEvent;
 import com.placementdesk.placementdesk_backend.scheduling.dto.PlacementBoardResponse;
 import com.placementdesk.placementdesk_backend.scheduling.entity.InterviewAllocation;
 import com.placementdesk.placementdesk_backend.scheduling.entity.InterviewSession;
@@ -17,17 +18,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Service orchestrating Placement-Day operations board and attendance tracking (T42).
+ * Service orchestrating Placement-Day operations board and attendance tracking (T42, T43).
  * Strictly decoupled from academic round results (DriveRoundResult).
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class PlacementDayBoardService {
 
@@ -35,6 +36,31 @@ public class PlacementDayBoardService {
     private final InterviewAllocationRepository allocationRepository;
     private final DriveRoundRepository driveRoundRepository;
     private final StudentProfileRepository studentProfileRepository;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    public PlacementDayBoardService(
+        InterviewSessionRepository sessionRepository,
+        InterviewAllocationRepository allocationRepository,
+        DriveRoundRepository driveRoundRepository,
+        StudentProfileRepository studentProfileRepository,
+        ApplicationEventPublisher eventPublisher
+    ) {
+        this.sessionRepository = sessionRepository;
+        this.allocationRepository = allocationRepository;
+        this.driveRoundRepository = driveRoundRepository;
+        this.studentProfileRepository = studentProfileRepository;
+        this.eventPublisher = eventPublisher;
+    }
+
+    public PlacementDayBoardService(
+        InterviewSessionRepository sessionRepository,
+        InterviewAllocationRepository allocationRepository,
+        DriveRoundRepository driveRoundRepository,
+        StudentProfileRepository studentProfileRepository
+    ) {
+        this(sessionRepository, allocationRepository, driveRoundRepository, studentProfileRepository, null);
+    }
 
     /**
      * Lazily synchronizes published round allocations into session records and delivers board state.
@@ -104,28 +130,26 @@ public class PlacementDayBoardService {
                     alloc.getPanelMember(),
                     alloc.getRoom()
                 );
+                session.setState(InterviewSession.STATE_SCHEDULED);
                 sessionRepository.save(session);
-                log.info("Initialized interview session id={} for allocation id={} (student={})",
-                    session.getId(), alloc.getId(), alloc.getStudent().getEmail());
             }
         }
     }
 
     /**
-     * Executes state transitions with pessimistic locking and validation.
-     * Architectural invariant: NEVER mutates DriveRoundResult.
+     * Validates and transitions an interview session state with pessimistic locking.
      */
     @Transactional
     public InterviewSessionResponse transitionSession(Long sessionId, String action, String notes, String tpoEmail) {
         if (action == null || action.isBlank()) {
-            throw new IllegalArgumentException("Transition action cannot be empty");
+            throw new IllegalArgumentException("Action must be provided for session transition");
         }
 
         InterviewSession session = sessionRepository.findByIdForUpdate(sessionId)
             .orElseThrow(() -> new IllegalArgumentException("Interview session not found: " + sessionId));
 
-        String normalizedAction = action.trim().toUpperCase();
         String currentState = session.getState();
+        String normalizedAction = action.trim().toUpperCase();
         LocalDateTime now = LocalDateTime.now();
 
         switch (normalizedAction) {
@@ -144,7 +168,7 @@ public class PlacementDayBoardService {
                 session.setWaitingAt(now);
             }
             case "START", "START_INTERVIEW" -> {
-                if (!InterviewSession.STATE_CHECKED_IN.equals(currentState) && !InterviewSession.STATE_WAITING.equals(currentState)) {
+                if (!InterviewSession.STATE_WAITING.equals(currentState) && !InterviewSession.STATE_CHECKED_IN.equals(currentState)) {
                     throw new IllegalArgumentException("Cannot start interview: Session is currently in state '" + currentState + "' (expected CHECKED_IN or WAITING)");
                 }
                 session.setState(InterviewSession.STATE_IN_PROGRESS);
@@ -187,6 +211,17 @@ public class PlacementDayBoardService {
         InterviewSession saved = sessionRepository.save(session);
         log.info("Transitioned session id={} from '{}' to '{}' via action '{}' by {}",
             saved.getId(), currentState, saved.getState(), normalizedAction, tpoEmail);
+
+        // Broadcast live update event for board & student subscribers (T43)
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(LiveScheduleEvent.forSession(
+                "SESSION_UPDATED",
+                saved.getRound().getId(),
+                saved.getId(),
+                saved.getAllocation().getId(),
+                saved.getStudent().getId()
+            ));
+        }
 
         StudentProfile profile = studentProfileRepository.findByUser_Id(saved.getStudent().getId()).orElse(null);
         return mapToResponse(saved, profile);

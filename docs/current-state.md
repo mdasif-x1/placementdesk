@@ -3,8 +3,8 @@
 **Last Updated:** October 29, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 21 Implementation & Verification (T41 & T42 Fully Completed; Day 22 Pending Explicit Authorization)<br/>
-**Next Target (Handbook):** Day 22 — T43: Live updates with SSE and fallback & T44: Scheduling reliability and failed-work review (Day 22 NOT started)<br/>
+**Current Authorized Scope:** Day 22 Implementation & Verification (T43 & T44 Fully Completed; Day 23 Pending Explicit Authorization)<br/>
+**Next Target (Handbook):** Day 23 — T45: Offer issuance rules & T46: Offer response and revisions (Day 23 NOT started)<br/>
 
 ---
 
@@ -47,7 +47,24 @@ PlacementDesk is a single-college placement management modular monolith built wi
   - Operations Board Service (`PlacementDayBoardService.java`): Pessimistic locking on session state transitions, auto-synchronization of published round allocations, and strict state machine enforcement.
   - Strict Academic Decoupling: **Zero mutation on `drive_round_results`**. Interview operational transitions (`CHECKED_IN`, `WAITING`, `IN_PROGRESS`, `COMPLETED`, `ABSENT`) are completely independent of academic round qualification. Verified via automated integration tests and live DB inspection.
   - TPO Operations Board UI (`TpoPlacementBoardPage.jsx`, `/tpo/placement-day`): 6-column Kanban operational board with live aggregate stats, contextual action buttons, note modal, and multi-dimensional filters (drive, round, panel, room, search).
-
+* **Day 22 (T43) — Live Updates with SSE and Fallback — Implemented & Verified:**
+  - Authenticated SSE Streams: `GET /api/tpo/placement-day/rounds/{roundId}/events` (TPO board) and `GET /api/student/schedules/events` (Student schedule notifications) producing `text/event-stream`.
+  - Broadcaster Service (`LiveEventBroadcasterService.java`): Concurrent thread-safe emitter management, 15-second heartbeat ping (`event: ping`), automatic connection cleanup on completion/timeout/error.
+  - Transactional Decoupling (`@TransactionalEventListener(AFTER_COMMIT)`): Event listeners trigger SSE broadcast only after database transactions commit cleanly.
+  - Minimal Payloads: Emits identifiers and version numbers prompting client-side authoritative refetch.
+  - Resilient React Hook (`useLiveUpdates.js`): Auto-reconnect with 5-second backoff and seamless polling fallback when SSE connections drop.
+  - Security Perimeter: Students strictly forbidden from subscribing to TPO board events (`403 Forbidden`) or cross-student streams.
+* **Day 22 (T44) — Scheduling Reliability & Failed-Work Review — Implemented & Verified:**
+  - Migration & Schema (`V31__create_scheduling_reconciliation_issues.sql`): `scheduling_reconciliation_issues` table tracking operational discrepancies, severity, audit notes, resolution status, and correlation IDs.
+  - Background Reconciliation Worker (`SchedulingReconciliationService.java`): Automated scan runs every 15 minutes (cron: `0 */15 * * * *`) and on-demand via `POST /api/tpo/scheduling/reconciliation/run`. Detects:
+    1. `STALE_IN_PROGRESS_SESSION`: Sessions running > 90 minutes without completion.
+    2. `ORPHAN_SESSION`: Active sessions referencing cancelled or missing scheduling allocations.
+    3. `INVALID_PARTICIPANT_SCHEDULE`: Allocations assigned to unverified students or students who failed prerequisite rounds.
+  - Audited Recovery Actions: `FORCE_COMPLETE_SESSION`, `MARK_SESSION_ABSENT`, `RESET_SESSION_TO_SCHEDULED`, `CANCEL_ALLOCATION`, `DISMISS`.
+  - Structured Logging & Distributed Tracing: `CorrelationIdFilter.java` populates MDC with `X-Correlation-ID` header, propagating through HTTP responses and audit logs.
+  - Strict Decoupling Invariant: Zero mutation on `drive_round_results`.
+  - TPO Failed-Work Queue UI (`TpoFailedWorkQueuePage.jsx`, `/tpo/failed-work`): Filterable issue table, status tabs, severity indicators, on-demand scan trigger, and audited resolution modal with mandatory notes.
+  - Incident Recovery Runbook (`docs/runbooks/schedule-incident-recovery.md`): Diagnostic SQL queries, operational procedures, and safety checklists.
 
 ---
 
@@ -55,20 +72,23 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn test`.
-* **Result:** **311 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **329 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
   * 283 pre-existing tests across Days 1 through 18.
-  * 7 tests for Day 19 (T37 & T38): `DeterministicScheduleProposalServiceTest`, `SchedulingQueueAndStudentScheduleTest`.
-  * 8 tests for Day 20 (T39 & T40): `SchedulePublicationAndAcknowledgementTest`, `ScheduleReschedulingAndHistoryTest`.
-  * 13 tests added for Day 21 (T41 & T42):
-    * `StudentScheduleExperienceTest`: 4 tests verifying student schedule retrieval, single and bulk RFC 5545 `.ics` calendar generation, text escaping, UTC timestamp conversion, cancelled status handling, and student isolation (unpublished drafts concealed, cross-student access denied).
-    * `PlacementDayBoardServiceTest`: 5 tests verifying board auto-initialization from published allocations, valid state machine progression (`SCHEDULED` -> `CHECKED_IN` -> `WAITING` -> `IN_PROGRESS` -> `COMPLETED`), absent lifecycle, late arrival re-check-in, and invalid state transition rejection.
-    * `PlacementDayResultSeparationTest`: 4 tests explicitly asserting that placement-day operational transitions (check-in, waiting, start, completion, and marking absent) cause zero mutations on `drive_round_results`.
+  * 7 tests for Day 19 (T37 & T38).
+  * 8 tests for Day 20 (T39 & T40).
+  * 13 tests for Day 21 (T41 & T42).
+  * 18 tests added for Day 22 (T43 & T44):
+    * `SchedulingLiveUpdatesTest`: 6 tests verifying TPO board emitter subscription, student schedule emitter subscription, ping heartbeat broadcast, event delivery on session update, and security boundary isolation.
+    * `SchedulingReconciliationServiceTest`: 9 tests verifying stale in-progress session detection, orphan session detection, invalid participant schedule detection, clean state reconciliation, forced completion, marking absent, resetting to scheduled, allocation cancellation, and issue dismissal.
+    * `FailedWorkQueueTest`: 3 tests verifying TPO reconciliation endpoints, permission checks, and audited issue resolution.
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **37 tests pass, 0 failures across 8 suites**:
-  * `test/student-schedule-views.test.mjs`: 3 tests verifying student schedule rendering, calendar vs list view toggling, status filter switching, cold-start retry banner, and `.ics` download triggers.
-  * `test/placement-day-board.test.mjs`: 3 tests verifying operations board rendering, 6-column Kanban status counts, transition action executions, note modal, and search/filter controls.
+* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **44 tests pass, 0 failures across 10 suites**:
+  * `test/scheduling-live-updates.test.mjs`: 3 tests verifying SSR polling fallback, disabled state, and EventSource message/ping event dispatch.
+  * `test/failed-work-queue.test.mjs`: 4 tests verifying reliability review headers, scan trigger button, status filter tabs, and container structure.
+  * `test/student-schedule-views.test.mjs`: 3 tests.
+  * `test/placement-day-board.test.mjs`: 3 tests.
   * `test/schedule-publication-acknowledgement.test.mjs`: 2 tests.
   * `test/schedule-rescheduling-history.test.mjs`: 3 tests.
   * `test/scheduling-resource-lifecycle.test.mjs`: 4 tests.
@@ -76,28 +96,25 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `test/result-reconciliation-modals.test.mjs`: 9 tests.
   * `test/publication-modal-lifecycle.test.mjs`: 10 tests.
 * **Linting:** `npm run lint` (oxlint) -> 0 errors.
-* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 1.15s (1,930 modules transformed).
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 729ms (1,932 modules transformed).
 
 ### Runtime Services & Live Localhost API Testing
 * **Backend (`http://localhost:8081`):** Active on Tomcat port 8081 connected to MySQL 8.4 container on port 3307 and Mailpit on port 1025.
 * **Frontend (`http://localhost:5173/`):** Active on Vite dev server.
-* **Live Localhost E2E API Verification (`scratch/test-day21.ps1`):**
-  1. Authenticated session login as TPO (`241513@kit.ac.in`).
-  2. Authenticated session login as Student (`241538@kit.ac.in`).
-  3. Security perimeter check: Student accessing TPO Placement Board rejected with HTTP 403 Forbidden.
-  4. Created rooms, panel, member, and availability slots.
-  5. Created allocation for candidate in Drive 4 Round 2.
-  6. Published schedule via `POST /api/tpo/scheduling/rounds/2/publish` -> Version 3 published.
-  7. Verified student view: candidate retrieves allocation and sees version metadata.
-  8. Verified single-allocation `.ics` calendar feed download with RFC 5545 UID and valid syntax.
-  9. Verified bulk multi-event `.ics` calendar feed export for student.
-  10. Loaded TPO Placement-Day Board (`GET /api/tpo/placement-day/rounds/2/board`): auto-synced session initialized in `SCHEDULED` state.
-  11. Candidate check-in: transitioned to `CHECKED_IN` with timestamp.
-  12. Called candidate to waiting area: transitioned to `WAITING` with timestamp.
-  13. Started interview: transitioned to `IN_PROGRESS` with timestamp.
-  14. Completed interview: transitioned to `COMPLETED` with timestamp.
-  15. Verified rejection of invalid transition from terminal `COMPLETED` state (HTTP 400).
-  16. Tested absent and late re-check-in lifecycle on candidate: `SCHEDULED` -> `ABSENT` -> `CHECKED_IN`.
+* **Live Localhost E2E API Verification (`scratch/test-day22.ps1`):**
+  1. Backend actuator health verified (`UP`).
+  2. Authenticated login as TPO (`241513@kit.ac.in`).
+  3. Authenticated login as Student (`241538@kit.ac.in`).
+  4. Security perimeter check: Student accessing TPO Placement Board SSE stream rejected with HTTP 403 Forbidden.
+  5. Security perimeter check: Student accessing TPO Reconciliation API rejected with HTTP 403 Forbidden.
+  6. Verified Student SSE connection returns `Content-Type: text/event-stream`.
+  7. Verified TPO Placement Board SSE connection returns `Content-Type: text/event-stream`.
+  8. Sent request with `X-Correlation-ID: e2e-run-309784` and verified returned correlation ID in response header (MDC propagation confirmed).
+  9. Triggered on-demand reconciliation scan via `POST /api/tpo/scheduling/reconciliation/run?staleThresholdMinutes=90` -> summary response verified.
+  10. Queried failed-work queue issues (`GET /api/tpo/scheduling/reconciliation/issues`).
+  11. Executed audited repair action `DISMISS` on issue #1 via `POST /api/tpo/scheduling/reconciliation/issues/1/resolve` -> verified `status = 'DISMISSED'`, `resolved_by = '241513@kit.ac.in'`, audit notes recorded.
+  12. Verified Flyway migration V31 applied successfully in MySQL container (`success = 1`).
+  13. Critical architectural invariant: verified `drive_round_results` table remains 100% unmutated (total rows: 2).
   17. Critical Invariant Verification: Queried `drive_round_results` table in MySQL directly — verified 0 rows mutated or created. Operational attendance is completely decoupled from academic round outcomes.
 * **Manual UI Browser Note:** Browser automated subagent was unable to launch due to CDN download constraints in this sandbox; live API end-to-end verification performed against active Spring Boot runtime, and browser GUI interactions are noted per protocol as **NOT VERIFIED via Playwright automation (tested via live API on running server)**.
 

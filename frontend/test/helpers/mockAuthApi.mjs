@@ -125,6 +125,39 @@ export const completeSession = async (id) => ({ id, state: 'COMPLETED' });
 export const markSessionAbsent = async (id) => ({ id, state: 'ABSENT' });
 export const reCheckInSession = async (id) => ({ id, state: 'CHECKED_IN' });
 
+// T43/T44: Live updates and Failed Work Queue mocks
+export const getBoardEventsUrl = (roundId) => `/api/tpo/placement-day/rounds/${roundId}/events`;
+export const getStudentEventsUrl = () => `/api/student/schedules/events`;
+export const fetchReconciliationIssues = async () => ({
+  content: [
+    {
+      id: 1,
+      issueType: 'STALE_IN_PROGRESS_SESSION',
+      sessionId: 10,
+      allocationId: 100,
+      severity: 'CRITICAL',
+      status: 'OPEN',
+      details: 'Interview session #10 has been IN_PROGRESS for 110 minutes without completion.',
+      detectedAt: '2026-11-10T11:00:00'
+    }
+  ],
+  totalElements: 1,
+  totalPages: 1
+});
+export const triggerReconciliationScan = async () => ({
+  openCount: 1,
+  resolvedCount: 0,
+  newlyDetectedCount: 1,
+  lastRunAt: '2026-11-10T12:00:00'
+});
+export const resolveReconciliationIssue = async (id, action) => ({
+  id,
+  status: action === 'DISMISS' ? 'DISMISSED' : 'RESOLVED',
+  resolutionAction: action,
+  resolvedBy: 'tpo@kit.ac.in',
+  resolvedAt: '2026-11-10T12:05:00'
+});
+
 // Default stubs for remaining user & auth endpoints
 export const registerStudent = async () => ({});
 export const loginUser = async () => ({});
