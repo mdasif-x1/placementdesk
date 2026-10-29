@@ -68,6 +68,63 @@ export const fetchPublishedScheduleVersions = async () => [];
 export const acknowledgeStudentSchedule = async () => ({ allocationId: 1, scheduleVersion: 1, isAcknowledged: true, acknowledgedAt: '2026-11-10T10:00:00' });
 export const fetchStudentScheduleHistory = async () => [];
 
+// T41 Calendar (.ics) & safeFetchRead mocks
+export const safeFetchRead = async (url, options = {}) => fetch(url, options);
+export const getScheduleIcsUrl = (id) => `/api/student/schedules/${id}/calendar.ics`;
+export const getAllSchedulesIcsUrl = () => `/api/student/schedules/calendar.ics`;
+export const downloadScheduleIcs = async () => {};
+export const downloadAllSchedulesIcs = async () => {};
+
+// T42 Placement-Day Board mocks
+export const fetchPlacementBoard = async () => ({
+  roundId: 1,
+  totalCount: 2,
+  scheduledCount: 1,
+  checkedInCount: 1,
+  waitingCount: 0,
+  inProgressCount: 0,
+  completedCount: 0,
+  absentCount: 0,
+  sessions: [
+    {
+      id: 1,
+      allocationId: 10,
+      studentId: 101,
+      studentName: 'Alice Smith',
+      studentEmail: 'alice@univ.edu',
+      studentRollNumber: 'CS01',
+      studentBranch: 'CSE',
+      state: 'SCHEDULED',
+      startTime: '2026-11-10T10:00:00',
+      endTime: '2026-11-10T11:00:00',
+      roomName: 'Hall A',
+      panelName: 'Tech Panel'
+    },
+    {
+      id: 2,
+      allocationId: 11,
+      studentId: 102,
+      studentName: 'Bob Jones',
+      studentEmail: 'bob@univ.edu',
+      studentRollNumber: 'CS02',
+      studentBranch: 'IT',
+      state: 'CHECKED_IN',
+      startTime: '2026-11-10T11:00:00',
+      endTime: '2026-11-10T12:00:00',
+      roomName: 'Hall B',
+      panelName: 'HR Panel',
+      checkedInAt: '2026-11-10T10:50:00'
+    }
+  ]
+});
+export const transitionInterviewSession = async (id, action) => ({ id, state: action });
+export const checkInSession = async (id) => ({ id, state: 'CHECKED_IN' });
+export const waitSession = async (id) => ({ id, state: 'WAITING' });
+export const startSession = async (id) => ({ id, state: 'IN_PROGRESS' });
+export const completeSession = async (id) => ({ id, state: 'COMPLETED' });
+export const markSessionAbsent = async (id) => ({ id, state: 'ABSENT' });
+export const reCheckInSession = async (id) => ({ id, state: 'CHECKED_IN' });
+
 // Default stubs for remaining user & auth endpoints
 export const registerStudent = async () => ({});
 export const loginUser = async () => ({});

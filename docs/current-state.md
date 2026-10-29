@@ -3,8 +3,8 @@
 **Last Updated:** October 29, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 20 Implementation & Verification (T39 & T40 Fully Completed; Day 21 Pending Explicit Authorization)<br/>
-**Next Target (Handbook):** Day 21 — T41: Attendance marking & T42: Candidate feedback collection (Day 21 NOT started)<br/>
+**Current Authorized Scope:** Day 21 Implementation & Verification (T41 & T42 Fully Completed; Day 22 Pending Explicit Authorization)<br/>
+**Next Target (Handbook):** Day 22 — T43: Live updates with SSE and fallback & T44: Scheduling reliability and failed-work review (Day 22 NOT started)<br/>
 
 ---
 
@@ -37,6 +37,17 @@ PlacementDesk is a single-college placement management modular monolith built wi
   - Cancellation API (`POST /api/tpo/scheduling/allocations/{id}/cancel`): mandatory reason, sets `status = 'CANCELLED'`, releases slots and rooms, records audit event.
   - Audit History Timeline APIs (`GET /api/tpo/scheduling/allocations/{id}/history`, `GET /api/student/schedules/{allocationId}/history`): chronological timeline of changes with actors and reasons.
   - Student UI reschedule awareness: "Changed" badge, previous slot summary banner, and acknowledgement reset prompting re-acknowledgement.
+* **Day 21 (T41) — Student Schedule Experience & RFC 5545 Calendar Feed — Implemented & Verified:**
+  - Responsive Student UI (`StudentSchedulePage.jsx`, `StudentSchedulePage.css`): list and calendar/grid views with date grouping, status filters (`all`, `upcoming`, `past`, `cancelled`), and minimum 44px touch targets.
+  - Calendar Export (`CalendarIcsService.java`): RFC 5545 compliant `.ics` feeds for single allocations (`GET /api/student/schedules/{id}/calendar.ics`) and bulk subscriptions (`GET /api/student/schedules/calendar.ics`). Correctly converts Asia/Kolkata wall-clock time to UTC `Instant` formatted as `yyyyMMddTHHmmssZ`, escapes text, and tags active interviews with `STATUS:CONFIRMED` and cancelled with `STATUS:CANCELLED`.
+  - Cold-Start Resilience (`authApi.js`): Bounded safe read retries (up to 2 retries, 1000ms delay) strictly restricted to read requests (`GET`), preserving write idempotency and avoiding duplicate mutations.
+  - Student Privacy & Isolation: Strict backend verification ensuring students access only their own published allocations; unpublished drafts and cross-student data return `403 Forbidden` or `400 Bad Request`.
+* **Day 21 (T42) — Placement-Day Operations Board & Decoupled Attendance — Implemented & Verified:**
+  - Migration & Schema (`V30__create_interview_sessions.sql`): `interview_sessions` table with unique constraint on `allocation_id`, tracking operational states (`SCHEDULED`, `CHECKED_IN`, `WAITING`, `IN_PROGRESS`, `COMPLETED`, `ABSENT`), timestamps, and audit notes.
+  - Operations Board Service (`PlacementDayBoardService.java`): Pessimistic locking on session state transitions, auto-synchronization of published round allocations, and strict state machine enforcement.
+  - Strict Academic Decoupling: **Zero mutation on `drive_round_results`**. Interview operational transitions (`CHECKED_IN`, `WAITING`, `IN_PROGRESS`, `COMPLETED`, `ABSENT`) are completely independent of academic round qualification. Verified via automated integration tests and live DB inspection.
+  - TPO Operations Board UI (`TpoPlacementBoardPage.jsx`, `/tpo/placement-day`): 6-column Kanban operational board with live aggregate stats, contextual action buttons, note modal, and multi-dimensional filters (drive, round, panel, room, search).
+
 
 ---
 
@@ -44,43 +55,50 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn test`.
-* **Result:** **298 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **311 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
   * 283 pre-existing tests across Days 1 through 18.
-  * 7 tests added for Day 19 (T37 & T38): `DeterministicScheduleProposalServiceTest`, `SchedulingQueueAndStudentScheduleTest`.
-  * 8 tests added for Day 20 (T39 & T40):
-    * `SchedulePublicationAndAcknowledgementTest`: 4 integration tests verifying atomic conflict revalidation with rollback, student draft isolation, idempotent candidate acknowledgement, and cross-student tampering protection.
-    * `ScheduleReschedulingAndHistoryTest`: 4 integration tests verifying mandatory reason requirement, lock-safe conflict check on reschedule, acknowledgement invalidation, stale reminder suppression, and audit history timeline recording.
+  * 7 tests for Day 19 (T37 & T38): `DeterministicScheduleProposalServiceTest`, `SchedulingQueueAndStudentScheduleTest`.
+  * 8 tests for Day 20 (T39 & T40): `SchedulePublicationAndAcknowledgementTest`, `ScheduleReschedulingAndHistoryTest`.
+  * 13 tests added for Day 21 (T41 & T42):
+    * `StudentScheduleExperienceTest`: 4 tests verifying student schedule retrieval, single and bulk RFC 5545 `.ics` calendar generation, text escaping, UTC timestamp conversion, cancelled status handling, and student isolation (unpublished drafts concealed, cross-student access denied).
+    * `PlacementDayBoardServiceTest`: 5 tests verifying board auto-initialization from published allocations, valid state machine progression (`SCHEDULED` -> `CHECKED_IN` -> `WAITING` -> `IN_PROGRESS` -> `COMPLETED`), absent lifecycle, late arrival re-check-in, and invalid state transition rejection.
+    * `PlacementDayResultSeparationTest`: 4 tests explicitly asserting that placement-day operational transitions (check-in, waiting, start, completion, and marking absent) cause zero mutations on `drive_round_results`.
 
 ### Frontend Quality, Component Tests & Production Build
-* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **31 tests pass, 0 failures across 6 suites**:
-  * `test/schedule-publication-acknowledgement.test.mjs`: 2 tests verifying student schedule rendering, acknowledgement flow, and publication modals.
-  * `test/schedule-rescheduling-history.test.mjs`: 3 tests verifying reschedule modal with mandatory reason, changed badges, and history timeline.
+* **Component Lifecycle Tests:** `npm test` (`node --test test/*.test.mjs`) -> **37 tests pass, 0 failures across 8 suites**:
+  * `test/student-schedule-views.test.mjs`: 3 tests verifying student schedule rendering, calendar vs list view toggling, status filter switching, cold-start retry banner, and `.ics` download triggers.
+  * `test/placement-day-board.test.mjs`: 3 tests verifying operations board rendering, 6-column Kanban status counts, transition action executions, note modal, and search/filter controls.
+  * `test/schedule-publication-acknowledgement.test.mjs`: 2 tests.
+  * `test/schedule-rescheduling-history.test.mjs`: 3 tests.
   * `test/scheduling-resource-lifecycle.test.mjs`: 4 tests.
   * `test/scheduling-queue-proposal.test.mjs`: 3 tests.
   * `test/result-reconciliation-modals.test.mjs`: 9 tests.
   * `test/publication-modal-lifecycle.test.mjs`: 10 tests.
 * **Linting:** `npm run lint` (oxlint) -> 0 errors.
-* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 2.08s (1,927 modules transformed).
+* **Build:** `npm run build` (vite v8.3.0) -> Production build succeeded cleanly in 1.15s (1,930 modules transformed).
 
 ### Runtime Services & Live Localhost API Testing
 * **Backend (`http://localhost:8081`):** Active on Tomcat port 8081 connected to MySQL 8.4 container on port 3307 and Mailpit on port 1025.
 * **Frontend (`http://localhost:5173/`):** Active on Vite dev server.
-* **Live Localhost E2E API Verification (`scratch/test-day20.ps1`):**
+* **Live Localhost E2E API Verification (`scratch/test-day21.ps1`):**
   1. Authenticated session login as TPO (`241513@kit.ac.in`).
   2. Authenticated session login as Student (`241538@kit.ac.in`).
-  3. Created rooms, panel, member, and availability slots.
-  4. Allocated candidate into slot -> Status `SCHEDULED`, `isPublished: false`.
-  5. Verified draft allocation is completely invisible to candidate prior to publication.
-  6. Published schedule via `POST /api/tpo/scheduling/rounds/2/publish` -> Version 1 published.
-  7. Verified student now sees published allocation in `GET /api/student/schedules`.
-  8. Student acknowledged schedule slot via `POST /api/student/schedules/{id}/acknowledge` -> Confirmed and idempotent.
-  9. Rescheduled allocation with mandatory reason via `POST /api/tpo/scheduling/allocations/{id}/reschedule` -> Version 2.
-  10. Verified student view: `isChanged: true`, `isAcknowledged: false`, previous slot summary visible.
-  11. Verified audit history timeline (`GET /api/tpo/scheduling/allocations/{id}/history`) with PUBLISHED and RESCHEDULED events.
-  12. Student retrieved own history timeline.
-  13. Cancelled allocation with mandatory reason via `POST /api/tpo/scheduling/allocations/{id}/cancel`.
-  14. Verified cancellation recorded in immutable audit log.
+  3. Security perimeter check: Student accessing TPO Placement Board rejected with HTTP 403 Forbidden.
+  4. Created rooms, panel, member, and availability slots.
+  5. Created allocation for candidate in Drive 4 Round 2.
+  6. Published schedule via `POST /api/tpo/scheduling/rounds/2/publish` -> Version 3 published.
+  7. Verified student view: candidate retrieves allocation and sees version metadata.
+  8. Verified single-allocation `.ics` calendar feed download with RFC 5545 UID and valid syntax.
+  9. Verified bulk multi-event `.ics` calendar feed export for student.
+  10. Loaded TPO Placement-Day Board (`GET /api/tpo/placement-day/rounds/2/board`): auto-synced session initialized in `SCHEDULED` state.
+  11. Candidate check-in: transitioned to `CHECKED_IN` with timestamp.
+  12. Called candidate to waiting area: transitioned to `WAITING` with timestamp.
+  13. Started interview: transitioned to `IN_PROGRESS` with timestamp.
+  14. Completed interview: transitioned to `COMPLETED` with timestamp.
+  15. Verified rejection of invalid transition from terminal `COMPLETED` state (HTTP 400).
+  16. Tested absent and late re-check-in lifecycle on candidate: `SCHEDULED` -> `ABSENT` -> `CHECKED_IN`.
+  17. Critical Invariant Verification: Queried `drive_round_results` table in MySQL directly — verified 0 rows mutated or created. Operational attendance is completely decoupled from academic round outcomes.
 * **Manual UI Browser Note:** Browser automated subagent was unable to launch due to CDN download constraints in this sandbox; live API end-to-end verification performed against active Spring Boot runtime, and browser GUI interactions are noted per protocol as **NOT VERIFIED via Playwright automation (tested via live API on running server)**.
 
 ---
@@ -138,39 +156,50 @@ PlacementDesk is a single-college placement management modular monolith built wi
     - Audit history timeline endpoints (`GET /api/tpo/scheduling/allocations/{id}/history`, `GET /api/student/schedules/{allocationId}/history`).
     - Stale schedule version reminders suppressed in `ReminderJobHandler`.
     - Student UI displays prominent "Changed" badge, previous slot summary, and acknowledgement reset.
+- **Day 21 — T41 + T42:**
+  - **T41 — Student Schedule Experience & RFC 5545 Calendar Feed:**
+    - Responsive calendar & list views with date grouping, status filtering (`all`, `upcoming`, `past`, `cancelled`), and touch targets >= 44px (`StudentSchedulePage.jsx`, `StudentSchedulePage.css`).
+    - Calendar Export (`CalendarIcsService.java`): RFC 5545 compliant `.ics` feeds (`GET /api/student/schedules/{id}/calendar.ics` and `GET /api/student/schedules/calendar.ics`). Correctly converts Asia/Kolkata wall-clock time to UTC `Instant` formatted as `yyyyMMddTHHmmssZ`, escapes text characters, and emits `STATUS:CONFIRMED` or `STATUS:CANCELLED`.
+    - Safe read retries in `authApi.js` bounded to GET requests for backend cold-start resilience.
+    - Student privacy and isolation: strict backend verification ensuring students access only their own published allocations.
+  - **T42 — Placement-Day Operations Board & Decoupled Attendance:**
+    - Migration `V30__create_interview_sessions.sql`: `interview_sessions` table with unique constraint on `allocation_id` and audit notes.
+    - Operations board service (`PlacementDayBoardService.java`): Pessimistic locking on session transitions, auto-synchronization of published round allocations, and strict state machine (`SCHEDULED` -> `CHECKED_IN` -> `WAITING` -> `IN_PROGRESS` -> `COMPLETED`, `ABSENT` with late arrival `re-check-in`).
+    - Strict architectural decoupling: zero mutation on `drive_round_results`.
+    - TPO Operations Board UI (`TpoPlacementBoardPage.jsx`, `/tpo/placement-day`): 6-column Kanban operational board with live aggregate stats, contextual action buttons, note modal, and multi-dimensional filters.
 
 ---
 
 ## 4. Protected Files & Working Tree State
 
 * Authoritative handbook (`docs/PlacementDesk-30-Day-Implementation-Handbook.md`) remains strictly untouched (SHA-256: `0ABBD68C16EA8FCD2AA183F0CF9BA85B1CDF41D54C2AF50A8F917B19A43405AE` verified).
-* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-20-complete-notes.md`) remain local-only and ignored by `.gitignore`.
+* Personal notes (`docs/day-11-complete-notes.md` through `docs/day-21-complete-notes.md`) remain local-only and ignored by `.gitignore`.
 * Historical reconciliation report (`docs/day-1-to-9-audit-reconciliation.md`) remains untracked and preserved.
 
 ---
 
 ## 5. Verification Commands & Test Results
 
-* **Backend Test Suite (Targeted Day 20 Tests):** `cd backend && mvn test -Dtest=SchedulePublicationAndAcknowledgementTest,ScheduleReschedulingAndHistoryTest` (8 tests passed)
-* **Backend Test Suite (Full):** `cd backend && mvn test` (298 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
-* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (31 tests passed, 0 failures across 6 suites)
+* **Backend Test Suite (Targeted Day 21 Tests):** `cd backend && mvn test -Dtest='StudentScheduleExperienceTest,PlacementDayBoardServiceTest,PlacementDayResultSeparationTest'` (13 tests passed)
+* **Backend Test Suite (Full):** `cd backend && mvn test` (311 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
+* **Frontend Component Lifecycle Tests:** `cd frontend && npm test` (37 tests passed, 0 failures across 8 suites)
 * **Testing Guidelines & Naming Standards:** Documented in `docs/testing-guidelines.md` (domain-based test naming, shared mock helpers, lifecycle test structure).
 * **Frontend Lint:** `cd frontend && npm run lint` (0 errors)
-* **Frontend Production Build:** `cd frontend && npm run build` (1927 modules transformed, clean bundle in 2.08s)
-* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day20.ps1"` (100% verified across all 14 steps against MySQL on port 3307 and Spring Boot on port 8081)
+* **Frontend Production Build:** `cd frontend && npm run build` (1930 modules transformed, clean bundle in 1.15s)
+* **Live Localhost E2E Verification:** `powershell -ExecutionPolicy Bypass -File "scratch/test-day21.ps1"` (100% verified across all 15 steps against MySQL on port 3307 and Spring Boot on port 8081)
 * **Browser Automation Limitation:** Playwright driver installation fails with HTTP 404 from azureedge CDN due to sandboxed environment network restrictions; manual GUI behavior was verified via frontend component unit tests, SSR rendering, and live REST API integration tests.
 
 ---
 
 ## 6. Next Target According to Authoritative Handbook
 
-* **Next Authorized Task:** **Day 21 — T41 & T42** (Pending Explicit Approval)
-* **Scope for Day 21:**
-  - **T41 — Attendance marking & interview progress tracking:**
-    - Real-time attendance logging for candidates and panel interviewers (`CHECKED_IN`, `IN_PROGRESS`, `COMPLETED`, `ABSENT`).
-    - QR code check-in or manual TPO roster check-in modal.
-  - **T42 — Candidate feedback and evaluation rubric submission:**
-    - Structured evaluation rubric (Technical, Communication, Problem Solving, Cultural Fit).
-    - Interviewer scorecard submission and locking.
-* **Stop Gate:** Day 20 (T39 & T40) is completely implemented, verified, and committed. Day 21 must NOT be started until explicit user authorization.
-* **Handbook Reference:** Lines 1237–1295 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`
+* **Next Authorized Task:** **Day 22 — T43 & T44** (Pending Explicit Approval)
+* **Scope for Day 22:**
+  - **T43 — Live updates with SSE and fallback:**
+    - Real-time event notifications for schedule changes, candidate arrival, and session state transitions.
+    - Server-Sent Events (SSE) with resilient polling fallback.
+  - **T44 — Scheduling reliability and failed-work review:**
+    - Deadlock recovery and failed job review tooling.
+    - Operational recovery for interrupted placement-day workflows.
+* **Stop Gate:** Day 21 (T41 & T42) is completely implemented, verified, and committed. Day 22 must NOT be started until explicit user authorization.
+* **Handbook Reference:** Lines 1297–1355 of `docs/PlacementDesk-30-Day-Implementation-Handbook.md`

@@ -4,6 +4,42 @@ if (!API_BASE) {
   throw new Error('VITE_API_BASE_URL is not configured');
 }
 
+
+/**
+ * Safe read fetch with bounded retry for backend cold starts (T41).
+ * Strictly bounds retries (default 2), uses exponential backoff,
+ * and ONLY retries GET requests on transient network or 502/503/504 errors.
+ * Never retries writes (POST, PUT, DELETE, PATCH).
+ */
+export async function safeFetchRead(url, options = {}, { maxRetries = 2, delayMs = 300, onRetry } = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    return fetch(url, options);
+  }
+
+  let attempt = 0;
+  while (true) {
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok && [502, 503, 504].includes(response.status) && attempt < maxRetries) {
+        attempt++;
+        if (onRetry) onRetry({ attempt, maxRetries, status: response.status });
+        await new Promise((resolve) => setTimeout(resolve, delayMs * Math.pow(2, attempt - 1)));
+        continue;
+      }
+      return response;
+    } catch (networkError) {
+      if (attempt < maxRetries) {
+        attempt++;
+        if (onRetry) onRetry({ attempt, maxRetries, error: networkError.message });
+        await new Promise((resolve) => setTimeout(resolve, delayMs * Math.pow(2, attempt - 1)));
+        continue;
+      }
+      throw networkError;
+    }
+  }
+}
+
 async function readResponse(response, fallbackMessage) {
   const data = await response.json().catch(() => ({}));
 
@@ -1517,4 +1553,160 @@ export async function fetchStudentScheduleHistory(allocationId) {
     },
   );
   return readResponse(response, 'Unable to load schedule history');
+}
+
+// =========================================================================
+// DAY 21: STUDENT CALENDAR (.ICS) & PLACEMENT-DAY BOARD (T41 + T42)
+// =========================================================================
+
+export function getScheduleIcsUrl(allocationId) {
+  return `${API_BASE}/api/student/schedules/${allocationId}/calendar.ics`;
+}
+
+export function getAllSchedulesIcsUrl() {
+  return `${API_BASE}/api/student/schedules/calendar.ics`;
+}
+
+export async function downloadScheduleIcs(allocationId) {
+  const response = await safeFetchRead(getScheduleIcsUrl(allocationId), {
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || data.error || 'Failed to download calendar event');
+  }
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `interview-${allocationId}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+export async function downloadAllSchedulesIcs() {
+  const response = await safeFetchRead(getAllSchedulesIcsUrl(), {
+    credentials: 'include',
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || data.error || 'Failed to download calendar events');
+  }
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'placement-interviews.ics';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+export async function fetchPlacementBoard(roundId, { panelId, roomId } = {}) {
+  const params = new URLSearchParams();
+  if (panelId) params.set('panelId', String(panelId));
+  if (roomId) params.set('roomId', String(roomId));
+
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/rounds/${roundId}/board${qs}`,
+    {
+      credentials: 'include',
+    },
+  );
+  return readResponse(response, 'Unable to load placement-day board');
+}
+
+export async function transitionInterviewSession(sessionId, action, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/sessions/${sessionId}/transition`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, notes }),
+    },
+  );
+  return readResponse(response, 'Failed to update interview session state');
+}
+
+export async function checkInSession(sessionId, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/sessions/${sessionId}/check-in`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'CHECK_IN', notes }),
+    },
+  );
+  return readResponse(response, 'Unable to check in student');
+}
+
+export async function waitSession(sessionId, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/sessions/${sessionId}/wait`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'WAIT', notes }),
+    },
+  );
+  return readResponse(response, 'Unable to call student to waiting area');
+}
+
+export async function startSession(sessionId, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/sessions/${sessionId}/start`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'START', notes }),
+    },
+  );
+  return readResponse(response, 'Unable to start interview');
+}
+
+export async function completeSession(sessionId, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/sessions/${sessionId}/complete`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'COMPLETE', notes }),
+    },
+  );
+  return readResponse(response, 'Unable to complete interview');
+}
+
+export async function markSessionAbsent(sessionId, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/sessions/${sessionId}/mark-absent`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'MARK_ABSENT', notes }),
+    },
+  );
+  return readResponse(response, 'Unable to mark student absent');
+}
+
+export async function reCheckInSession(sessionId, notes = '') {
+  const response = await fetch(
+    `${API_BASE}/api/tpo/placement-day/sessions/${sessionId}/re-check-in`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'RE_CHECK_IN', notes }),
+    },
+  );
+  return readResponse(response, 'Unable to re-check in student');
 }

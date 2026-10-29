@@ -14,6 +14,7 @@ import {
   Bell,
   Megaphone,
   Calendar,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
@@ -86,6 +87,12 @@ const NAV_ITEMS = [
       label: 'Scheduling',
       path: '/tpo/scheduling',
       icon: Calendar,
+      roles: ['TPO'],
+    },
+    {
+      label: 'Placement-Day Board',
+      path: '/tpo/placement-day',
+      icon: ClipboardList,
       roles: ['TPO'],
     },
   {

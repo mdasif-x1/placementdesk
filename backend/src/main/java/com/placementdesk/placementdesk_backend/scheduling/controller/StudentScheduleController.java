@@ -3,11 +3,17 @@ package com.placementdesk.placementdesk_backend.scheduling.controller;
 import com.placementdesk.placementdesk_backend.scheduling.dto.AllocationHistoryResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.ScheduleAcknowledgementResponse;
 import com.placementdesk.placementdesk_backend.scheduling.dto.StudentScheduleResponse;
+import com.placementdesk.placementdesk_backend.scheduling.entity.InterviewAllocation;
+import com.placementdesk.placementdesk_backend.scheduling.service.CalendarIcsService;
 import com.placementdesk.placementdesk_backend.scheduling.service.SchedulingAllocationService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class StudentScheduleController {
 
     private final SchedulingAllocationService allocationService;
+    private final CalendarIcsService calendarIcsService;
 
     /**
      * T37: Returns published interview schedules for the authenticated student.
@@ -71,5 +78,47 @@ public class StudentScheduleController {
     ) {
         String studentEmail = principal != null ? principal.getName() : null;
         return ResponseEntity.ok(allocationService.getAllocationHistoryForStudent(allocationId, studentEmail));
+    }
+
+    /**
+     * T41: Download RFC 5545 iCalendar (.ics) file for a specific interview allocation.
+     * Enforces student ownership and published state.
+     */
+    @GetMapping(value = "/{allocationId}/calendar.ics", produces = "text/calendar")
+    public ResponseEntity<String> getScheduleCalendarIcs(
+        @PathVariable Long allocationId,
+        Principal principal
+    ) {
+        String studentEmail = principal != null ? principal.getName() : null;
+        InterviewAllocation alloc = allocationService.getPublishedAllocationForStudent(allocationId, studentEmail);
+        String icsContent = calendarIcsService.generateIcsForAllocation(alloc);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("text/calendar; charset=UTF-8"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+            .filename("interview-" + allocationId + ".ics")
+            .build());
+
+        return new ResponseEntity<>(icsContent, headers, HttpStatus.OK);
+    }
+
+    /**
+     * T41: Download RFC 5545 iCalendar (.ics) feed containing all upcoming published interviews for the student.
+     */
+    @GetMapping(value = "/calendar.ics", produces = "text/calendar")
+    public ResponseEntity<String> getAllSchedulesCalendarIcs(
+        Principal principal
+    ) {
+        String studentEmail = principal != null ? principal.getName() : null;
+        List<InterviewAllocation> allocations = allocationService.getPublishedAllocationEntitiesForStudent(studentEmail);
+        String icsContent = calendarIcsService.generateIcsForAllocations(allocations);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("text/calendar; charset=UTF-8"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+            .filename("placement-interviews.ics")
+            .build());
+
+        return new ResponseEntity<>(icsContent, headers, HttpStatus.OK);
     }
 }

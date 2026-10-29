@@ -727,3 +727,69 @@ All TPO scheduling endpoints require `ROLE_TPO` and authenticated session.
   * Verifies ownership: student can only view history for their own allocation.
 * **Success `200 OK`:** Array of `AllocationHistoryResponse`.
 * **Errors:** `403 Forbidden` (not student's allocation), `404 Not Found`.
+
+---
+
+## 22. Student Schedule Views & RFC 5545 Calendar Feed (Day 21: T41)
+
+### `GET /api/student/schedules/{allocationId}/calendar.ics`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Generates and downloads an RFC 5545 compliant iCalendar (`.ics`) file for a single published interview slot.
+  * Verifies student ownership: returns `403 Forbidden` if the allocation belongs to another student.
+  * Enforces publication check: unpublished draft allocations return `400 Bad Request`.
+  * Timezone & UTC handling: Converts campus wall-clock `LocalDateTime` to UTC `Instant` formatted as `yyyyMMddTHHmmssZ`.
+  * Content disposition: `attachment; filename="interview-allocation-{id}.ics"`. Content-Type: `text/calendar;charset=UTF-8`.
+  * Status handling: Active interviews emit `STATUS:CONFIRMED`; cancelled schedules emit `STATUS:CANCELLED` with RFC 5545 SEQUENCE update.
+  * Includes `UID:interview-allocation-{id}@placementdesk`, `SUMMARY`, `DESCRIPTION`, `LOCATION` (Room + Building), `ORGANIZER`, and RFC 5545 text escaping (`\,`, `\;`, `\\`, `\n`).
+* **Success `200 OK`:** RFC 5545 `.ics` file stream.
+* **Errors:** `400 Bad Request` (unpublished), `403 Forbidden` (cross-student access), `404 Not Found`.
+
+### `GET /api/student/schedules/calendar.ics`
+* **Role:** `ROLE_STUDENT`
+* **Description:** Generates and downloads a multi-event RFC 5545 compliant `.ics` calendar feed containing all published interview slots for the authenticated student.
+  * Includes active (`STATUS:CONFIRMED`) and cancelled (`STATUS:CANCELLED`) allocations for calendar clients to reconcile.
+  * Strictly excludes unpublished drafts.
+  * Content disposition: `attachment; filename="placementdesk-interviews.ics"`. Content-Type: `text/calendar;charset=UTF-8`.
+* **Success `200 OK`:** Multi-event `.ics` file stream.
+
+---
+
+## 23. Placement-Day Operations Board & Interview Sessions (Day 21: T42)
+
+### `GET /api/tpo/placement-day/rounds/{roundId}/board`
+* **Role:** `ROLE_TPO`
+* **Query Params:**
+  * `panelId` (optional `Long`): Filter sessions assigned to a specific panel.
+  * `roomId` (optional `Long`): Filter sessions assigned to a specific room.
+  * `search` (optional `String`): Filter candidates by student name or roll number.
+* **Description:** Loads the live operations board for a round.
+  * Automatically synchronizes and initializes `InterviewSession` records for all published allocations in the round.
+  * Initial state is `SCHEDULED`.
+  * Returns board metadata, round details, aggregate counts per status, and session cards.
+* **Success `200 OK`:** `PlacementBoardResponse` (`roundId`, `driveId`, `driveTitle`, `roundName`, `roundSequence`, `totalCount`, `scheduledCount`, `checkedInCount`, `waitingCount`, `inProgressCount`, `completedCount`, `absentCount`, `sessions`).
+* **Errors:** `403 Forbidden` (non-TPO access), `404 Not Found` (round not found).
+
+### `POST /api/tpo/placement-day/sessions/{id}/transition`
+* **Role:** `ROLE_TPO`
+* **Payload:** `UpdateSessionStateRequest` (`targetState`, `notes`).
+* **Description:** Validates and executes a state transition on an interview session under pessimistic write locking (`findByIdForUpdate`).
+  * Allowed transitions:
+    * `SCHEDULED` -> `CHECKED_IN`, `ABSENT`
+    * `CHECKED_IN` -> `WAITING`, `ABSENT`
+    * `WAITING` -> `IN_PROGRESS`, `ABSENT`
+    * `IN_PROGRESS` -> `COMPLETED`, `ABSENT`
+    * `ABSENT` -> `CHECKED_IN` (late arrival re-admission)
+    * `COMPLETED` -> terminal state (no transitions allowed)
+  * Records transition timestamp (`checked_in_at`, `waiting_at`, `started_at`, `completed_at`, `absent_at`).
+  * Appends notes with timestamps to operational audit notes.
+  * **Architectural Invariant:** Zero mutation on `drive_round_results` table. Operational attendance remains strictly decoupled from academic round outcomes.
+* **Success `200 OK`:** `InterviewSessionResponse`.
+* **Errors:** `400 Bad Request` (invalid state transition), `404 Not Found`.
+
+### Shortcut Lifecycle Transition Endpoints
+* **`POST /api/tpo/placement-day/sessions/{id}/check-in`**: Shortcut to transition session to `CHECKED_IN`.
+* **`POST /api/tpo/placement-day/sessions/{id}/wait`**: Shortcut to transition session to `WAITING`.
+* **`POST /api/tpo/placement-day/sessions/{id}/start`**: Shortcut to transition session to `IN_PROGRESS`.
+* **`POST /api/tpo/placement-day/sessions/{id}/complete`**: Shortcut to transition session to `COMPLETED`.
+* **`POST /api/tpo/placement-day/sessions/{id}/mark-absent`**: Shortcut to transition session to `ABSENT`.
+* **`POST /api/tpo/placement-day/sessions/{id}/re-check-in`**: Shortcut to transition absent candidate back to `CHECKED_IN`.

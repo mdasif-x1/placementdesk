@@ -1078,8 +1078,28 @@ export default function TpoSchedulingPage() {
               Manage interview rooms, panel rosters, interviewer assignments, and calendar availability.
             </p>
           </div>
-          <div className="tpo-scheduling-tz-pill" title="All interview availability is scheduled in college local time">
-            <span>🕒 Campus Local Time (IST / UTC+5:30)</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Link
+              to="/tpo/placement-day"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                background: '#0284c7',
+                color: '#ffffff',
+                textDecoration: 'none',
+                fontSize: '0.8125rem',
+                fontWeight: '600'
+              }}
+              title="Open Placement-Day Operations Board"
+            >
+              📋 Placement-Day Board →
+            </Link>
+            <div className="tpo-scheduling-tz-pill" title="All interview availability is scheduled in college local time">
+              <span>🕒 Campus Local Time (IST / UTC+5:30)</span>
+            </div>
           </div>
         </div>
       </header>

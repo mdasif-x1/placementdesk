@@ -145,7 +145,6 @@ public interface InterviewAllocationRepository extends JpaRepository<InterviewAl
         JOIN FETCH a.drive d
         WHERE a.student.id = :studentId
           AND a.isPublished = true
-          AND a.status = 'SCHEDULED'
         ORDER BY a.startTime ASC
     """)
     List<InterviewAllocation> findPublishedSchedulesForStudent(@Param("studentId") Long studentId);

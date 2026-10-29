@@ -1223,6 +1223,40 @@ public class SchedulingAllocationService {
             .toList();
     }
 
+    /**
+     * T41: Returns a single published allocation entity for student calendar (.ics) generation.
+     * Enforces ownership and publication check.
+     */
+    @Transactional(readOnly = true)
+    public InterviewAllocation getPublishedAllocationForStudent(Long allocationId, String studentEmail) {
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentEmail));
+
+        InterviewAllocation alloc = allocationRepository.findById(allocationId)
+            .orElseThrow(() -> new IllegalArgumentException("Allocation not found: " + allocationId));
+
+        if (!alloc.getStudent().getId().equals(student.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Unauthorized to access this interview allocation");
+        }
+
+        if (!alloc.isPublished()) {
+            throw new IllegalArgumentException("Allocation is not yet published");
+        }
+
+        return alloc;
+    }
+
+    /**
+     * T41: Returns all published allocation entities for student calendar (.ics) generation.
+     */
+    @Transactional(readOnly = true)
+    public List<InterviewAllocation> getPublishedAllocationEntitiesForStudent(String studentEmail) {
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentEmail));
+
+        return allocationRepository.findPublishedSchedulesForStudent(student.getId());
+    }
+
     private StudentScheduleResponse mapToStudentScheduleResponse(InterviewAllocation a) {
         boolean isAck = false;
         LocalDateTime ackAt = null;
