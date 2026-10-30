@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -80,6 +81,7 @@ class TpoSchedulingControllerIntegrationTest {
         when(schedulingService.createRoom(any(CreateRoomRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/scheduling/rooms")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
@@ -95,6 +97,7 @@ class TpoSchedulingControllerIntegrationTest {
         CreateRoomRequest request = new CreateRoomRequest("Lab B", "Block 1", null, 2, null);
 
         mockMvc.perform(post("/api/tpo/scheduling/rooms")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isForbidden());
@@ -120,6 +123,7 @@ class TpoSchedulingControllerIntegrationTest {
             """;
 
         mockMvc.perform(post("/api/tpo/scheduling/rooms")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
             .andExpect(status().isBadRequest())
@@ -165,6 +169,7 @@ class TpoSchedulingControllerIntegrationTest {
             .thenThrow(new IllegalArgumentException("Availability slot overlaps with existing active slot"));
 
         mockMvc.perform(post("/api/tpo/scheduling/members/5/availability")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isBadRequest())

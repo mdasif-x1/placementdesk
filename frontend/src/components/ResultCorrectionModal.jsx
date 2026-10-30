@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import useModalFocus from '../hooks/useModalFocus';
+import useModalFocus from '../hooks/useModalFocus.js';
 
 const CORRECTION_STATUS_OPTIONS = [
   { value: 'QUALIFIED', label: 'Qualified (Advance candidate)' },

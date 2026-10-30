@@ -25,6 +25,7 @@ import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -69,7 +70,8 @@ class TpoCsvResultControllerTest {
             .thenReturn(response);
 
         mockMvc.perform(multipart("/api/tpo/drives/100/rounds/10/results/csv/upload")
-                        .file(file))
+                        .file(file)
+                        .with(csrf()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.batchId").value(50))
                 .andExpect(jsonPath("$.totalRows").value(1))
@@ -159,6 +161,7 @@ class TpoCsvResultControllerTest {
             .thenReturn(published);
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/tpo/drives/100/rounds/10/results/csv/batches/50/publish")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"batchVersion\":0,\"roundVersion\":0}"))
                 .andExpect(status().isOk())
@@ -171,6 +174,7 @@ class TpoCsvResultControllerTest {
     @WithMockUser(username = "student@test.com", roles = "STUDENT")
     void publishBatch_ForbiddenForStudent() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/tpo/drives/100/rounds/10/results/csv/batches/50/publish")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"batchVersion\":0}"))
                 .andExpect(status().isForbidden());

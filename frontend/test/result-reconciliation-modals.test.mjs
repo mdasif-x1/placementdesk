@@ -9,13 +9,14 @@ import { transformWithOxc } from 'vite';
 describe('Result Reconciliation & Correction Modals Lifecycle Verification', () => {
   let ResultCorrectionModal;
   let TpoReviewQueueModal;
-  const tempDir = path.resolve('test/.test-cache-reconciliation-modals');
+  const frontendRoot = fs.existsSync(path.resolve('src')) ? path.resolve('.') : path.resolve('frontend');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-reconciliation-modals');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
 
     // Transform ResultCorrectionModal.jsx
-    const correctionPath = path.resolve('src/components/ResultCorrectionModal.jsx');
+    const correctionPath = path.resolve(frontendRoot, 'src/components/ResultCorrectionModal.jsx');
     const correctionSrc = fs.readFileSync(correctionPath, 'utf8');
     const correctionTransformed = await transformWithOxc(correctionSrc, 'ResultCorrectionModal.jsx');
     const correctionCompiled = path.join(tempDir, 'ResultCorrectionModal.mjs');
@@ -24,7 +25,7 @@ describe('Result Reconciliation & Correction Modals Lifecycle Verification', () 
     ResultCorrectionModal = mod1.default;
 
     // Transform TpoReviewQueueModal.jsx
-    const reviewPath = path.resolve('src/components/TpoReviewQueueModal.jsx');
+    const reviewPath = path.resolve(frontendRoot, 'src/components/TpoReviewQueueModal.jsx');
     const reviewSrc = fs.readFileSync(reviewPath, 'utf8');
     const reviewTransformed = await transformWithOxc(reviewSrc, 'TpoReviewQueueModal.jsx');
     const reviewCompiled = path.join(tempDir, 'TpoReviewQueueModal.mjs');

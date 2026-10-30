@@ -26,6 +26,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -100,6 +101,7 @@ class TpoDriveRoundControllerTest {
                 .thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/rounds")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -133,6 +135,7 @@ class TpoDriveRoundControllerTest {
         RecordRoundResultRequest item = new RecordRoundResultRequest(10L, "QUALIFIED", "90", "Good");
 
         mockMvc.perform(post("/api/tpo/drives/100/rounds/1/results")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(List.of(item))))
                 .andExpect(status().isOk());
@@ -150,6 +153,7 @@ class TpoDriveRoundControllerTest {
         when(driveRoundService.publishRoundResults(eq(100L), eq(1L), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/rounds/1/publish")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resultsPublished").value(true));
@@ -163,6 +167,7 @@ class TpoDriveRoundControllerTest {
                 .thenThrow(new IllegalStateException("Round results are already published"));
 
         mockMvc.perform(post("/api/tpo/drives/100/rounds/1/publish")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Round results are already published"));
@@ -208,6 +213,7 @@ class TpoDriveRoundControllerTest {
         when(driveRoundService.updateRound(eq(100L), eq(1L), any(), any())).thenReturn(response);
 
         mockMvc.perform(put("/api/tpo/drives/100/rounds/1")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -224,6 +230,7 @@ class TpoDriveRoundControllerTest {
                 );
 
         mockMvc.perform(put("/api/tpo/drives/100/rounds/1")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -234,6 +241,7 @@ class TpoDriveRoundControllerTest {
     @WithMockUser(username = "student@test.com", roles = "STUDENT")
     void publishResults_StudentRole_Returns403() throws Exception {
         mockMvc.perform(post("/api/tpo/drives/100/rounds/1/publish")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
@@ -254,6 +262,7 @@ class TpoDriveRoundControllerTest {
         when(driveRoundService.correctResult(eq(100L), eq(1L), eq(10L), any(), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/rounds/1/results/10/correct")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -270,6 +279,7 @@ class TpoDriveRoundControllerTest {
         );
 
         mockMvc.perform(post("/api/tpo/drives/100/rounds/1/results/10/correct")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());

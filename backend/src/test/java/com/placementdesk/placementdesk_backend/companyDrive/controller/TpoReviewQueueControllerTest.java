@@ -24,6 +24,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -97,6 +98,7 @@ class TpoReviewQueueControllerTest {
         when(driveRoundService.resolveReviewItem(eq(1L), any(), eq("tpo@test.com"))).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/review-queue/1/resolve")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -110,7 +112,8 @@ class TpoReviewQueueControllerTest {
         var report = new ResultReconciliationService.ReconciliationReport(1, 10, 0, 0, 0);
         when(reconciliationService.reconcileDrive(100L)).thenReturn(report);
 
-        mockMvc.perform(post("/api/tpo/drives/100/review-queue/reconcile"))
+        mockMvc.perform(post("/api/tpo/drives/100/review-queue/reconcile")
+                        .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.drivesScanned").value(1))
                 .andExpect(jsonPath("$.discrepanciesDetected").value(0));

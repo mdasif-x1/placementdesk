@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -104,7 +105,8 @@ class StudentNotificationControllerTest {
         doThrow(new org.springframework.security.access.AccessDeniedException("Cannot modify notification belonging to another user"))
             .when(service).markNotificationAsReadByEmail(eq(99L), any());
 
-        mockMvc.perform(post("/api/notifications/99/read"))
+        mockMvc.perform(post("/api/notifications/99/read")
+                .with(csrf()))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.status").value(403))
             .andExpect(jsonPath("$.message").value("Cannot modify notification belonging to another user"));
@@ -112,7 +114,8 @@ class StudentNotificationControllerTest {
         doThrow(new org.springframework.security.access.AccessDeniedException("Cannot modify notification belonging to another user"))
             .when(service).markNotificationAsAcknowledgedByEmail(eq(99L), any());
 
-        mockMvc.perform(post("/api/notifications/99/acknowledge"))
+        mockMvc.perform(post("/api/notifications/99/acknowledge")
+                .with(csrf()))
             .andExpect(status().isForbidden())
             .andExpect(jsonPath("$.status").value(403))
             .andExpect(jsonPath("$.message").value("Cannot modify notification belonging to another user"));

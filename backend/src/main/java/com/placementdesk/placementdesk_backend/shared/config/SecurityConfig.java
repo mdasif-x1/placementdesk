@@ -1,6 +1,10 @@
 package com.placementdesk.placementdesk_backend.shared.config;
 
 import com.placementdesk.placementdesk_backend.identity.security.CustomUserDetailsService;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -10,11 +14,19 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
 import java.util.List;
 
 @Configuration
@@ -58,9 +70,21 @@ public class SecurityConfig {
                 cors.configurationSource(corsConfigurationSource())
             )
 
-            // Current application uses session authentication.
-            // CSRF token flow is not implemented yet.
-            .csrf(csrf -> csrf.disable())
+            // T53: CSRF protection enabled using cookie-based token repository for SPA compatibility.
+            // Public unauthenticated authentication bootstrap endpoints are exempted.
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(spaCsrfTokenRequestHandler())
+                .ignoringRequestMatchers(
+                    "/api/auth/login",
+                    "/api/auth/register",
+                    "/api/auth/logout",
+                    "/api/auth/password-reset/**",
+                    "/actuator/**",
+                    "/error"
+                )
+            )
+            .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
 
             .authenticationProvider(authenticationProvider())
 
@@ -70,7 +94,8 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/api/auth/login",
                     "/api/auth/register",
-                    "/api/auth/logout"
+                    "/api/auth/logout",
+                    "/api/auth/csrf"
                 ).permitAll()
 
                 // Password reset must be public because
@@ -90,6 +115,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/tpo/**")
                 .hasRole("TPO")
 
+                // Student notifications (defense-in-depth)
+                .requestMatchers("/api/notifications/**")
+                .hasRole("STUDENT")
+
                 // Student-only APIs (defense-in-depth at perimeter)
                 .requestMatchers("/api/student/**")
                 .hasRole("STUDENT")
@@ -108,6 +137,24 @@ public class SecurityConfig {
             );
 
         return http.build();
+    }
+
+    private CsrfTokenRequestHandler spaCsrfTokenRequestHandler() {
+        CsrfTokenRequestAttributeHandler delegate = new CsrfTokenRequestAttributeHandler();
+        delegate.setCsrfRequestAttributeName(null);
+        return delegate;
+    }
+
+    private static class CsrfCookieFilter extends OncePerRequestFilter {
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+                throws ServletException, IOException {
+            CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+            if (csrfToken != null) {
+                csrfToken.getToken();
+            }
+            filterChain.doFilter(request, response);
+        }
     }
 
     @Bean

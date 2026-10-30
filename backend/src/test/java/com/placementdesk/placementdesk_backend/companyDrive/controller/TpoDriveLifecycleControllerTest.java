@@ -27,6 +27,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -87,6 +88,7 @@ class TpoDriveLifecycleControllerTest {
         when(driveLifecycleService.publishDrive(eq(100L), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/publish")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PUBLISHED"));
@@ -97,6 +99,7 @@ class TpoDriveLifecycleControllerTest {
     @WithMockUser(username = "student@test.com", roles = "STUDENT")
     void publishDrive_StudentRole_Returns403() throws Exception {
         mockMvc.perform(post("/api/tpo/drives/100/publish")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
@@ -113,6 +116,7 @@ class TpoDriveLifecycleControllerTest {
         when(driveLifecycleService.closeDrive(eq(100L), any(), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/close")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -126,6 +130,7 @@ class TpoDriveLifecycleControllerTest {
         DriveLifecycleRequest request = new DriveLifecycleRequest("Applications completed");
 
         mockMvc.perform(post("/api/tpo/drives/100/close")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -143,6 +148,7 @@ class TpoDriveLifecycleControllerTest {
         when(driveLifecycleService.cancelDrive(eq(100L), any(), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/cancel")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -156,6 +162,7 @@ class TpoDriveLifecycleControllerTest {
         DriveLifecycleRequest request = new DriveLifecycleRequest("Company cancelled visit");
 
         mockMvc.perform(post("/api/tpo/drives/100/cancel")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -176,6 +183,7 @@ class TpoDriveLifecycleControllerTest {
         when(driveLifecycleService.extendDeadline(eq(100L), any(), any())).thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/drives/100/extend-deadline")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -192,6 +200,7 @@ class TpoDriveLifecycleControllerTest {
         );
 
         mockMvc.perform(post("/api/tpo/drives/100/extend-deadline")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());

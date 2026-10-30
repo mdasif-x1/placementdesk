@@ -106,4 +106,18 @@ public class LoginController {
             "accountState", user.getAccountState()
         ));
     }
+
+    @GetMapping("/csrf")
+    public ResponseEntity<?> csrf(HttpServletRequest request) {
+        org.springframework.security.web.csrf.CsrfToken csrfToken =
+            (org.springframework.security.web.csrf.CsrfToken) request.getAttribute(org.springframework.security.web.csrf.CsrfToken.class.getName());
+        if (csrfToken != null) {
+            return ResponseEntity.ok(Map.of(
+                "token", csrfToken.getToken(),
+                "headerName", csrfToken.getHeaderName(),
+                "parameterName", csrfToken.getParameterName()
+            ));
+        }
+        return ResponseEntity.ok(Map.of("message", "CSRF token not active"));
+    }
 }

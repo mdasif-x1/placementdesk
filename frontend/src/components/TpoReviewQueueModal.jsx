@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import useModalFocus from '../hooks/useModalFocus';
+import useModalFocus from '../hooks/useModalFocus.js';
 
 /**
  * TpoReviewQueueModal
@@ -150,7 +150,7 @@ export default function TpoReviewQueueModal({
               disabled={reconciling}
               style={{ fontSize: '0.85em', padding: '6px 12px' }}
             >
-              {reconciling ? 'Reconciling…' : 'Scan & Reconcile'}
+              {reconciling ? 'Scanning…' : 'Run Reconciliation Scan'}
             </button>
           </div>
 
@@ -172,7 +172,7 @@ export default function TpoReviewQueueModal({
             >
               <div style={{ fontSize: '1.8em', marginBottom: '8px' }}>✅</div>
               <div style={{ fontWeight: 600, color: '#166534', marginBottom: '4px' }}>
-                All clear! No candidates require review.
+                All clear! No review issues detected.
               </div>
               <div style={{ fontSize: '0.85em' }}>
                 No state discrepancies or invalid progressions detected for this drive.
@@ -202,6 +202,11 @@ export default function TpoReviewQueueModal({
                         </div>
                         <div style={{ fontSize: '0.85em', color: '#475569', marginTop: '2px' }}>
                           Roll: {it.studentRollNumber || '—'} • Round {it.roundSequence}: {it.roundName}
+                          {it.issueType && (
+                            <span style={{ marginLeft: '8px', padding: '1px 6px', background: '#fee2e2', color: '#991b1b', borderRadius: '4px', fontSize: '0.85em', fontWeight: 600 }}>
+                              {it.issueType}
+                            </span>
+                          )}
                         </div>
                       </div>
 

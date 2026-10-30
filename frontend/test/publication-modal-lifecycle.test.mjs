@@ -8,11 +8,12 @@ import { transformWithOxc } from 'vite';
 
 describe('Round Publication Preview Modal — Component & Lifecycle Verification', () => {
   let RoundPublicationPreviewModal;
-  const tempDir = path.resolve('test/.test-cache');
+  const frontendRoot = fs.existsSync(path.resolve('src')) ? path.resolve('.') : path.resolve('frontend');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache');
 
   before(async () => {
     // Load and transform actual RoundPublicationPreviewModal.jsx component using project-native Vite/OXC
-    const componentPath = path.resolve('src/components/RoundPublicationPreviewModal.jsx');
+    const componentPath = path.resolve(frontendRoot, 'src/components/RoundPublicationPreviewModal.jsx');
     const source = fs.readFileSync(componentPath, 'utf8');
     const transformed = await transformWithOxc(source, 'RoundPublicationPreviewModal.jsx');
 

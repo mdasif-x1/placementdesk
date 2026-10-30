@@ -1,5 +1,4 @@
-import React, { useRef } from 'react';
-import useModalFocus from '../hooks/useModalFocus';
+import React from 'react';
 
 /**
  * RoundPublicationPreviewModal
@@ -20,19 +19,17 @@ export default function RoundPublicationPreviewModal({
   onClose,
   onConfirm,
 }) {
-  const modalRef = useRef(null);
   const isModalActive = Boolean(isOpen && previewData);
-
-  useModalFocus({
-    isOpen: isModalActive,
-    onClose: !submitting ? onClose : undefined,
-    modalRef,
-    closeOnEscape: !submitting,
-  });
 
   if (!isModalActive) {
     return null;
   }
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape' && !submitting && onClose) {
+      onClose();
+    }
+  };
 
   return (
     <div
@@ -42,12 +39,13 @@ export default function RoundPublicationPreviewModal({
       }}
     >
       <div
-        ref={modalRef}
         className="modal-content preview-modal-content"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="preview-modal-title"
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
       >
         <div className="modal-header">
           <h3 id="preview-modal-title">Round Publication Preview</h3>

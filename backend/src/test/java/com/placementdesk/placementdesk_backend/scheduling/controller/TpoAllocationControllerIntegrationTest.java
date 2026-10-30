@@ -29,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -84,6 +85,7 @@ class TpoAllocationControllerIntegrationTest {
             .thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/scheduling/allocations")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isCreated())
@@ -108,6 +110,7 @@ class TpoAllocationControllerIntegrationTest {
             .thenThrow(new SchedulingConflictException("ROOM_CONFLICT", "Room 'Room 101' is already booked"));
 
         mockMvc.perform(post("/api/tpo/scheduling/allocations")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isConflict())
@@ -137,6 +140,7 @@ class TpoAllocationControllerIntegrationTest {
             .thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/scheduling/allocations/check-conflict")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isOk())
@@ -171,6 +175,7 @@ class TpoAllocationControllerIntegrationTest {
             .thenReturn(response);
 
         mockMvc.perform(post("/api/tpo/scheduling/allocations/100/cancel")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("reason", "Rescheduling"))))
             .andExpect(status().isOk())
@@ -189,6 +194,7 @@ class TpoAllocationControllerIntegrationTest {
         );
 
         mockMvc.perform(post("/api/tpo/scheduling/allocations")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isForbidden());
@@ -205,6 +211,7 @@ class TpoAllocationControllerIntegrationTest {
         );
 
         mockMvc.perform(post("/api/tpo/scheduling/allocations")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isForbidden());
