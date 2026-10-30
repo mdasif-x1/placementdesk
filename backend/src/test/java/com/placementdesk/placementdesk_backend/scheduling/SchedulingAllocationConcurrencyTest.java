@@ -82,6 +82,9 @@ public class SchedulingAllocationConcurrencyTest {
     private DriveRoundResultRepository roundResultRepository;
 
     @Autowired
+    private com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundAuditLogRepository roundAuditLogRepository;
+
+    @Autowired
     private DriveApplicationRepository applicationRepository;
 
     @Autowired
@@ -116,6 +119,7 @@ public class SchedulingAllocationConcurrencyTest {
         panelRepository.deleteAll();
         roomRepository.deleteAll();
         roundResultRepository.deleteAll();
+        roundAuditLogRepository.deleteAll();
         roundRepository.deleteAll();
         applicationRepository.deleteAll();
         driveRepository.deleteAll();

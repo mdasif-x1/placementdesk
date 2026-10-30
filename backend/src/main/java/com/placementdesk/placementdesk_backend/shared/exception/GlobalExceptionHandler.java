@@ -97,6 +97,27 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(
+        org.springframework.dao.DataIntegrityViolationException exception,
+        HttpServletRequest request) {
+
+        String message = exception.getMessage() != null ? exception.getMessage() : "";
+        if (message.toLowerCase().contains("uq_drive_application_student") || message.toLowerCase().contains("duplicate")) {
+            return buildResponse(
+                HttpStatus.CONFLICT,
+                "You have already applied to this drive",
+                request
+            );
+        }
+
+        return buildResponse(
+            HttpStatus.CONFLICT,
+            "A conflicting database record already exists.",
+            request
+        );
+    }
+
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleAccessDenied(
         org.springframework.security.access.AccessDeniedException exception,

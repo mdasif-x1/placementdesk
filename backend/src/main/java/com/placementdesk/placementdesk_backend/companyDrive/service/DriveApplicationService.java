@@ -151,7 +151,12 @@ public class DriveApplicationService {
         application.setResumeVersionId(resumeVersionId);
         application.setStatus("SUBMITTED");
 
-        DriveApplication saved = applicationRepository.save(application);
+        DriveApplication saved;
+        try {
+            saved = applicationRepository.save(application);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw new IllegalStateException("You have already applied to this drive", ex);
+        }
 
         DriveApplicationAuditLog auditLog = new DriveApplicationAuditLog();
         auditLog.setApplication(saved);
