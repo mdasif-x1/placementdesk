@@ -3,8 +3,8 @@
 **Last Updated:** October 30, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 27 Implementation & Verification (T53 & T54 Fully Completed; Day 28 Pending Explicit Authorization)<br/>
-**Next Target (Handbook):** Day 28 — Concurrency Recovery & Hosted Release Candidate (T55 + T56)<br/>
+**Current Authorized Scope:** Day 28 Implementation & Verification (T55 & T56 Fully Completed; Day 29 Pending Explicit Authorization)<br/>
+**Next Target (Handbook):** Day 29 — Backup/Restore Rehearsal & Safe Post-Deployment Changes (T57 + T58)<br/>
 
 ---
 
@@ -12,20 +12,20 @@
 
 PlacementDesk is a single-college placement management modular monolith built with Java 21, Spring Boot 4.1.1, MySQL 8.4 with Flyway migrations, and React 19 with Vite.
 
-* **Day 1 through Day 26 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
-* **Day 27 (T53) — Security Review & Authorization Boundaries — Implemented & Verified:**
-  - **Comprehensive Authorization Matrix:** Mapped all 12 modules and ~75 endpoints across `ANONYMOUS`, `ROLE_STUDENT`, and `ROLE_TPO` roles with strict ownership preconditions documented in `docs/security-review.md`.
-  - **Insecure Direct Object Reference (IDOR) Protection:** Enforced tenant and student identity checks on student profiles, academic records, resume version downloads, drive applications/timelines, interview allocations, calendar feeds, and placement offers.
-  - **Double-Submit Cookie CSRF Defense:** Enforced CSRF protection via `CookieCsrfTokenRepository.withHttpOnlyFalse()`, `CsrfCookieFilter`, and `spaCsrfTokenRequestHandler()` on mutating requests (`POST`, `PUT`, `DELETE`, `PATCH`). Implemented dedicated SPA bootstrap hook `/api/auth/csrf` and frontend request interceptor in `main.jsx`.
-  - **Private File Protection:** Secured student resumes and calendar ICS exports behind session ownership authentication.
-  - **Secret Hygiene:** Verified zero hardcoded credentials across `.env`, `application*.yml`, and Git tracking.
-  - **Security Test Suite:** Implemented `SecurityAuthorizationMatrixTest.java` covering 30 test cases: IDOR cross-student isolation, TPO role boundary enforcement, unauthenticated access rejection, CSRF token validation, and private file download controls.
-* **Day 27 (T54) — Measured Query Performance and Indexes — Implemented & Verified:**
-  - **Local 500+ Dataset Seeding:** Populated local MySQL database via recursive CTEs in `scripts/seed-performance-data.sql` with **605 users, 604 student profiles, 602 drive applications, 603 round results, 608 interview allocations, and 601 placement offers**.
-  - **MySQL EXPLAIN & EXPLAIN ANALYZE Profiling:** Profiled applicant listing, drive discovery, student application status, and administrative approval queries, identifying driving table scans and filesorts.
-  - **Flyway Migration `V34__add_performance_indexes.sql`:** Added 10 high-impact composite indexes across `drive_drafts`, `drive_applications`, `users`, `drive_round_results`, `interview_allocations`, and `placement_offers`, reducing query costs by 32% to 85% and eliminating filesorts on ordered lookups.
-  - **Pagination & Result Bounding Enforcement:** Hardened `GET /api/student/applications`, `GET /api/student/offers`, `GET /api/student/schedules`, and `GET /api/tpo/drives/{id}/applicants` with bounded page sizes (default 20-50, capped at 100), ensuring zero endpoints return unbounded full-table responses.
-  - **k6 Smoke Load Benchmark:** Benchmarked API endpoints via Grafana k6 (`scripts/k6-load-smoke.js`), recording p95 latency under 15ms and 0.00% error rate under concurrent load. Comprehensive documentation recorded in `docs/performance.md`.
+* **Day 1 through Day 27 Scope:** Fully implemented, verified, tested, and aligned with authoritative handbook requirements.
+* **Day 28 (T55) — Concurrency and Failure Recovery Tests — Implemented & Verified:**
+  - **Duplicate Apply Prevention:** Implemented `DriveApplicationConcurrencyTest.java` (2 tests: multi-threaded concurrent application submission proving exactly one record persists with loser receiving clean HTTP 409 Conflict, never HTTP 500).
+  - **Round Publication Concurrency:** Implemented `RoundPublicationConcurrencyTest.java` (2 tests: multi-threaded concurrent round publication proving optimistic locking prevents duplicate publication with loser receiving clean HTTP 409 Conflict, never HTTP 500).
+  - **Job Queue Recovery & Isolation:** Implemented `JobQueueRecoveryIntegrationTest.java` (4 tests: worker lease polling, exponential backoff on transient failure, terminal DLQ transition on max retries, and transactional isolation proving failed background jobs do not roll back committed user actions).
+  - **Schedule Allocation Concurrency:** Hardened `SchedulingAllocationConcurrencyTest.java` (5 tests passing: conflict prevention on overlapping interview allocations for panels and candidates).
+  - **Crash-Window Reasoning Documentation:** Authored `docs/concurrency-and-recovery.md` detailing database transactions, locking/versioning, and failure recovery across Apply, Publish, Schedule, and Offer workflows.
+* **Day 28 (T56) — Hosted Release Candidate — Implemented & Verified:**
+  - **Production Configuration:** Created `backend/src/main/resources/application-prod.yml` externalizing all sensitive configuration (datasource, mail, ports, CORS origins, cookie SameSite/Secure) via environment variables with zero secrets committed.
+  - **Security & Session Cookies:** Updated `SecurityConfig.java` to inject `CookieSerializer` bean for `SESSION` cookies (`SameSite=None`, `Secure=true`) and configure `CookieCsrfTokenRepository` with matching SameSite/Secure attributes and parameterized CORS origins.
+  - **Frontend SPA Routing:** Created `frontend/vercel.json` with rewrite rules `[{"source": "/(.*)", "destination": "/"}]` to support seamless client-side routing on Vercel CDN.
+  - **Backend Containerization:** Created multi-stage `backend/Dockerfile` with `maven:3.9.9-eclipse-temurin-21` build stage and secure `eclipse-temurin:21-jre-jammy` runtime stage with dynamic port binding for Render. Added `backend/.dockerignore`.
+  - **Frontend Absolute URL & Credentials:** Updated `frontend/src/main.jsx` global fetch interceptor to support absolute `VITE_API_BASE_URL` targets, auto-attach `credentials: 'include'` for cross-origin hosted cookies, attach `X-XSRF-TOKEN` on mutating requests, and avoid token leakage to external third-party domains.
+  - **Deployment Guide:** Authored `docs/deployment-guide.md` containing architectural diagram, sanitized environment variables reference, Render backend setup, Vercel frontend setup, cross-origin cookie security, cold-start handling with `safeFetchRead`, and operational verification runbook.
 
 ---
 
@@ -33,10 +33,13 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ### Backend Test Suite
 * **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn -f backend/pom.xml test`.
-* **Result:** **412 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
+* **Result:** **420 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
-  * 382 pre-existing tests across Days 1 through 26.
-  * 30 tests for Day 27 (T53): `SecurityAuthorizationMatrixTest` verifying IDOR, role boundaries, anonymous perimeter, CSRF, and private file downloads.
+  * 412 pre-existing tests across Days 1 through 27.
+  * 8 new tests for Day 28 (T55):
+    - `DriveApplicationConcurrencyTest` (2 tests)
+    - `RoundPublicationConcurrencyTest` (2 tests)
+    - `JobQueueRecoveryIntegrationTest` (4 tests)
 
 ### Frontend Quality, Component Tests & Production Build
 * **Component Lifecycle & A11y Tests:** `npm --prefix frontend test` (`node --test test/*.test.mjs`) -> **70 tests pass, 0 failures across 16 suites**:
@@ -83,7 +86,7 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ## 4. Verification Commands
 
-* **Backend Test Suite:** `mvn -f backend/pom.xml test` (412 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
+* **Backend Test Suite:** `mvn -f backend/pom.xml test` (420 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
 * **Frontend Unit & Component Tests:** `npm --prefix frontend test` (70 tests passed, 0 failures across 16 suites)
 * **Frontend E2E Acceptance Suite:** `npm --prefix frontend run test:e2e` (4 passed across Desktop and Tablet Chrome viewports)
 * **Frontend Linter:** `npm --prefix frontend run lint` (0 errors)

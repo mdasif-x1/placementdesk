@@ -27,7 +27,11 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 
 @Configuration
 @EnableMethodSecurity
@@ -36,8 +40,34 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
 
+    @Value("${placementdesk.cors.allowed-origins:http://localhost:5173}")
+    private String allowedOrigins;
+
+    @Value("${placementdesk.session.cookie.same-site:Lax}")
+    private String cookieSameSite;
+
+    @Value("${placementdesk.session.cookie.secure:false}")
+    private boolean cookieSecure;
+
     public SecurityConfig(CustomUserDetailsService userDetailsService) {
         this.userDetailsService = userDetailsService;
+    }
+
+    @Bean
+    public CookieSerializer cookieSerializer() {
+        DefaultCookieSerializer serializer = new DefaultCookieSerializer();
+        serializer.setCookieName("SESSION");
+        serializer.setUseHttpOnlyCookie(true);
+        serializer.setCookiePath("/");
+        serializer.setSameSite(cookieSameSite);
+        serializer.setUseSecureCookie(cookieSecure);
+        return serializer;
+    }
+
+    private CookieCsrfTokenRepository cookieCsrfTokenRepository() {
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieCustomizer(builder -> builder.sameSite(cookieSameSite).secure(cookieSecure).path("/"));
+        return repository;
     }
 
     @Bean
@@ -73,7 +103,7 @@ public class SecurityConfig {
             // T53: CSRF protection enabled using cookie-based token repository for SPA compatibility.
             // Public unauthenticated authentication bootstrap endpoints are exempted.
             .csrf(csrf -> csrf
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRepository(cookieCsrfTokenRepository())
                 .csrfTokenRequestHandler(spaCsrfTokenRequestHandler())
                 .ignoringRequestMatchers(
                     "/api/auth/login",
@@ -161,8 +191,13 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+            .map(String::trim)
+            .filter(s -> !s.isEmpty())
+            .toList();
+
         configuration.setAllowedOrigins(
-            List.of("http://localhost:5173")
+            origins.isEmpty() ? List.of("http://localhost:5173") : origins
         );
 
         configuration.setAllowedMethods(
@@ -170,6 +205,7 @@ public class SecurityConfig {
                 "GET",
                 "POST",
                 "PUT",
+                "PATCH",
                 "DELETE",
                 "OPTIONS"
             )

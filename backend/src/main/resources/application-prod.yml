@@ -1,1 +1,63 @@
-# DB config added on Day 2 (T03) when MySQL/Flyway are wired up.
+spring:
+  application:
+    name: placementdesk-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:${PLACEMENTDESK_DB_URL:jdbc:mysql://localhost:3306/placementdesk?useSSL=true&requireSSL=true}}
+    username: ${SPRING_DATASOURCE_USERNAME:${PLACEMENTDESK_DB_USERNAME:placementdesk}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:}}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: false
+
+  mail:
+    host: ${SPRING_MAIL_HOST:${PLACEMENTDESK_SMTP_HOST:localhost}}
+    port: ${SPRING_MAIL_PORT:${PLACEMENTDESK_SMTP_PORT:587}}
+    username: ${SPRING_MAIL_USERNAME:${PLACEMENTDESK_SMTP_USERNAME:}}
+    password: ${SPRING_MAIL_PASSWORD:${PLACEMENTDESK_SMTP_PASSWORD:}}
+    properties:
+      mail:
+        smtp:
+          auth: ${PLACEMENTDESK_SMTP_AUTH:false}
+          starttls:
+            enable: ${PLACEMENTDESK_SMTP_STARTTLS:false}
+
+server:
+  port: ${PORT:8081}
+
+management:
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+placementdesk:
+  cors:
+    allowed-origins: ${PLACEMENTDESK_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  session:
+    cookie:
+      same-site: ${PLACEMENTDESK_SESSION_COOKIE_SAMESITE:None}
+      secure: ${PLACEMENTDESK_SESSION_COOKIE_SECURE:true}
+
+logging:
+  level:
+    root: INFO
+    com.placementdesk: INFO
+    org.springframework.security: INFO
+    org.springframework.web: INFO
