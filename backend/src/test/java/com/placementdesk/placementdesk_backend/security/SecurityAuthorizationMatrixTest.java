@@ -420,6 +420,16 @@ class SecurityAuthorizationMatrixTest {
             mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk());
         }
+
+        @Test
+        @DisplayName("Anonymous user accessing Actuator info endpoint -> 200 OK with release info")
+        void anonymousActuatorInfo_AllowedWithReleaseMetadata() throws Exception {
+            mockMvc.perform(get("/actuator/info"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.app.name").value("placementdesk-backend"))
+                .andExpect(jsonPath("$.app.version").value("0.1.0-RC1"))
+                .andExpect(jsonPath("$.app.status").value("RUNNING"));
+        }
     }
 
     // =========================================================================
