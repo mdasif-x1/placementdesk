@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -29,8 +30,15 @@ public class StudentApplicationController {
 
     @GetMapping
     public List<StudentApplicationSummaryResponse> getMyApplications(
-        Authentication authentication
+        Authentication authentication,
+        @RequestParam(required = false) Integer page,
+        @RequestParam(required = false) Integer size
     ) {
+        if (page != null || size != null) {
+            int p = page != null ? Math.max(page, 0) : 0;
+            int s = size != null ? Math.min(Math.max(size, 1), 100) : 50;
+            return driveApplicationService.getStudentApplications(authentication.getName(), p, s);
+        }
         return driveApplicationService.getStudentApplications(authentication.getName());
     }
 

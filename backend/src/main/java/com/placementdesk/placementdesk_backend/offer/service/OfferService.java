@@ -29,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
@@ -458,7 +459,16 @@ public class OfferService {
      */
     @Transactional
     public List<OfferResponse> getStudentOffers(Long studentUserId) {
-        List<PlacementOffer> offers = offerRepository.findByStudent_IdOrderByCreatedAtDesc(studentUserId);
+        return getStudentOffers(studentUserId, 0, 50);
+    }
+
+    @Transactional
+    public List<OfferResponse> getStudentOffers(Long studentUserId, int page, int size) {
+        int boundedPage = Math.max(page, 0);
+        int boundedSize = Math.min(Math.max(size, 1), 100);
+        Pageable pageable = PageRequest.of(boundedPage, boundedSize);
+
+        List<PlacementOffer> offers = offerRepository.findByStudent_IdOrderByCreatedAtDesc(studentUserId, pageable);
         LocalDateTime now = LocalDateTime.now();
 
         List<OfferResponse> responses = new ArrayList<>();

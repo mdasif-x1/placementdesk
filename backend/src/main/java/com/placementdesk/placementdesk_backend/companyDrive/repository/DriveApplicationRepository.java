@@ -34,6 +34,12 @@ public interface DriveApplicationRepository
         Long studentId
     );
 
+    @EntityGraph(attributePaths = {"drive", "drive.company"})
+    List<DriveApplication> findByStudent_IdOrderByAppliedAtDesc(
+        Long studentId,
+        Pageable pageable
+    );
+
     List<DriveApplication> findByDrive_Id(Long driveId);
 
     long countByDrive_Id(Long driveId);

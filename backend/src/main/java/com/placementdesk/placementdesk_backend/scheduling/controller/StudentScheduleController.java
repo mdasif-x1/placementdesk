@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -53,9 +54,13 @@ public class StudentScheduleController {
      * Unpublished draft allocations (is_published = false) are strictly excluded and invisible.
      */
     @GetMapping
-    public ResponseEntity<List<StudentScheduleResponse>> getMyPublishedSchedules(Principal principal) {
+    public ResponseEntity<List<StudentScheduleResponse>> getMyPublishedSchedules(
+        Principal principal,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "50") int size
+    ) {
         String studentEmail = principal != null ? principal.getName() : null;
-        return ResponseEntity.ok(allocationService.getPublishedSchedulesForStudent(studentEmail));
+        return ResponseEntity.ok(allocationService.getPublishedSchedulesForStudent(studentEmail, page, size));
     }
 
     /**

@@ -24,6 +24,8 @@ public interface PlacementOfferRepository extends JpaRepository<PlacementOffer, 
 
     List<PlacementOffer> findByStudent_IdOrderByCreatedAtDesc(Long studentId);
 
+    List<PlacementOffer> findByStudent_IdOrderByCreatedAtDesc(Long studentId, Pageable pageable);
+
     List<PlacementOffer> findByDrive_Id(Long driveId);
 
     Page<PlacementOffer> findByDrive_Id(Long driveId, Pageable pageable);

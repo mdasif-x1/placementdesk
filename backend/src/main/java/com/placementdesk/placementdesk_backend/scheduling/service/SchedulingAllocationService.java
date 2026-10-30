@@ -1240,10 +1240,22 @@ public class SchedulingAllocationService {
      */
     @Transactional(readOnly = true)
     public List<StudentScheduleResponse> getPublishedSchedulesForStudent(String studentEmail) {
+        return getPublishedSchedulesForStudent(studentEmail, 0, 50);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentScheduleResponse> getPublishedSchedulesForStudent(String studentEmail, int page, int size) {
         User student = userRepository.findByEmail(studentEmail)
             .orElseThrow(() -> new IllegalArgumentException("Student not found: " + studentEmail));
 
-        return allocationRepository.findPublishedSchedulesForStudent(student.getId()).stream()
+        int boundedPage = Math.max(page, 0);
+        int boundedSize = Math.min(Math.max(size, 1), 100);
+
+        List<InterviewAllocation> all = allocationRepository.findPublishedSchedulesForStudent(student.getId());
+        int start = Math.min(boundedPage * boundedSize, all.size());
+        int end = Math.min(start + boundedSize, all.size());
+
+        return all.subList(start, end).stream()
             .map(this::mapToStudentScheduleResponse)
             .toList();
     }

@@ -25,6 +25,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -270,6 +272,31 @@ public class DriveApplicationService {
         List<DriveApplication> applications = applicationRepository
             .findByStudent_IdOrderByAppliedAtDesc(student.getId());
 
+        return mapApplicationsToSummaries(applications);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentApplicationSummaryResponse> getStudentApplications(String studentEmail, int page, int size) {
+        if (studentEmail == null || studentEmail.isBlank()) {
+            throw new IllegalArgumentException("Student email is required");
+        }
+
+        User student = userRepository.findByEmail(studentEmail)
+            .orElseThrow(() ->
+                new IllegalArgumentException("Student account not found")
+            );
+
+        int boundedPage = Math.max(page, 0);
+        int boundedSize = Math.min(Math.max(size, 1), 100);
+        Pageable pageable = PageRequest.of(boundedPage, boundedSize);
+
+        List<DriveApplication> applications = applicationRepository
+            .findByStudent_IdOrderByAppliedAtDesc(student.getId(), pageable);
+
+        return mapApplicationsToSummaries(applications);
+    }
+
+    private List<StudentApplicationSummaryResponse> mapApplicationsToSummaries(List<DriveApplication> applications) {
         LocalDateTime now = LocalDateTime.now();
 
         return applications.stream().map(app -> {
