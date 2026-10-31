@@ -1,10 +1,10 @@
 # PlacementDesk — Current State
 
-**Last Updated:** October 30, 2026<br/>
+**Last Updated:** October 31, 2026<br/>
 **Auditor/Maintainer:** Antigravity AI Pair Programmer<br/>
 **Branch:** `feature/profile-polish-and-drive-drafts`<br/>
-**Current Authorized Scope:** Day 29 Implementation & Verification (T57 Completed & Committed in `78f2545`; T58 Implemented & Verified; Awaiting User Approval to Commit)<br/>
-**Next Target (Handbook):** Day 30 — Clean-Clone Rehearsal & Verified Final Release (T59 + T60) (Not started)<br/>
+**Current Authorized Scope:** Day 30 Implementation & Verification (T59 Clean-Clone Rehearsal Completed & Verified; Awaiting User Approval to Commit)<br/>
+**Next Target (Handbook):** Day 30 — Verified Final Release & Wrap-Up (T60) (Not started)<br/>
 
 ---
 
@@ -19,7 +19,7 @@ PlacementDesk is a single-college placement management modular monolith built wi
   - **Post-Restore Suppression:** Implemented atomic transaction `scripts/post-restore-suppression.sql` safely releasing orphaned worker leases (`locked_until = NULL, status = 'FAILED'`), suppressing stale historical background jobs, and expiring unconsumed password reset tokens (`used_at = CURRENT_TIMESTAMP(6)`).
   - **Storage Reconciliation:** Implemented `scripts/reconcile-storage.ps1` evaluating candidate resume metadata against storage bucket path rules and reporting explicit operational status (`LOCAL_METADATA_VALIDATED_REMOTE_STORAGE_NOT_QUERIED`, `FORMAT_DISCREPANCIES_DETECTED`, `FULLY_RECONCILED`).
   - **Rehearsal Runbook:** Authored `docs/backup-and-restore-rehearsal.md` documenting non-blocking dump parameters, RPO (< 1 hour), RTO (< 15 minutes; rehearsed locally at < 15 seconds), and pre-release/post-restore checklists.
-* **Day 29 (T58) — Safe Post-Deployment Change Process — Implemented & Verified:**
+* **Day 29 (T58) — Safe Post-Deployment Change Process — Implemented & Committed (`be8763c`):**
   - **Safe Change & Rollback Playbook:** Authored `docs/safe-change-and-rollback-playbook.md` detailing:
     - End-to-end 6-phase change lifecycle (`issue -> branch -> migration -> tests -> deploy -> verify`).
     - Additive Flyway migration patterns, safeguards against destructive DDL, Expand-Migrate-Contract pattern, MySQL 8.4 instant DDL considerations, and production failed migration resolution runbook.
@@ -30,13 +30,28 @@ PlacementDesk is a single-college placement management modular monolith built wi
     - Implemented `ReleaseInfoContributor.java` exposing structured operational release metadata (`app.name`, `app.version`, `app.status`) via Spring Boot Actuator `/actuator/info` without leaking environment variables or secrets.
     - Added automated verification test in `SecurityAuthorizationMatrixTest.java` (`anonymousActuatorInfo_AllowedWithReleaseMetadata`).
     - 100% backward-compatible, zero-downtime, zero database schema alteration required.
+* **Day 30 (T59) — Clean-Clone Rehearsal — Implemented & Verified:**
+  - **Isolated Clean Clone:** Rehearsed end-to-end setup in fresh isolated temporary directory (`C:\Users\MD ASIF\AppData\Local\Temp\placementdesk_clean_clone`) at `feature/profile-polish-and-drive-drafts` without touching the original working tree.
+  - **Runtime & Toolchain Audit:** Verified Java 21 (OpenJDK 21.0.12.1), Node.js v24.19.0, npm 11.17.0, Docker 29.7.2, and Docker Compose v2.
+  - **Clean Database Migration:** Spun up isolated database `placementdesk_clean_rehearsal`. Executed all 34 Flyway migrations (`V1` through `V34`) on clean schema with 0 errors, creating all 45 tables.
+  - **Backend Compilation & Test Suite:** `mvnw.cmd compile` succeeded in 7.9s; `mvnw.cmd test` passed all **421 tests** (0 failures, 0 errors, 0 skipped).
+  - **Frontend Installation, Quality & Build:** `npm install` succeeded cleanly in 7s; `npm test` passed all **70 tests** across 16 suites; `npm run lint` reported 0 errors; `npm run build` produced production bundle in 723ms.
+  - **Operational Probes Verified:** Probed running backend at `http://localhost:8081`: `/actuator/health` (UP), `/actuator/health/readiness` (UP), `/actuator/health/liveness` (UP), `/actuator/info` (RUNNING, 0.1.0-RC1), and `/api/auth/csrf` (HTTP 200).
+  - **Authentication & Workflow Probes Verified:** Tested TPO login (`tpo.demo@placementdesk.edu` / `Password@123`), TPO company catalog, TPO drives, Student login (`aarav.sharma@placementdesk.edu` / `Password@123`), Student profile, and Student eligible drives — all returning HTTP 200.
+  - **Genuine Reproducibility Blockers Resolved in `scripts/seed-core-journey.sql`:**
+    1. Replaced unmatching BCrypt hash with valid hash for documented password `Password@123` (`$2a$10$Y1ZY8A5SleTspoOLJKcjru/OmokhCazYNDxiEuHdnnVvOjbnDWn8.`).
+    2. Corrected `skills` formatting from comma-separated string to valid JSON array string required by `StudentProfileService`.
+    3. Corrected `profile_state` from non-existent enum value `'APPROVED'` to valid `'SUBMITTED'`.
+  - **Documentation & Setup Polish:**
+    - Upgraded `README.md` with verified prerequisites, repository-matched framework versions (Spring Boot 4.1.1, React 19.2.8, Vite 8.3.0), step-by-step clean-clone instructions, Flyway migration behavior, seeding steps, verified credentials, build/test commands, and troubleshooting guide.
+    - Enhanced `.env.example` with comprehensive reference to database, Mailpit, CORS, and cookie properties.
 
 ---
 
 ## 2. Test Suite & Runtime Verification Status
 
 ### Backend Test Suite
-* **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn -f backend/pom.xml test`.
+* **Evidence Source:** Surefire reports in `backend/target/surefire-reports` executed via `mvn -f backend/pom.xml test` (and `mvnw.cmd test`).
 * **Result:** **421 tests run, 0 failures, 0 errors, 0 skipped** (BUILD SUCCESS).
 * **Breakdown:**
   * 420 pre-existing tests across Days 1 through 28.
@@ -67,7 +82,7 @@ PlacementDesk is a single-college placement management modular monolith built wi
   * `[Tablet Chrome] › e2e/student-onboarding-journey.spec.js`: PASSED (4.4s)
   * `[Tablet Chrome] › e2e/drive-placement-journey.spec.js`: PASSED (2.8s)
 * **Linting:** `npm --prefix frontend run lint` (oxlint) -> 0 errors, 36 baseline warnings (0 new warnings).
-* **Production Build:** `npm --prefix frontend run build` (vite v8.3.0) -> Production build succeeded cleanly in 889ms (1,939 modules transformed).
+* **Production Build:** `npm --prefix frontend run build` (vite v8.3.0) -> Production build succeeded cleanly in 723ms in rehearsal (889ms baseline, 1,939 modules transformed).
 
 ---
 
@@ -92,10 +107,11 @@ PlacementDesk is a single-college placement management modular monolith built wi
 
 ## 4. Verification Commands
 
+* **Backend Compilation:** `cmd /c "cd backend && mvnw.cmd compile"` (BUILD SUCCESS in 7.9s)
 * **Backend Test Suite:** `cmd /c "cd backend && mvnw.cmd test"` (421 tests passed, 0 failures, 0 errors, 0 skipped — BUILD SUCCESS)
 * **Targeted Demo Change Test:** `cmd /c "cd backend && mvnw.cmd test -Dtest=SecurityAuthorizationMatrixTest"` (31 tests passed, 0 failures)
 * **Frontend Unit & Component Tests:** `npm --prefix frontend test` (70 tests passed, 0 failures across 16 suites)
 * **Frontend E2E Acceptance Suite:** `npm --prefix frontend run test:e2e` (4 passed across Desktop and Tablet Chrome viewports)
 * **Frontend Linter:** `npm --prefix frontend run lint` (0 errors)
-* **Frontend Production Build:** `npm --prefix frontend run build` (Clean build in 889ms)
+* **Frontend Production Build:** `npm --prefix frontend run build` (Clean build in 723ms)
 * **Database Migration & Health:** `docker exec placementdesk-mysql mysql -uplacementdesk -pplacementdesk_local placementdesk -e "SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 3;"` (Version 34 successful)

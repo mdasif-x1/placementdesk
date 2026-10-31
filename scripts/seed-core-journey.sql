@@ -18,21 +18,22 @@ VALUES (1, 'STUDENT'), (2, 'TPO')
 ON DUPLICATE KEY UPDATE name = VALUES(name);
 
 -- 2. Seed Users (Password for all demo accounts: 'Password@123')
--- BCrypt: $2a$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa
+-- BCrypt: $2a$10$Y1ZY8A5SleTspoOLJKcjru/OmokhCazYNDxiEuHdnnVvOjbnDWn8.
 INSERT INTO users (id, email, password_hash, role_id, account_state, created_at, updated_at)
 VALUES 
-  (1, 'tpo.demo@placementdesk.edu', '$2a$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 2, 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  (2, 'aarav.sharma@placementdesk.edu', '$2a$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 1, 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  (3, 'diya.patel@placementdesk.edu', '$2a$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 1, 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  (1, 'tpo.demo@placementdesk.edu', '$2a$10$Y1ZY8A5SleTspoOLJKcjru/OmokhCazYNDxiEuHdnnVvOjbnDWn8.', 2, 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  (2, 'aarav.sharma@placementdesk.edu', '$2a$10$Y1ZY8A5SleTspoOLJKcjru/OmokhCazYNDxiEuHdnnVvOjbnDWn8.', 1, 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  (3, 'diya.patel@placementdesk.edu', '$2a$10$Y1ZY8A5SleTspoOLJKcjru/OmokhCazYNDxiEuHdnnVvOjbnDWn8.', 1, 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON DUPLICATE KEY UPDATE 
+  password_hash = VALUES(password_hash),
   account_state = VALUES(account_state),
   updated_at = CURRENT_TIMESTAMP;
 
 -- 3. Seed Student Profiles
 INSERT INTO student_profiles (id, user_id, full_name, roll_number, branch, batch, phone_number, skills, profile_state, created_at, updated_at)
 VALUES
-  (1, 2, 'Aarav Sharma', 'CS2026-001', 'Computer Science', '2026', '+919876543210', 'Java, Spring Boot, React, MySQL, Docker', 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-  (2, 3, 'Diya Patel', 'IT2026-002', 'Information Technology', '2026', '+919876543211', 'Python, Django, PostgreSQL, Cloud Computing', 'APPROVED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  (1, 2, 'Aarav Sharma', 'CS2026-001', 'Computer Science', '2026', '+919876543210', '["Java", "Spring Boot", "React", "MySQL", "Docker"]', 'SUBMITTED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  (2, 3, 'Diya Patel', 'IT2026-002', 'Information Technology', '2026', '+919876543211', '["Python", "Django", "PostgreSQL", "Cloud Computing"]', 'SUBMITTED', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON DUPLICATE KEY UPDATE
   full_name = VALUES(full_name),
   skills = VALUES(skills),
