@@ -8,6 +8,7 @@ PlacementDesk is a single-college placement operations management system that re
 - [Architecture & Tech Stack](#architecture--tech-stack)
 - [Actors & Key Capabilities](#actors--key-capabilities)
 - [System Modules](#system-modules)
+- [Core Recruitment Journey (Demo Walkthrough)](#core-recruitment-journey-demo-walkthrough)
 - [Prerequisites](#prerequisites)
 - [Quick Start: Clean-Clone Setup](#quick-start-clean-clone-setup)
 - [Database Migrations & Seeding](#database-migrations--seeding)
@@ -15,6 +16,8 @@ PlacementDesk is a single-college placement operations management system that re
 - [Test & Build Verification](#test--build-verification)
 - [Health & Operational Probes](#health--operational-probes)
 - [Troubleshooting & Ports](#troubleshooting--ports)
+- [SDE Architecture & Interview Pack](#sde-architecture--interview-pack)
+- [Post-Handbook Roadmap & Review Phase](#post-handbook-roadmap--review-phase)
 - [Non-Goals](#non-goals)
 
 ---
@@ -64,6 +67,53 @@ PlacementDesk is implemented as a **Modular Monolith** with strict domain packag
 | `notification` | In-app alerts, broadcast announcements, durable asynchronous email delivery. |
 | `dashboard` | Student and TPO dashboards, failed-work recovery queue, audit exports. |
 | `shared` | Kernel types, audit timestamps, global exception handlers, security and CORS configuration. |
+
+---
+
+## Core Recruitment Journey (Demo Walkthrough)
+
+The entire placement lifecycle can be demonstrated end-to-end locally using the seed dataset:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Student
+    actor TPO
+    participant Core as PlacementDesk Backend
+    participant DB as MySQL 8.4
+
+    Note over Student,TPO: 1. Student Onboarding & Verification
+    Student->>Core: Register & submit academic record (10th, 12th, CGPA, backlogs)
+    TPO->>Core: Review queue & verify student academics
+    Core->>DB: Lock academic record version (VERIFIED)
+
+    Note over Student,TPO: 2. Company Drive & Criteria Publication
+    TPO->>Core: Create drive draft & define eligibility criteria
+    TPO->>Core: Publish drive
+    Core->>DB: Persist immutable criteria snapshot (Version 1)
+
+    Note over Student,TPO: 3. Explainable Eligibility & Atomic Application
+    Student->>Core: View drive details & eligibility tokens
+    Core-->>Student: Eligible (CGPA >= 7.5, Backlogs == 0, Branch in CS/IT)
+    Student->>Core: Apply with selected primary resume
+    Core->>DB: Atomic insert with unique constraint (uq_drive_application_student)
+
+    Note over Student,TPO: 4. Round Evaluation & Result Publication
+    TPO->>Core: Conduct Round 1 (Online Assessment) & upload/enter results
+    TPO->>Core: Preview & publish round results
+    Core->>DB: Advance qualified candidates, write immutable audit log
+
+    Note over Student,TPO: 5. Conflict-Safe Interview Scheduling
+    TPO->>Core: Configure interview panels, rooms & interviewer availability
+    TPO->>Core: Run deterministic slot proposal & publish schedule
+    Core->>DB: Pessimistic lock row-evaluation, prevent double-booking
+    Core-->>Student: Interview slot notification & calendar .ics export
+
+    Note over Student,TPO: 6. Placement Offer Issuance & Student Response
+    TPO->>Core: Issue placement offer (Package LPA, joining date)
+    Student->>Core: View offer & accept offer
+    Core->>DB: Optimistic lock (@Version) update to ACCEPTED
+```
 
 ---
 
@@ -228,6 +278,33 @@ When the backend is running, the following endpoints are available:
 - **MySQL Connection Refused**: Verify Docker is running with `docker compose ps`. If port 3307 is taken, adjust `ports` in `docker-compose.yml` and `SPRING_DATASOURCE_URL` in `.env`.
 - **CORS Issues**: Ensure the backend's `PLACEMENTDESK_CORS_ALLOWED_ORIGINS` includes `http://localhost:5173` (configured by default in `application-local.yml`).
 - **CSRF Token Mismatch on Custom API Calls**: Ensure `GET /api/auth/csrf` is called first to initialize the `XSRF-TOKEN` cookie, then send the `X-XSRF-TOKEN` header on mutation requests (`POST`, `PUT`, `DELETE`).
+
+---
+
+## SDE Architecture & Interview Pack
+
+For comprehensive system design decisions, tradeoffs, database transaction boundaries, race condition defenses, and behavioral SDE interview narratives, refer to:
+
+👉 [**docs/interview-pack.md**](docs/interview-pack.md)
+
+Key topics analyzed in depth:
+1. **Modular Monolith vs. Microservices** in enterprise campus systems.
+2. **Database-Backed Leased Queue vs. Kafka/Redis** (eliminating the distributed dual-write problem).
+3. **Pessimistic vs. Optimistic Locking** in interview scheduling and offer acceptances.
+4. **Server-Sent Events (SSE) with Fallback Polling** for the live placement-day board.
+5. **Double-Submit Cookie CSRF and Stateful Sessions** vs. Stateless JWTs.
+
+---
+
+## Post-Handbook Roadmap & Review Phase
+
+PlacementDesk has reached a verified release candidate milestone completing all 30-day handbook packages (T01 through T60). Subsequent work enters a dedicated post-handbook phase:
+1. **Real-World Product Walkthrough**: Comprehensive walkthrough under live user observation across mobile, tablet, and desktop viewports.
+2. **Interactive Observations & Workflow Polish**:
+   - Modal lifecycle refinement (ensuring modals dismiss cleanly to expected targets post-submission).
+   - TPO drive status change and associated round state visual synchronization.
+   - Comprehensive error state and permission boundary visual feedback.
+3. **Product Review & Decision Gate**: Deliberate decisions to retain, simplify, or adjust specific workflows based on practical user observations before final production rollout.
 
 ---
 
