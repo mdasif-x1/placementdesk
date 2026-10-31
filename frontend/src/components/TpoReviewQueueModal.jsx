@@ -93,8 +93,8 @@ export default function TpoReviewQueueModal({
       >
         <div className="modal-header">
           <div>
-            <h3 id="review-queue-title" style={{ margin: 0 }}>Selection Reliability Review Queue</h3>
-            <span style={{ fontSize: '0.85em', color: '#64748b' }}>
+            <h3 id="review-queue-title" style={{ margin: 0, color: 'var(--color-text-primary)' }}>Selection Reliability Review Queue</h3>
+            <span style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>
               {driveTitle} • {pendingItems.length} item(s) requiring attention
             </span>
           </div>
@@ -110,9 +110,9 @@ export default function TpoReviewQueueModal({
               role="alert"
               id="review-queue-server-error"
               style={{
-                background: '#fef2f2',
-                border: '1px solid #fca5a5',
-                color: '#b91c1c',
+                background: 'var(--color-danger-light)',
+                border: '1px solid var(--color-danger-border)',
+                color: 'var(--color-danger-text)',
                 padding: '10px 14px',
                 borderRadius: '6px',
                 marginBottom: '16px',
@@ -128,18 +128,18 @@ export default function TpoReviewQueueModal({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--color-surface-muted)',
+              border: '1px solid var(--color-border)',
               borderRadius: '6px',
               padding: '12px 16px',
               marginBottom: '16px',
             }}
           >
             <div>
-              <div style={{ fontWeight: 600, fontSize: '0.95em', color: '#1e293b' }}>
+              <div style={{ fontWeight: 600, fontSize: '0.95em', color: 'var(--color-text-primary)' }}>
                 Automated Reconciliation Scan
               </div>
-              <div style={{ fontSize: '0.85em', color: '#64748b' }}>
+              <div style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>
                 Detect candidates with invalid round progressions or stale selection states.
               </div>
             </div>
@@ -156,7 +156,7 @@ export default function TpoReviewQueueModal({
 
           {/* Items List */}
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>
+            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--color-text-muted)' }}>
               Loading review items…
             </div>
           ) : items.length === 0 ? (
@@ -164,14 +164,14 @@ export default function TpoReviewQueueModal({
               style={{
                 textAlign: 'center',
                 padding: '40px 20px',
-                color: '#64748b',
-                background: '#f8fafc',
+                color: 'var(--color-text-muted)',
+                background: 'var(--color-surface-muted)',
                 borderRadius: '6px',
-                border: '1px dashed #cbd5e1',
+                border: '1px dashed var(--color-border-strong)',
               }}
             >
               <div style={{ fontSize: '1.8em', marginBottom: '8px' }}>✅</div>
-              <div style={{ fontWeight: 600, color: '#166534', marginBottom: '4px' }}>
+              <div style={{ fontWeight: 600, color: 'var(--color-success-text)', marginBottom: '4px' }}>
                 All clear! No review issues detected.
               </div>
               <div style={{ fontSize: '0.85em' }}>
@@ -186,24 +186,24 @@ export default function TpoReviewQueueModal({
                   <div
                     key={it.id}
                     style={{
-                      border: `1px solid ${isPending ? '#fed7aa' : '#e2e8f0'}`,
-                      background: isPending ? '#fff7ed' : '#ffffff',
+                      border: `1px solid ${isPending ? 'var(--color-warning-border)' : 'var(--color-border)'}`,
+                      background: isPending ? 'var(--color-warning-light)' : 'var(--color-surface)',
                       borderRadius: '6px',
                       padding: '12px 16px',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>
-                        <div style={{ fontWeight: 600, color: '#1e293b' }}>
+                        <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
                           {it.studentName}{' '}
-                          <span style={{ fontWeight: 400, color: '#64748b', fontSize: '0.9em' }}>
+                          <span style={{ fontWeight: 400, color: 'var(--color-text-muted)', fontSize: '0.9em' }}>
                             ({it.studentEmail})
                           </span>
                         </div>
-                        <div style={{ fontSize: '0.85em', color: '#475569', marginTop: '2px' }}>
+                        <div style={{ fontSize: '0.85em', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                           Roll: {it.studentRollNumber || '—'} • Round {it.roundSequence}: {it.roundName}
                           {it.issueType && (
-                            <span style={{ marginLeft: '8px', padding: '1px 6px', background: '#fee2e2', color: '#991b1b', borderRadius: '4px', fontSize: '0.85em', fontWeight: 600 }}>
+                            <span style={{ marginLeft: '8px', padding: '1px 6px', background: 'var(--color-danger-light)', color: 'var(--color-danger-text)', border: '1px solid var(--color-danger-border)', borderRadius: '4px', fontSize: '0.85em', fontWeight: 600 }}>
                               {it.issueType}
                             </span>
                           )}
@@ -226,8 +226,8 @@ export default function TpoReviewQueueModal({
                             fontWeight: 600,
                             padding: '2px 8px',
                             borderRadius: '999px',
-                            background: it.status === 'RESOLVED' ? '#dcfce7' : '#f1f5f9',
-                            color: it.status === 'RESOLVED' ? '#166534' : '#475569',
+                            background: it.status === 'RESOLVED' ? 'var(--color-success-light)' : 'var(--color-surface-muted)',
+                            color: it.status === 'RESOLVED' ? 'var(--color-success-text)' : 'var(--color-text-secondary)',
                           }}
                         >
                           {it.status}
@@ -235,7 +235,7 @@ export default function TpoReviewQueueModal({
                       )}
                     </div>
 
-                    <div style={{ marginTop: '8px', fontSize: '0.88em', color: '#334155' }}>
+                    <div style={{ marginTop: '8px', fontSize: '0.88em', color: 'var(--color-text-primary)' }}>
                       <strong>Reason:</strong> {it.reason}
                     </div>
 
@@ -244,10 +244,10 @@ export default function TpoReviewQueueModal({
                         style={{
                           marginTop: '8px',
                           padding: '6px 10px',
-                          background: '#f1f5f9',
+                          background: 'var(--color-surface-muted)',
                           borderRadius: '4px',
                           fontSize: '0.82em',
-                          color: '#475569',
+                          color: 'var(--color-text-secondary)',
                         }}
                       >
                         <strong>Resolved:</strong> {it.resolutionNotes} (by {it.resolvedByEmail || 'TPO'} on{' '}
@@ -280,19 +280,20 @@ export default function TpoReviewQueueModal({
               <div
                 ref={resolveModalRef}
                 style={{
-                  background: '#fff',
+                  background: 'var(--color-surface)',
                   borderRadius: '8px',
                   padding: '20px',
                   maxWidth: '480px',
                   width: '90%',
-                  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+                  boxShadow: 'var(--shadow-modal)',
+                  border: '1px solid var(--color-border)',
                 }}
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="resolve-dialog-title"
               >
-                <h4 id="resolve-dialog-title" style={{ margin: '0 0 12px' }}>
+                <h4 id="resolve-dialog-title" style={{ margin: '0 0 12px', color: 'var(--color-text-primary)' }}>
                   Resolve Review Item #{selectedItem.id}
                 </h4>
 
@@ -300,7 +301,7 @@ export default function TpoReviewQueueModal({
                   <div
                     role="alert"
                     id="resolve-error"
-                    style={{ color: '#b91c1c', fontSize: '0.85em', marginBottom: '10px' }}
+                    style={{ color: 'var(--color-danger-text)', fontSize: '0.85em', marginBottom: '10px' }}
                   >
                     {resolveError}
                   </div>
@@ -310,7 +311,7 @@ export default function TpoReviewQueueModal({
                   <div style={{ marginBottom: '12px' }}>
                     <label
                       htmlFor="resolve-action-select"
-                      style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px' }}
+                      style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px', color: 'var(--color-text-secondary)' }}
                     >
                       Resolution Action
                     </label>
@@ -318,7 +319,7 @@ export default function TpoReviewQueueModal({
                       id="resolve-action-select"
                       value={resolutionAction}
                       onChange={(e) => setResolutionAction(e.target.value)}
-                      style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                      style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid var(--color-input-border)', background: 'var(--color-input-bg)', color: 'var(--color-text-primary)' }}
                     >
                       <option value="RESOLVED">Acknowledge &amp; Confirm Elimination</option>
                       <option value="DISMISSED">Dismiss Discrepancy (Exception Approved)</option>
@@ -328,9 +329,9 @@ export default function TpoReviewQueueModal({
                   <div style={{ marginBottom: '14px' }}>
                     <label
                       htmlFor="resolve-notes-textarea"
-                      style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px' }}
+                      style={{ display: 'block', fontSize: '0.88em', fontWeight: 600, marginBottom: '4px', color: 'var(--color-text-secondary)' }}
                     >
-                      Resolution Notes <span style={{ color: '#dc2626' }}>*</span>
+                      Resolution Notes <span style={{ color: 'var(--color-danger)' }}>*</span>
                     </label>
                     <textarea
                       id="resolve-notes-textarea"
@@ -341,7 +342,7 @@ export default function TpoReviewQueueModal({
                       aria-required="true"
                       aria-invalid={Boolean(resolveError)}
                       aria-describedby={resolveError ? 'resolve-error' : undefined}
-                      style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                      style={{ width: '100%', padding: '6px 10px', borderRadius: '4px', border: '1px solid var(--color-input-border)', background: 'var(--color-input-bg)', color: 'var(--color-text-primary)' }}
                       required
                     />
                   </div>

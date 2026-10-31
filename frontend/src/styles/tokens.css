@@ -1,67 +1,395 @@
 :root {
-  /* Colors — calm slate/blue/green palette */
-  --color-bg: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-text-primary: #1e293b;
-  --color-text-secondary: #64748b;
-  --color-text-muted: #94a3b8;
+  /* ==========================================================================
+     PlacementDesk Design System Tokens — Production SaaS Specification
+     Default: Light Mode
+     ========================================================================== */
 
+  /* Surface & Background Neutrals */
+  --color-bg: #f8fafc;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8fafc;
+  --color-surface-muted: #f1f5f9;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-elevated: #ffffff;
+  --color-card-bg: #ffffff;
+  --color-card-border: #e2e8f0;
+
+  /* App Shell & Layout Surfaces */
+  --color-sidebar-bg: #ffffff;
+  --color-sidebar-border: #e2e8f0;
+  --color-header-bg: #ffffff;
+  --color-header-border: #e2e8f0;
+
+  /* Form & Interactive Controls */
+  --color-input-bg: #ffffff;
+  --color-input-border: #cbd5e1;
+  --color-input-focus-border: #2563eb;
+  --color-table-header-bg: #f8fafc;
+  --color-table-row-hover: #f8fafc;
+  --color-table-border: #e2e8f0;
+
+  /* Skeletons & Loaders */
+  --color-skeleton-from: #e2e8f0;
+  --color-skeleton-to: #f1f5f9;
+
+  /* Borders & Dividers */
+  --color-border: #e2e8f0;
+  --color-border-subtle: #f1f5f9;
+  --color-border-strong: #cbd5e1;
+
+  /* Typography / Text Colors */
+  --color-text: #0f172a;
+  --color-foreground: #0f172a;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  --color-muted: #64748b;
+  --color-text-inverse: #ffffff;
+
+  /* Primary Brand — Confident Deep Sapphire Blue */
   --color-primary: #2563eb;
   --color-primary-hover: #1d4ed8;
-  --color-primary-light: #dbeafe;
+  --color-primary-dark: #1e40af;
+  --color-primary-light: #eff6ff;
+  --color-primary-subtle: #f0f7ff;
+  --color-primary-border: #bfdbfe;
+  --color-on-primary: #ffffff;
 
+  /* Functional / Status: Success */
   --color-success: #16a34a;
-  --color-success-light: #dcfce7;
+  --color-success-hover: #15803d;
+  --color-success-light: #f0fdf4;
+  --color-success-border: #bbf7d0;
   --color-success-text: #166534;
 
+  /* Functional / Status: Warning */
   --color-warning: #d97706;
-  --color-warning-light: #fef3c7;
+  --color-warning-hover: #b45309;
+  --color-warning-light: #fffbeb;
+  --color-warning-border: #fde68a;
   --color-warning-text: #92400e;
 
+  /* Functional / Status: Danger / Error */
   --color-danger: #dc2626;
-  --color-danger-light: #fee2e2;
+  --color-danger-hover: #b91c1c;
+  --color-danger-light: #fef2f2;
+  --color-danger-border: #fecaca;
   --color-danger-text: #991b1b;
 
+  /* Functional / Status: Info */
+  --color-info: #0284c7;
+  --color-info-light: #f0f9ff;
+  --color-info-border: #bae6fd;
   --color-info-text: #1e40af;
 
-  /* Typography */
-  --font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.5rem;
-  --font-size-2xl: 2rem;
+  /* Typography Scale */
+  --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-md: 0.9375rem;  /* 15px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.25rem;    /* 20px */
+  --font-size-2xl: 1.75rem;   /* 28px */
+  --font-size-3xl: 2.25rem;   /* 36px */
 
-  /* Spacing scale */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
+  /* Spacing Scale (8pt / 4pt grid) */
+  --space-0-5: 0.125rem; /* 2px */
+  --space-1: 0.25rem;   /* 4px */
+  --space-1-5: 0.375rem; /* 6px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-2-5: 0.625rem; /* 10px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-3-5: 0.875rem; /* 14px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
 
-  /* Radius & shadows */
-  --radius-sm: 4px;
+  /* Border Radii */
+  --radius-xs: 3px;
+  --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+  --radius-xl: 16px;
+  --radius-full: 9999px;
 
-  /* Focus ring */
-  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.4);
+  /* Shadows — Soft Multi-layer Elevation */
+  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+  --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
 
-  /* Breakpoints (used as reference in comments, not directly usable in CSS vars) */
+  /* Focus & Active Indicators */
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  --focus-ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.25);
+
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-* {
+/* ==========================================================================
+   Dark Mode Design System Tokens — Midnight Slate Palette
+   Activated via [data-theme='dark'] or system preference when not forced light
+   ========================================================================== */
+[data-theme='dark'] {
+  /* Surface & Background Neutrals */
+  --color-bg: #0b0f19;
+  --color-background: #0b0f19;
+  --color-surface: #111827;
+  --color-surface-hover: #1f2937;
+  --color-surface-muted: #1e293b;
+  --color-surface-subtle: #151e2e;
+  --color-surface-elevated: #1e293b;
+  --color-card-bg: #111827;
+  --color-card-border: #1e293b;
+
+  /* App Shell & Layout Surfaces */
+  --color-sidebar-bg: #0d121f;
+  --color-sidebar-border: #1e293b;
+  --color-header-bg: #0d121f;
+  --color-header-border: #1e293b;
+
+  /* Form & Interactive Controls */
+  --color-input-bg: #0f172a;
+  --color-input-border: #334155;
+  --color-input-focus-border: #3b82f6;
+  --color-table-header-bg: #151e2e;
+  --color-table-row-hover: #172033;
+  --color-table-border: #1e293b;
+
+  /* Skeletons & Loaders */
+  --color-skeleton-from: #1e293b;
+  --color-skeleton-to: #334155;
+
+  /* Borders & Dividers */
+  --color-border: #1e293b;
+  --color-border-subtle: #172033;
+  --color-border-strong: #334155;
+
+  /* Typography / Text Colors */
+  --color-text: #f1f5f9;
+  --color-foreground: #f1f5f9;
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-muted: #64748b;
+  --color-text-inverse: #0f172a;
+
+  /* Primary Brand — Sapphire Blue adjusted for dark luminance */
+  --color-primary: #3b82f6;
+  --color-primary-hover: #60a5fa;
+  --color-primary-dark: #2563eb;
+  --color-primary-light: rgba(59, 130, 246, 0.15);
+  --color-primary-subtle: rgba(59, 130, 246, 0.08);
+  --color-primary-border: rgba(59, 130, 246, 0.35);
+  --color-on-primary: #ffffff;
+
+  /* Functional / Status: Success */
+  --color-success: #22c55e;
+  --color-success-hover: #4ade80;
+  --color-success-light: rgba(34, 197, 94, 0.15);
+  --color-success-border: rgba(34, 197, 94, 0.35);
+  --color-success-text: #4ade80;
+
+  /* Functional / Status: Warning */
+  --color-warning: #f59e0b;
+  --color-warning-hover: #fbbf24;
+  --color-warning-light: rgba(245, 158, 11, 0.15);
+  --color-warning-border: rgba(245, 158, 11, 0.35);
+  --color-warning-text: #fbbf24;
+
+  /* Functional / Status: Danger / Error */
+  --color-danger: #ef4444;
+  --color-danger-hover: #f87171;
+  --color-danger-light: rgba(239, 68, 68, 0.15);
+  --color-danger-border: rgba(239, 68, 68, 0.35);
+  --color-danger-text: #fca5a5;
+
+  /* Functional / Status: Info */
+  --color-info: #38bdf8;
+  --color-info-light: rgba(56, 189, 248, 0.15);
+  --color-info-border: rgba(56, 189, 248, 0.35);
+  --color-info-text: #7dd3fc;
+
+  /* Shadows — Adjusted for Dark Elevation with Subtle Rim Highlighting */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.1);
+
+  /* Focus & Active Indicators */
+  --focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.45);
+  --focus-ring-danger: 0 0 0 3px rgba(239, 68, 68, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    /* Inherit dark tokens automatically when system prefers dark and user has not selected light */
+    --color-bg: #0b0f19;
+    --color-background: #0b0f19;
+    --color-surface: #111827;
+    --color-surface-hover: #1f2937;
+    --color-surface-muted: #1e293b;
+    --color-surface-subtle: #151e2e;
+    --color-surface-elevated: #1e293b;
+    --color-card-bg: #111827;
+    --color-card-border: #1e293b;
+    --color-sidebar-bg: #0d121f;
+    --color-sidebar-border: #1e293b;
+    --color-header-bg: #0d121f;
+    --color-header-border: #1e293b;
+    --color-input-bg: #0f172a;
+    --color-input-border: #334155;
+    --color-input-focus-border: #3b82f6;
+    --color-table-header-bg: #151e2e;
+    --color-table-row-hover: #172033;
+    --color-table-border: #1e293b;
+    --color-skeleton-from: #1e293b;
+    --color-skeleton-to: #334155;
+    --color-border: #1e293b;
+    --color-border-subtle: #172033;
+    --color-border-strong: #334155;
+    --color-text: #f1f5f9;
+    --color-foreground: #f1f5f9;
+    --color-text-primary: #f1f5f9;
+    --color-text-secondary: #94a3b8;
+    --color-text-muted: #64748b;
+    --color-muted: #64748b;
+    --color-text-inverse: #0f172a;
+    --color-primary: #3b82f6;
+    --color-primary-hover: #60a5fa;
+    --color-primary-dark: #2563eb;
+    --color-primary-light: rgba(59, 130, 246, 0.15);
+    --color-primary-subtle: rgba(59, 130, 246, 0.08);
+    --color-primary-border: rgba(59, 130, 246, 0.35);
+    --color-on-primary: #ffffff;
+    --color-success: #22c55e;
+    --color-success-hover: #4ade80;
+    --color-success-light: rgba(34, 197, 94, 0.15);
+    --color-success-border: rgba(34, 197, 94, 0.35);
+    --color-success-text: #4ade80;
+    --color-warning: #f59e0b;
+    --color-warning-hover: #fbbf24;
+    --color-warning-light: rgba(245, 158, 11, 0.15);
+    --color-warning-border: rgba(245, 158, 11, 0.35);
+    --color-warning-text: #fbbf24;
+    --color-danger: #ef4444;
+    --color-danger-hover: #f87171;
+    --color-danger-light: rgba(239, 68, 68, 0.15);
+    --color-danger-border: rgba(239, 68, 68, 0.35);
+    --color-danger-text: #fca5a5;
+    --color-info: #38bdf8;
+    --color-info-light: rgba(56, 189, 248, 0.15);
+    --color-info-border: rgba(56, 189, 248, 0.35);
+    --color-info-text: #7dd3fc;
+    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    --focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.45);
+    --focus-ring-danger: 0 0 0 3px rgba(239, 68, 68, 0.45);
+  }
+}
+
+/* Base Styles & Modern Reset */
+*, *::before, *::after {
   box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light dark;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
   font-family: var(--font-family);
-  background: var(--color-bg);
+  background-color: var(--color-bg);
   color: var(--color-text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color var(--transition-normal), color var(--transition-normal);
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+/* Tabular figures for numbers, dates, currency, statistics */
+.num, .metric-value, .stat-value, [data-numeric="true"], table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus outlines */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Standard Buttons & Form Controls */
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+input, select, textarea {
+  color: var(--color-text-primary);
+  background-color: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--color-input-focus-border);
+  box-shadow: var(--focus-ring);
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+/* Modals & Dialogs */
+[role="dialog"] {
+  color: var(--color-text-primary);
+}
+
+button {
+  transition: background-color var(--transition-fast),
+              border-color var(--transition-fast),
+              color var(--transition-fast),
+              box-shadow var(--transition-fast),
+              transform var(--transition-fast);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }

@@ -127,9 +127,9 @@ export default function ResultCorrectionModal({
               role="alert"
               id="correction-server-error"
               style={{
-                background: '#fef2f2',
-                border: '1px solid #fca5a5',
-                color: '#b91c1c',
+                background: 'var(--color-danger-light)',
+                border: '1px solid var(--color-danger-border)',
+                color: 'var(--color-danger-text)',
                 padding: '10px 14px',
                 borderRadius: '6px',
                 marginBottom: '16px',
@@ -145,9 +145,9 @@ export default function ResultCorrectionModal({
               role="alert"
               id="correction-validation-error"
               style={{
-                background: '#fffbeb',
-                border: '1px solid #fcd34d',
-                color: '#b45309',
+                background: 'var(--color-warning-light)',
+                border: '1px solid var(--color-warning-border)',
+                color: 'var(--color-warning-text)',
                 padding: '10px 14px',
                 borderRadius: '6px',
                 marginBottom: '16px',
@@ -160,8 +160,8 @@ export default function ResultCorrectionModal({
           {/* Candidate & Round Summary Card */}
           <div
             style={{
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
+              background: 'var(--color-surface-muted)',
+              border: '1px solid var(--color-border)',
               borderRadius: '6px',
               padding: '12px 16px',
               marginBottom: '16px',
@@ -171,11 +171,11 @@ export default function ResultCorrectionModal({
               <div>
                 <strong>{participant.fullName}</strong> ({participant.email})
               </div>
-              <div style={{ color: '#64748b', fontSize: '0.9em' }}>
+              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.9em' }}>
                 Roll: {participant.rollNumber || '—'}
               </div>
             </div>
-            <div style={{ fontSize: '0.9em', color: '#475569' }}>
+            <div style={{ fontSize: '0.9em', color: 'var(--color-text-secondary)' }}>
               <span>Round {round.roundSequence}: {round.name}</span>
               <span style={{ margin: '0 8px' }}>•</span>
               <span>
@@ -199,7 +199,7 @@ export default function ResultCorrectionModal({
                 htmlFor="correction-new-status"
                 style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}
               >
-                Replacement Status <span style={{ color: '#dc2626' }}>*</span>
+                Replacement Status <span style={{ color: 'var(--color-danger)' }}>*</span>
               </label>
               <select
                 id="correction-new-status"
@@ -211,7 +211,7 @@ export default function ResultCorrectionModal({
                 disabled={submitting}
                 className="status-select"
                 aria-required="true"
-                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--color-input-border)', background: 'var(--color-input-bg)', color: 'var(--color-text-primary)' }}
               >
                 {CORRECTION_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value} disabled={opt.value === currentStatus}>
@@ -235,7 +235,7 @@ export default function ResultCorrectionModal({
                 onChange={(e) => setNewScore(e.target.value)}
                 disabled={submitting}
                 placeholder="e.g. 78/100"
-                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--color-input-border)', background: 'var(--color-input-bg)', color: 'var(--color-text-primary)' }}
               />
             </div>
 
@@ -244,7 +244,7 @@ export default function ResultCorrectionModal({
                 htmlFor="correction-reason"
                 style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}
               >
-                Correction Reason <span style={{ color: '#dc2626' }}>*</span>
+                Correction Reason <span style={{ color: 'var(--color-danger)' }}>*</span>
               </label>
               <textarea
                 id="correction-reason"
@@ -259,10 +259,10 @@ export default function ResultCorrectionModal({
                 aria-required="true"
                 aria-invalid={Boolean(validationError)}
                 aria-describedby={validationError ? 'correction-validation-error' : undefined}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--color-input-border)', background: 'var(--color-input-bg)', color: 'var(--color-text-primary)' }}
                 required
               />
-              <span style={{ fontSize: '0.82em', color: '#64748b' }}>
+              <span style={{ fontSize: '0.82em', color: 'var(--color-text-muted)' }}>
                 Mandatory auditable reason for placement records.
               </span>
             </div>
@@ -271,12 +271,12 @@ export default function ResultCorrectionModal({
             {isRejectingPreviouslyQualified && (
               <div
                 style={{
-                  background: '#fff7ed',
-                  border: '1px solid #fdba74',
+                  background: 'var(--color-warning-light)',
+                  border: '1px solid var(--color-warning-border)',
                   borderRadius: '6px',
                   padding: '10px 14px',
                   marginBottom: '16px',
-                  color: '#9a3412',
+                  color: 'var(--color-warning-text)',
                   fontSize: '0.88em',
                 }}
               >
@@ -300,7 +300,7 @@ export default function ResultCorrectionModal({
                 type="submit"
                 className="btn-primary"
                 disabled={submitting}
-                style={{ background: '#2563eb', color: '#fff' }}
+                style={{ background: 'var(--color-primary)', color: 'var(--color-on-primary, #fff)' }}
               >
                 {submitting ? 'Applying Correction…' : 'Confirm & Apply Correction'}
               </button>
@@ -308,19 +308,19 @@ export default function ResultCorrectionModal({
           </form>
 
           {/* Historical Version Chain (T33) */}
-          <div style={{ marginTop: '24px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
-            <h4 style={{ margin: '0 0 10px', fontSize: '0.95em', color: '#334155' }}>
+          <div style={{ marginTop: '24px', borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: '0.95em', color: 'var(--color-text-primary)' }}>
               Version History & Audit Log
             </h4>
             {loadingCorrections ? (
-              <p style={{ fontSize: '0.85em', color: '#64748b' }}>Loading history…</p>
+              <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>Loading history…</p>
             ) : corrections && corrections.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {corrections.map((c) => (
                   <div
                     key={c.correctionId}
                     style={{
-                      background: '#f1f5f9',
+                      background: 'var(--color-surface-muted)',
                       borderRadius: '6px',
                       padding: '8px 12px',
                       fontSize: '0.85em',
@@ -328,18 +328,18 @@ export default function ResultCorrectionModal({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
                       <strong>Version {c.versionNumber}: {c.oldStatus} ➔ {c.newStatus}</strong>
-                      <span style={{ color: '#64748b' }}>
+                      <span style={{ color: 'var(--color-text-muted)' }}>
                         {c.createdAt ? new Date(c.createdAt).toLocaleString() : ''}
                       </span>
                     </div>
-                    <div style={{ color: '#475569' }}>
+                    <div style={{ color: 'var(--color-text-secondary)' }}>
                       <em>"{c.reason}"</em> — by {c.requestedByEmail}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ fontSize: '0.85em', color: '#64748b', margin: 0 }}>
+              <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)', margin: 0 }}>
                 Initial published result (Version 1). No previous corrections recorded.
               </p>
             )}

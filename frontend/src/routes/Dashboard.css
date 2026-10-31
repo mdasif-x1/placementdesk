@@ -1,3 +1,7 @@
+/* ==========================================================================
+   Dashboard.css — Student Candidate Dashboard (Production SaaS Refinement)
+   ========================================================================== */
+
 .student-dashboard {
   width: min(100%, 1200px);
   min-width: 0;
@@ -15,6 +19,8 @@
   gap: var(--space-4);
   min-width: 0;
   flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .student-dashboard__header > div:first-child {
@@ -23,7 +29,7 @@
 }
 
 .student-dashboard__eyebrow {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   color: var(--color-primary);
   font-size: var(--font-size-xs);
   font-weight: 700;
@@ -34,6 +40,8 @@
 .student-dashboard__header h1 {
   margin: 0;
   font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--color-text-primary);
   line-height: 1.25;
 }
@@ -46,30 +54,60 @@
   max-width: 720px;
 }
 
+.student-dashboard__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  flex-wrap: wrap;
+}
+
 .student-dashboard__refresh-btn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: 40px;
   padding: var(--space-2) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
 }
 
 .student-dashboard__refresh-btn:hover:not(:disabled) {
-  background: var(--color-bg);
-  border-color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
 }
 
 .student-dashboard__refresh-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.student-dashboard__logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.student-dashboard__logout-btn:hover {
+  background: var(--color-danger-light);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
 }
 
 /* Priority Alert Banners */
@@ -82,30 +120,31 @@
   border-radius: var(--radius-lg);
   border: 1px solid;
   flex-wrap: wrap;
+  box-shadow: var(--shadow-xs);
 }
 
 .student-dashboard__alert--urgent {
-  background: #fef2f2;
-  border-color: #fca5a5;
-  color: #991b1b;
+  background: var(--color-danger-light);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
 }
 
 .student-dashboard__alert--warning {
-  background: #fffbeb;
-  border-color: #fde68a;
-  color: #92400e;
+  background: var(--color-warning-light);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
 }
 
 .student-dashboard__alert--info {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e40af;
+  background: var(--color-info-light);
+  border-color: var(--color-info-border);
+  color: var(--color-info-text);
 }
 
 .student-dashboard__alert--success {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #166534;
+  background: var(--color-success-light);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
 }
 
 .student-dashboard__alert-left {
@@ -126,7 +165,7 @@
 .student-dashboard__alert-content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .student-dashboard__alert-content strong {
@@ -137,15 +176,15 @@
 .student-dashboard__alert-content p {
   margin: 0;
   font-size: var(--font-size-xs);
-  opacity: 0.9;
   line-height: 1.4;
+  opacity: 0.95;
 }
 
 .student-dashboard__alert-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 38px;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
@@ -154,12 +193,14 @@
   white-space: nowrap;
   cursor: pointer;
   border: 1px solid currentColor;
-  background: transparent;
-  transition: all 0.15s ease;
+  background: var(--color-surface);
+  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-xs);
 }
 
 .student-dashboard__alert-action:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--color-surface-hover);
+  box-shadow: var(--shadow-sm);
 }
 
 .student-dashboard__alert-action:focus-visible {
@@ -173,11 +214,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   background: var(--color-danger-light);
-  border: 1px solid var(--color-danger);
+  border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-lg);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
+  box-shadow: var(--shadow-xs);
 }
 
 .student-dashboard__error-content strong {
@@ -189,11 +231,11 @@
 .student-dashboard__error-content p {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
 }
 
 .student-dashboard__btn--retry {
-  min-height: 44px;
+  min-height: 38px;
   padding: var(--space-2) var(--space-4);
   background: var(--color-danger);
   color: #fff;
@@ -203,6 +245,12 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: var(--shadow-xs);
+  transition: background-color var(--transition-fast);
+}
+
+.student-dashboard__btn--retry:hover {
+  background: var(--color-danger-hover);
 }
 
 /* Skeleton Loading */
@@ -221,11 +269,12 @@
   flex-direction: column;
   gap: var(--space-4);
   min-height: 220px;
+  box-shadow: var(--shadow-xs);
 }
 
 .student-dashboard__skeleton-line {
   height: 14px;
-  background: var(--color-bg);
+  background: var(--color-surface-muted);
   border-radius: var(--radius-sm);
   animation: pd-pulse 1.5s ease-in-out infinite;
 }
@@ -242,13 +291,13 @@
 .student-dashboard__skeleton-line--btn {
   margin-top: auto;
   width: 100%;
-  height: 44px;
+  height: 40px;
   border-radius: var(--radius-md);
 }
 
 @keyframes pd-pulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 0.3; }
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0.4; }
 }
 
 /* Main Cards Grid */
@@ -266,32 +315,32 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
   min-width: 0;
+  position: relative;
 }
 
 .student-dashboard__card:hover {
   box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+  transform: translateY(-1px);
 }
 
 .student-dashboard__card--urgent {
-  border-color: #ef4444;
-  background: linear-gradient(to bottom, #fef2f2 0%, var(--color-surface) 35%);
+  border-left: 3px solid var(--color-danger);
 }
 
 .student-dashboard__card--warning {
-  border-color: #f59e0b;
-  background: linear-gradient(to bottom, #fffbeb 0%, var(--color-surface) 35%);
+  border-left: 3px solid var(--color-warning);
 }
 
 .student-dashboard__card--success {
-  border-color: #10b981;
+  border-left: 3px solid var(--color-success);
 }
 
 .student-dashboard__card--info {
-  border-color: #3b82f6;
+  border-left: 3px solid var(--color-primary);
 }
 
 /* Card Top (Icon + Badge) */
@@ -303,8 +352,8 @@
 }
 
 .student-dashboard__card-icon {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -312,66 +361,71 @@
   background: var(--color-primary-light);
   color: var(--color-primary);
   flex-shrink: 0;
+  border: 1px solid var(--color-primary-border);
 }
 
 .student-dashboard__card-icon--urgent {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--color-danger-light);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
 }
 
 .student-dashboard__card-icon--warning {
-  background: #fef3c7;
-  color: #d97706;
+  background: var(--color-warning-light);
+  color: var(--color-warning-text);
+  border-color: var(--color-warning-border);
 }
 
 .student-dashboard__card-icon--success {
-  background: #d1fae5;
-  color: #059669;
+  background: var(--color-success-light);
+  color: var(--color-success-text);
+  border-color: var(--color-success-border);
 }
 
 .student-dashboard__card-icon--info {
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  border-color: var(--color-primary-border);
 }
 
 /* Badges */
 .student-dashboard__badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.2;
   text-transform: capitalize;
 }
 
 .student-dashboard__badge--warning {
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
+  background: var(--color-warning-light);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-border);
 }
 
 .student-dashboard__badge--success {
-  background: #d1fae5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: var(--color-success-light);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-border);
 }
 
 .student-dashboard__badge--danger {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
+  background: var(--color-danger-light);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
 }
 
 .student-dashboard__badge--info {
-  background: #dbeafe;
-  color: #1e40af;
-  border: 1px solid #bfdbfe;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  border: 1px solid var(--color-primary-border);
 }
 
 .student-dashboard__badge--neutral {
-  background: var(--color-bg);
+  background: var(--color-surface-muted);
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
 }
@@ -398,6 +452,7 @@
   font-weight: 700;
   color: var(--color-text-primary);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .student-dashboard__card-description {
@@ -426,11 +481,10 @@
 
 .student-dashboard__progress-bar {
   width: 100%;
-  height: 8px;
-  background: var(--color-bg);
-  border-radius: 999px;
+  height: 6px;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-full);
   overflow: hidden;
-  border: 1px solid var(--color-border);
 }
 
 .student-dashboard__progress-fill {
@@ -443,16 +497,16 @@
 .student-dashboard__checklist-hints {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-1-5);
 }
 
 .student-dashboard__checklist-tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background: var(--color-surface-muted);
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
   border: 1px solid var(--color-border);
@@ -465,7 +519,7 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   font-size: var(--font-size-xs);
   color: var(--color-text-primary);
@@ -473,34 +527,34 @@
 
 .student-dashboard__detail-pill svg {
   flex-shrink: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .student-dashboard__detail-pill--urgent {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #b91c1c;
+  background: var(--color-danger-light);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
 }
 
 .student-dashboard__detail-pill--urgent svg {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 .student-dashboard__detail-pill--warning {
-  background: #fffbeb;
-  border-color: #fde68a;
-  color: #b45309;
+  background: var(--color-warning-light);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning-text);
 }
 
 .student-dashboard__detail-pill--warning svg {
-  color: #d97706;
+  color: var(--color-warning);
 }
 
 /* Card Footer & Action Button */
 .student-dashboard__card-footer {
   margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .student-dashboard__action-btn {
@@ -509,7 +563,7 @@
   justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
-  min-height: 44px;
+  min-height: 40px;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-primary);
@@ -518,12 +572,14 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.15s ease;
-  border: none;
+  transition: all var(--transition-fast);
+  border: 1px solid var(--color-primary-dark);
+  box-shadow: var(--shadow-xs);
 }
 
 .student-dashboard__action-btn:hover {
   background: var(--color-primary-hover);
+  box-shadow: var(--shadow-sm);
 }
 
 .student-dashboard__action-btn:focus-visible {
@@ -532,25 +588,26 @@
 }
 
 .student-dashboard__action-btn--urgent {
-  background: #dc2626;
+  background: var(--color-danger);
+  border-color: var(--color-danger-hover);
 }
 
 .student-dashboard__action-btn--urgent:hover {
-  background: #b91c1c;
+  background: var(--color-danger-hover);
 }
 
 .student-dashboard__action-btn--secondary {
   background: var(--color-surface);
   color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
 }
 
 .student-dashboard__action-btn--secondary:hover {
-  background: var(--color-bg);
-  border-color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
 }
 
-/* Responsive Viewports (360px, 390px, 768px, 1024px, 1366px) */
+/* Responsive Viewports */
 @media (max-width: 1024px) {
   .student-dashboard__grid {
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

@@ -68,10 +68,10 @@ export default function RoundPublicationPreviewModal({
               className="preview-warnings-box"
               role="alert"
               id="preview-error-box"
-              style={{ background: '#fef2f2', borderColor: '#fca5a5' }}
+              style={{ background: 'var(--color-danger-light)', borderColor: 'var(--color-danger-border)' }}
             >
-              <div className="warning-title" style={{ color: '#991b1b' }}>⚠️ Publication Error:</div>
-              <p style={{ margin: '4px 0 0', color: '#b91c1c' }}>{error}</p>
+              <div className="warning-title" style={{ color: 'var(--color-danger-text)' }}>⚠️ Publication Error:</div>
+              <p style={{ margin: '4px 0 0', color: 'var(--color-danger-text)' }}>{error}</p>
             </div>
           )}
 

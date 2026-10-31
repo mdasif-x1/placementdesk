@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UnsavedChangesProvider } from './context/UnsavedChangesContext';
 import AppShell from './components/AppShell/AppShell';
@@ -51,9 +52,10 @@ function LoginPage() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <UnsavedChangesProvider>
-          <AppShell>
+      <ThemeProvider>
+        <AuthProvider>
+          <UnsavedChangesProvider>
+            <AppShell>
             <Routes>
               <Route path="/register" element={<RegisterForm />} />
 
@@ -268,7 +270,8 @@ function App() {
           </AppShell>
         </UnsavedChangesProvider>
       </AuthProvider>
-    </BrowserRouter>
+    </ThemeProvider>
+  </BrowserRouter>
   );
 }
 

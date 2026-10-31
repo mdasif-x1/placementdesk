@@ -1,5 +1,9 @@
+/* ==========================================================================
+   StudentAcademicPage — Production Candidate Academic Records Styles
+   ========================================================================== */
+
 .student-academics {
-  width: min(100%, 900px);
+  width: min(100%, 920px);
   margin: 0 auto;
   display: grid;
   gap: var(--space-6);
@@ -10,146 +14,171 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .student-academics__header h1 {
   margin: 0;
   font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
 }
 
 .student-academics__header > div > p:last-child {
   max-width: 620px;
   margin: var(--space-2) 0 0;
   color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
 .student-academics__eyebrow {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   color: var(--color-primary);
   font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .student-academics__status {
   flex: 0 0 auto;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 999px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
 }
 
 .student-academics__status--pending_verification {
   background: var(--color-warning-light);
-  color: var(--color-warning);
+  color: var(--color-warning-text);
+  border-color: var(--color-warning-border);
 }
 
 .student-academics__status--verified {
   background: var(--color-success-light);
-  color: var(--color-success);
+  color: var(--color-success-text);
+  border-color: var(--color-success-border);
 }
 
 .student-academics__status--rejected {
   background: var(--color-danger-light);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
 }
 
 .student-academics__rejection,
 .student-academics__notice,
 .student-academics__error {
   margin: 0;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
   line-height: 1.5;
+  font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
+  box-shadow: var(--shadow-xs);
 }
 
 .student-academics__rejection {
-  border: 1px solid var(--color-danger);
+  border: 1px solid var(--color-danger-border);
   background: var(--color-danger-light);
   color: var(--color-text-primary);
 }
 
 .student-academics__rejection h2 {
-  margin: 0;
-  color: var(--color-danger);
+  margin: 0 0 var(--space-1);
+  color: var(--color-danger-text);
   font-size: var(--font-size-base);
+  font-weight: 700;
 }
 
 .student-academics__rejection p {
-  margin: var(--space-2) 0 0;
+  margin: 0;
+  color: var(--color-danger-text);
 }
 
 .student-academics__notice {
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--color-primary-border);
   background: var(--color-primary-light);
-  color: var(--color-text-primary);
+  color: var(--color-primary-dark);
 }
 
 .student-academics__error {
-  border: 1px solid var(--color-danger);
+  border: 1px solid var(--color-danger-border);
   background: var(--color-danger-light);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
+  font-weight: 500;
 }
 
 .student-academics__form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5);
   padding: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .student-academics__form label {
   display: grid;
-  gap: var(--space-2);
-  color: var(--color-text-primary);
+  gap: var(--space-1-5);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .student-academics__form input {
   width: 100%;
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font: inherit;
+  font-size: var(--font-size-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .student-academics__form input:focus-visible {
   outline: none;
+  border-color: var(--color-primary);
   box-shadow: var(--focus-ring);
 }
 
 .student-academics__form input:disabled {
-  background: var(--color-bg);
+  background: var(--color-surface-muted);
   color: var(--color-text-secondary);
+  border-color: var(--color-border);
   cursor: not-allowed;
 }
 
 .student-academics__form button {
   grid-column: 1 / -1;
   justify-self: start;
-  min-height: 44px;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary);
+  min-height: 42px;
+  padding: var(--space-2-5) var(--space-5);
+  border: 1px solid var(--color-primary-dark);
   border-radius: var(--radius-md);
   background: var(--color-primary);
   color: #ffffff;
   font: inherit;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
 }
 
-.student-academics__form button:hover {
+.student-academics__form button:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  box-shadow: var(--shadow-sm);
 }
 
 .student-academics__form button:focus-visible {
@@ -159,12 +188,16 @@
 
 .student-academics__form button:disabled {
   cursor: not-allowed;
-  opacity: 0.65;
+  opacity: 0.6;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .student-academics__header {
     flex-direction: column;
+  }
+
+  .student-academics__status {
+    align-self: flex-start;
   }
 
   .student-academics__form {

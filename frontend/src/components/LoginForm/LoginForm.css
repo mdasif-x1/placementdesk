@@ -1,24 +1,32 @@
+/* ==========================================================================
+   LoginForm — Production Auth Card Styles
+   ========================================================================== */
+
 .login-form {
-  max-width: 400px;
+  width: min(100%, 420px);
   margin: 0 auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8) var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  box-shadow: var(--shadow-lg);
 }
 
 .login-form h2 {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
 }
 
 .login-form__field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-1-5);
 }
 
 .login-form__field label {
@@ -28,11 +36,18 @@
 }
 
 .login-form__field input {
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-sm);
   min-height: 44px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.login-form__field input:hover {
+  border-color: var(--color-border-strong);
 }
 
 .login-form__field input:focus-visible {
@@ -41,28 +56,47 @@
   border-color: var(--color-primary);
 }
 
+.login-form__field input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+  box-shadow: var(--focus-ring-danger);
+}
+
 .login-form__server-error {
   background: var(--color-danger-light);
-  color: var(--color-danger);
-  padding: var(--space-3);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger-text);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .login-form button {
-  padding: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   background: var(--color-primary);
-  color: white;
-  border: none;
+  color: #ffffff;
+  border: 1px solid var(--color-primary-dark);
   border-radius: var(--radius-md);
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
   min-height: 44px;
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .login-form button:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.login-form button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .login-form button:disabled {

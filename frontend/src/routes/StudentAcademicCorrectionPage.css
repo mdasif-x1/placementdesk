@@ -1,3 +1,7 @@
+/* ==========================================================================
+   StudentAcademicCorrectionPage — Production Candidate Academic Correction Styles
+   ========================================================================== */
+
 .academic-correction {
   width: min(100%, 1120px);
   margin: 0 auto;
@@ -5,24 +9,34 @@
   gap: var(--space-6);
 }
 
+.academic-correction__header {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
 .academic-correction__header h1 {
   margin: 0;
   font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
 }
 
 .academic-correction__header > p:last-child {
   max-width: 720px;
   margin: var(--space-2) 0 0;
   color: var(--color-text-secondary);
-  line-height: 1.6;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
 }
 
 .academic-correction__eyebrow {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   color: var(--color-primary);
   font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .academic-correction__card {
@@ -31,17 +45,22 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .academic-correction__card h2 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--font-size-xl);
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
 }
 
 .academic-correction__card > p {
   color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.5;
+  margin: 0 0 var(--space-4);
 }
 
 .academic-correction__values {
@@ -53,20 +72,25 @@
 
 .academic-correction__values > div {
   min-width: 0;
-  padding: var(--space-3);
-  background: var(--color-bg);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
 }
 
 .academic-correction__values dt {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .academic-correction__values dd {
   margin: var(--space-1) 0 0;
   color: var(--color-text-primary);
   font-weight: 600;
+  font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
 }
 
@@ -78,45 +102,50 @@
 
 .academic-correction form label {
   display: grid;
-  gap: var(--space-2);
-  color: var(--color-text-primary);
+  gap: var(--space-1-5);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .academic-correction input,
 .academic-correction textarea {
   width: 100%;
-  min-height: 44px;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font: inherit;
+  font-size: var(--font-size-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .academic-correction textarea {
   min-height: 112px;
   resize: vertical;
+  line-height: 1.5;
 }
 
 .academic-correction input:focus-visible,
 .academic-correction textarea:focus-visible,
 .academic-correction__submit:focus-visible {
   outline: none;
+  border-color: var(--color-primary);
   box-shadow: var(--focus-ring);
 }
 
 .academic-correction input:disabled,
 .academic-correction textarea:disabled {
-  background: var(--color-bg);
+  background: var(--color-surface-muted);
   color: var(--color-text-muted);
+  border-color: var(--color-border);
   cursor: not-allowed;
 }
 
 .academic-correction form label small {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-weight: 400;
 }
@@ -138,24 +167,30 @@
 
 .academic-correction__comparison h3 {
   margin: 0 0 var(--space-3);
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
 }
 
 .academic-correction__submit {
-  min-height: 44px;
+  min-height: 42px;
   margin-top: var(--space-6);
-  padding: var(--space-3) var(--space-4);
-  border: 0;
+  padding: var(--space-2-5) var(--space-5);
+  border: 1px solid var(--color-primary-dark);
   border-radius: var(--radius-md);
   background: var(--color-primary);
   color: #fff;
   font: inherit;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
 }
 
 .academic-correction__submit:hover:not(:disabled) {
   background: var(--color-primary-hover);
+  box-shadow: var(--shadow-sm);
 }
 
 .academic-correction__submit:disabled {
@@ -167,30 +202,36 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
   line-height: 1.5;
+  font-weight: 500;
 }
 
 .academic-correction__message--error {
-  border: 1px solid var(--color-danger);
+  border: 1px solid var(--color-danger-border);
   background: var(--color-danger-light);
+  color: var(--color-danger-text);
 }
 
 .academic-correction__message--success {
-  border: 1px solid var(--color-success);
+  border: 1px solid var(--color-success-border);
   background: var(--color-success-light);
+  color: var(--color-success-text);
 }
 
 .academic-correction__timeline {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin: 0;
-  padding: 0 0 0 var(--space-6);
+  padding: 0 0 0 var(--space-5);
 }
 
 .academic-correction__timeline li {
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
 }
 
 .academic-correction__timeline li::marker {
@@ -207,31 +248,36 @@
 
 .academic-correction__timeline li > p {
   color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
+  margin: var(--space-2) 0 0;
 }
 
 .academic-correction__status {
   flex: 0 0 auto;
-  padding: var(--space-1) var(--space-2);
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .academic-correction__status--pending {
   background: var(--color-warning-light);
-  color: var(--color-warning);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-border);
 }
 
 .academic-correction__status--approved {
   background: var(--color-success-light);
-  color: var(--color-success);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-border);
 }
 
 .academic-correction__status--rejected {
   background: var(--color-danger-light);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
 }
 
 @media (max-width: 700px) {
@@ -257,5 +303,9 @@
   .academic-correction__timeline-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .academic-correction__submit {
+    width: 100%;
   }
 }

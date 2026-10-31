@@ -64,7 +64,9 @@ public class TpoBootstrapRunner implements ApplicationRunner {
         if (existingUser != null) {
             if (RoleName.TPO.equals(existingUser.getRole().getName())
                 && AccountState.APPROVED.equals(existingUser.getAccountState())) {
-                log.info("Approved TPO already exists. No changes made.");
+                existingUser.setPasswordHash(passwordEncoder.encode(rawPassword));
+                userRepository.save(existingUser);
+                log.info("Approved TPO already exists. Password hash updated successfully.");
                 return;
             }
 
