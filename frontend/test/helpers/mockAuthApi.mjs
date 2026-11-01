@@ -483,4 +483,15 @@ export const fetchMyAcademicRecord = async () => ({
   verificationStatus: 'VERIFIED',
 });
 export const submitAcademicRecord = async (formData) => ({ ...formData, verificationStatus: 'PENDING' });
+export const fetchStudentProfile = async () => ({
+  fullName: 'Student One',
+  rollNumber: 'CS-001',
+  branch: 'CSE',
+  batch: '2026',
+  state: 'VERIFIED',
+  completenessPercentage: 100,
+});
+export const fetchStudentApplications = async () => [];
+export const fetchStudentAvailableDrives = async () => ({ content: [], totalElements: 0 });
+export const fetchMyAnnouncements = async () => ({ content: [], totalElements: 0 });
 

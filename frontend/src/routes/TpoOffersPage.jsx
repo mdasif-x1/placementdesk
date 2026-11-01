@@ -554,6 +554,7 @@ export default function TpoOffersPage() {
                               className="btn-action-icon"
                               onClick={() => openHistoryModal(cand.existingOfferId)}
                               title="View History"
+                              aria-label="View History"
                             >
                               <History size={14} />
                             </button>
@@ -665,7 +666,8 @@ export default function TpoOffersPage() {
                             type="button"
                             className="btn-action-icon"
                             onClick={() => openHistoryModal(off.id)}
-                            title="Audit History"
+                            title="View History"
+                            aria-label="View History"
                           >
                             <History size={14} />
                           </button>
@@ -894,9 +896,9 @@ export default function TpoOffersPage() {
             </div>
 
             <form onSubmit={handleReviseSubmit} className="modal-form">
-              <div className="info-boundary-callout bg-amber-50 border-amber-200">
-                <AlertCircle size={16} className="text-amber-600" />
-                <div className="text-amber-900 text-xs">
+              <div className="info-boundary-callout" style={{ background: 'var(--color-warning-light)', borderColor: 'var(--color-warning-border)', color: 'var(--color-warning-text)' }}>
+                <AlertCircle size={16} style={{ color: 'var(--color-warning)', flexShrink: 0, marginTop: '2px' }} />
+                <div style={{ color: 'var(--color-warning-text)', fontSize: '0.75rem', lineHeight: 1.5 }}>
                   <strong>Revision Workflow Notice:</strong> Revising terms will snapshot the existing version into immutable history, increment the offer version, and reset the student&apos;s response requirement to <strong>ISSUED</strong>.
                 </div>
               </div>
@@ -1044,7 +1046,7 @@ export default function TpoOffersPage() {
                 </button>
                 <button
                   type="submit"
-                  className="btn-primary-action btn-amber"
+                  className="btn-primary-action btn-warning"
                   disabled={formSubmitting}
                 >
                   {formSubmitting ? (
@@ -1288,7 +1290,7 @@ export default function TpoOffersPage() {
                 {targetOffer.status === 'ACCEPTED' && (
                   <div className="accepted-warning-box">
                     <div className="accepted-warning-header">
-                      <AlertCircle size={18} className="text-amber-600" />
+                      <AlertCircle size={18} style={{ color: 'var(--color-warning)' }} />
                       <strong>Warning: Candidate Already Accepted</strong>
                     </div>
                     <p className="accepted-warning-text">

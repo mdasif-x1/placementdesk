@@ -24,128 +24,152 @@ import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
 import { fetchUnreadNotificationCount } from '../../api/authApi';
 import NotificationCenter from '../NotificationCenter/NotificationCenter';
 import ThemeSwitcher from '../ThemeSwitcher/ThemeSwitcher';
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import './AppShell.css';
 
 const NAV_ITEMS = [
+  // Student items
   {
     label: 'Dashboard',
     path: '/dashboard',
     icon: LayoutDashboard,
     roles: ['STUDENT'],
+    group: 'Overview',
   },
   {
     label: 'My profile',
     path: '/profile',
     icon: UserRound,
     roles: ['STUDENT'],
-  },
-  {
-    label: 'My resumes',
-    path: '/resumes',
-    icon: FileText,
-    roles: ['STUDENT'],
+    group: 'Overview',
   },
   {
     label: 'Available drives',
     path: '/drives',
     icon: BriefcaseBusiness,
     roles: ['STUDENT'],
+    group: 'Placements',
   },
   {
     label: 'My applications',
     path: '/applications',
     icon: ClipboardCheck,
     roles: ['STUDENT'],
+    group: 'Placements',
   },
   {
     label: 'My schedules',
     path: '/schedules',
     icon: Calendar,
     roles: ['STUDENT'],
+    group: 'Placements',
   },
   {
     label: 'My offers',
     path: '/offers',
     icon: Award,
     roles: ['STUDENT'],
+    group: 'Placements',
+  },
+  {
+    label: 'My resumes',
+    path: '/resumes',
+    icon: FileText,
+    roles: ['STUDENT'],
+    group: 'Placements',
   },
   {
     label: 'Academic record',
     path: '/academics',
     icon: GraduationCap,
     roles: ['STUDENT'],
+    group: 'Academics',
   },
   {
     label: 'Academic corrections',
     path: '/academic-corrections',
     icon: FileText,
     roles: ['STUDENT'],
+    group: 'Academics',
   },
+
+  // TPO items
   {
     label: 'Dashboard',
     path: '/tpo/dashboard',
     icon: LayoutDashboard,
     roles: ['TPO'],
-  },
-  {
-    label: 'Students',
-    path: '/admin/students',
-    icon: Users,
-    roles: ['TPO'],
+    group: 'Overview',
   },
   {
     label: 'Companies',
     path: '/tpo/companies',
     icon: Building2,
     roles: ['TPO'],
+    group: 'Recruitment',
   },
   {
     label: 'Drive Drafts',
     path: '/tpo/drive-drafts',
     icon: BriefcaseBusiness,
     roles: ['TPO'],
-  },
-  {
-    label: 'Announcements',
-    path: '/tpo/announcements',
-    icon: Megaphone,
-    roles: ['TPO'],
+    group: 'Recruitment',
   },
   {
     label: 'Scheduling',
     path: '/tpo/scheduling',
     icon: Calendar,
     roles: ['TPO'],
+    group: 'Recruitment',
   },
   {
     label: 'Placement-Day Board',
     path: '/tpo/placement-day',
     icon: ClipboardList,
     roles: ['TPO'],
-  },
-  {
-    label: 'Reliability Queue',
-    path: '/tpo/failed-work',
-    icon: ShieldAlert,
-    roles: ['TPO'],
+    group: 'Recruitment',
   },
   {
     label: 'Placement Offers',
     path: '/tpo/offers',
     icon: Award,
     roles: ['TPO'],
+    group: 'Recruitment',
+  },
+  {
+    label: 'Students',
+    path: '/admin/students',
+    icon: Users,
+    roles: ['TPO'],
+    group: 'Students & Records',
   },
   {
     label: 'Academic review',
     path: '/admin/academics',
     icon: GraduationCap,
     roles: ['TPO'],
+    group: 'Students & Records',
   },
   {
     label: 'Academic corrections',
     path: '/admin/academic-corrections',
     icon: ClipboardCheck,
     roles: ['TPO'],
+    group: 'Students & Records',
+  },
+  {
+    label: 'Announcements',
+    path: '/tpo/announcements',
+    icon: Megaphone,
+    roles: ['TPO'],
+    group: 'Operations',
+  },
+  {
+    label: 'Reliability Queue',
+    path: '/tpo/failed-work',
+    icon: ShieldAlert,
+    roles: ['TPO'],
+    group: 'Operations',
   },
 ];
 
@@ -153,6 +177,7 @@ export default function AppShell({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingNavPath, setPendingNavPath] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -173,11 +198,8 @@ export default function AppShell({ children }) {
   function handleNavigation(path) {
     const changingPage = location.pathname !== path;
 
-    if (
-      changingPage &&
-      hasUnsavedChanges &&
-      !window.confirm('You have unsaved profile changes. Leave this page?')
-    ) {
+    if (changingPage && hasUnsavedChanges) {
+      setPendingNavPath(path);
       return;
     }
 
@@ -194,21 +216,39 @@ export default function AppShell({ children }) {
   }
 
   function renderNavigation() {
-    return visibleNavItems.map(({ label, path, icon: Icon }) => {
-      const active = isItemActive(path);
-      return (
-        <button
-          key={path}
-          type="button"
-          className={`app-shell__nav-item ${active ? 'app-shell__nav-item--active' : ''}`}
-          aria-current={active ? 'page' : undefined}
-          onClick={() => handleNavigation(path)}
-        >
-          <Icon size={18} strokeWidth={active ? 2.2 : 1.75} className="app-shell__nav-icon" />
-          <span>{label}</span>
-        </button>
-      );
+    const groups = [];
+    visibleNavItems.forEach((item) => {
+      const gName = item.group || 'Navigation';
+      let groupObj = groups.find((g) => g.name === gName);
+      if (!groupObj) {
+        groupObj = { name: gName, items: [] };
+        groups.push(groupObj);
+      }
+      groupObj.items.push(item);
     });
+
+    return groups.map((group) => (
+      <div key={group.name} className="app-shell__nav-group">
+        <div className="app-shell__nav-section-title">{group.name}</div>
+        <div className="app-shell__nav-group-items">
+          {group.items.map(({ label, path, icon: Icon }) => {
+            const active = isItemActive(path);
+            return (
+              <button
+                key={path}
+                type="button"
+                className={`app-shell__nav-item ${active ? 'app-shell__nav-item--active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleNavigation(path)}
+              >
+                <Icon size={16} strokeWidth={active ? 2.2 : 1.75} className="app-shell__nav-icon" />
+                <span className="app-shell__nav-label">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    ));
   }
 
   // Public / Logged-out layout (Login, Register, Password Reset)
@@ -218,9 +258,9 @@ export default function AppShell({ children }) {
         <header className="app-shell__public-header">
           <div className="app-shell__brand-group">
             <div className="app-shell__brand-badge">
-              <GraduationCap size={20} strokeWidth={2.2} />
+              <GraduationCap size={18} strokeWidth={2.2} />
             </div>
-            <div>
+            <div className="app-shell__brand-info">
               <span className="app-shell__brand-title">PlacementDesk</span>
               <span className="app-shell__brand-tag">Campus Management</span>
             </div>
@@ -232,14 +272,14 @@ export default function AppShell({ children }) {
     );
   }
 
-  const roleLabel = user.role === 'TPO' ? 'TPO Officer' : 'Student Candidate';
+  const roleLabel = user.role === 'TPO' ? 'TPO Workspace' : 'Student Portal';
 
   return (
     <div className="app-shell">
       <aside className="app-shell__sidebar">
         <div className="app-shell__brand">
           <div className="app-shell__brand-badge">
-            <GraduationCap size={20} strokeWidth={2.2} />
+            <GraduationCap size={18} strokeWidth={2.2} />
           </div>
           <div className="app-shell__brand-info">
             <span className="app-shell__brand-title">PlacementDesk</span>
@@ -248,27 +288,26 @@ export default function AppShell({ children }) {
         </div>
 
         <nav className="app-shell__nav" aria-label="Main Navigation">
-          <div className="app-shell__nav-section-title">Navigation</div>
           {renderNavigation()}
           {user.role === 'STUDENT' && (
-            <button
-              type="button"
-              className="app-shell__nav-item notification-nav-trigger"
-              onClick={() => setNotificationsOpen(true)}
-              aria-label="Open notifications"
-            >
-              <div className="nav-icon-wrapper">
-                <Bell size={18} strokeWidth={1.75} />
-                {unreadCount > 0 && <span className="nav-unread-dot" />}
-              </div>
-              <span>Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}</span>
-            </button>
+            <div className="app-shell__nav-group app-shell__nav-group--system">
+              <button
+                type="button"
+                className="app-shell__nav-item notification-nav-trigger"
+                onClick={() => setNotificationsOpen(true)}
+                aria-label="Open notifications"
+              >
+                <div className="nav-icon-wrapper">
+                  <Bell size={16} strokeWidth={1.75} className="app-shell__nav-icon" />
+                  {unreadCount > 0 && <span className="nav-unread-dot" />}
+                </div>
+                <span className="app-shell__nav-label">
+                  Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
+                </span>
+              </button>
+            </div>
           )}
         </nav>
-
-        <div className="app-shell__sidebar-theme">
-          <ThemeSwitcher showLabel />
-        </div>
 
         <div className="app-shell__sidebar-footer">
           <div className="app-shell__user-profile">
@@ -280,15 +319,18 @@ export default function AppShell({ children }) {
               <span className="app-shell__user-role">{user.role}</span>
             </div>
           </div>
-          <button
-            type="button"
-            className="app-shell__logout-btn"
-            onClick={logout}
-            title="Log out"
-            aria-label="Log out of application"
-          >
-            <LogOut size={16} />
-          </button>
+          <div className="app-shell__footer-actions">
+            <ThemeSwitcher />
+            <button
+              type="button"
+              className="app-shell__logout-btn"
+              onClick={logout}
+              title="Log out"
+              aria-label="Log out of application"
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -300,12 +342,12 @@ export default function AppShell({ children }) {
           aria-label="Toggle menu"
           aria-expanded={mobileNavOpen}
         >
-          {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
+          {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
 
         <div className="app-shell__brand app-shell__brand--mobile">
           <div className="app-shell__brand-badge">
-            <GraduationCap size={18} strokeWidth={2.2} />
+            <GraduationCap size={16} strokeWidth={2.2} />
           </div>
           <span className="app-shell__brand-title">PlacementDesk</span>
         </div>
@@ -319,7 +361,7 @@ export default function AppShell({ children }) {
               onClick={() => setNotificationsOpen(true)}
               aria-label="Open notifications"
             >
-              <Bell size={18} />
+              <Bell size={17} />
               {unreadCount > 0 && <span className="bell-badge">{unreadCount}</span>}
             </button>
           )}
@@ -334,8 +376,15 @@ export default function AppShell({ children }) {
             aria-label="Mobile Navigation"
           >
             <div className="app-shell__mobile-nav-header">
-              <span className="app-shell__user-email">{user.email}</span>
-              <span className="app-shell__user-role">{user.role}</span>
+              <div className="app-shell__user-profile">
+                <div className="app-shell__user-avatar" aria-hidden="true">
+                  {user.email ? user.email.charAt(0).toUpperCase() : 'U'}
+                </div>
+                <div className="app-shell__user-meta">
+                  <span className="app-shell__user-email">{user.email}</span>
+                  <span className="app-shell__user-role">{user.role}</span>
+                </div>
+              </div>
             </div>
             {renderNavigation()}
             <div className="app-shell__mobile-theme">
@@ -346,7 +395,7 @@ export default function AppShell({ children }) {
               className="app-shell__nav-item app-shell__nav-item--logout"
               onClick={logout}
             >
-              <LogOut size={18} />
+              <LogOut size={16} />
               <span>Log out</span>
             </button>
           </nav>
@@ -367,6 +416,22 @@ export default function AppShell({ children }) {
           }}
         />
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingNavPath)}
+        title="Unsaved Changes"
+        message="You have unsaved changes that will be lost if you leave this page. Are you sure you want to proceed?"
+        confirmLabel="Leave Page"
+        cancelLabel="Stay on Page"
+        isDestructive
+        onConfirm={() => {
+          const next = pendingNavPath;
+          setPendingNavPath(null);
+          navigate(next);
+          setMobileNavOpen(false);
+        }}
+        onCancel={() => setPendingNavPath(null)}
+      />
     </div>
   );
 }

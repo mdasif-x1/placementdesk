@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
+  History,
+  FileCheck2,
+  Clock,
+  AlertTriangle,
+  CheckCircle2,
+  Send,
+  FileText,
+  UserCheck,
+} from 'lucide-react';
+import {
   fetchMyAcademicCorrectionHistory,
   fetchMyAcademicRecord,
   requestAcademicCorrection,
@@ -46,7 +56,7 @@ function AcademicValues({ values }) {
   return (
     <dl className="academic-correction__values">
       {VALUE_LABELS.map(([key, label]) => (
-        <div key={key}>
+        <div key={key} className="academic-correction__value-item">
           <dt>{label}</dt>
           <dd>{formatValue(values?.[key])}</dd>
         </div>
@@ -70,6 +80,7 @@ function toForm(record) {
 export default function StudentAcademicCorrectionPage() {
   const [record, setRecord] = useState(null);
   const [history, setHistory] = useState([]);
+  const [showHistory, setShowHistory] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -154,30 +165,41 @@ export default function StudentAcademicCorrectionPage() {
   }
 
   if (loading) {
-    return <p aria-live="polite">Loading academic correction details…</p>;
+    return (
+      <main className="academic-correction academic-correction--loading">
+        <p aria-live="polite">
+          <Clock size={20} className="spin" aria-hidden="true" />
+          <span>Loading academic correction details…</span>
+        </p>
+      </main>
+    );
   }
 
   return (
     <main className="academic-correction">
+      {/* 1. Executive Header */}
       <header className="academic-correction__header">
-        <p className="academic-correction__eyebrow">ACADEMIC RECORD</p>
-        <h1>Request an academic correction</h1>
-        <p>
-          Your verified academic values stay active until the TPO approves a
-          correction request.
-        </p>
+        <div>
+          <h1>Academic Corrections</h1>
+          <p>
+            Submit verified score updates with justification for placement office review and audit.
+          </p>
+        </div>
       </header>
 
+      {/* 2. Global Feedback Alerts */}
       {error && (
-        <p className="academic-correction__message academic-correction__message--error" role="alert">
-          {error}
-        </p>
+        <div className="academic-correction__message academic-correction__message--error" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>{error}</span>
+        </div>
       )}
 
       {notice && (
-        <p className="academic-correction__message academic-correction__message--success" role="status">
-          {notice}
-        </p>
+        <div className="academic-correction__message academic-correction__message--success" role="status">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>{notice}</span>
+        </div>
       )}
 
       {!record && (
@@ -199,25 +221,43 @@ export default function StudentAcademicCorrectionPage() {
 
       {record?.status === 'VERIFIED' && (
         <>
-          <section className="academic-correction__card">
-            <h2>Current verified values</h2>
+          {/* Current Verified Values */}
+          <section className="academic-correction__card" aria-label="Current verified values">
+            <div className="academic-correction__card-header">
+              <FileCheck2 size={20} className="academic-correction__card-icon" aria-hidden="true" />
+              <div>
+                <h2>Current verified values</h2>
+                <p>These values are currently applied to your placement drive eligibility checks.</p>
+              </div>
+            </div>
             <AcademicValues values={record} />
           </section>
 
-          <section className="academic-correction__card">
-            <h2>Proposed corrected values</h2>
+          {/* Proposed Corrected Values Form */}
+          <section className="academic-correction__card" aria-label="Proposed correction form">
+            <div className="academic-correction__card-header">
+              <FileText size={20} className="academic-correction__card-icon" aria-hidden="true" />
+              <div>
+                <h2>Proposed corrected values</h2>
+                <p>Enter the revised figures and provide a clear justification for the TPO review team.</p>
+              </div>
+            </div>
 
             {hasPendingRequest && (
-              <p className="academic-correction__message" role="status">
-                A correction request is already waiting for TPO review.
-              </p>
+              <div className="academic-correction__message academic-correction__message--pending" role="status">
+                <Clock size={16} aria-hidden="true" />
+                <span>A correction request is already waiting for TPO review. You cannot submit another until it is resolved.</span>
+              </div>
             )}
 
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit} className="academic-correction__form">
               <div className="academic-correction__form-grid">
-                <label>
-                  Proposed 10th percentage
+                <div className="academic-correction__field">
+                  <label htmlFor="proposed-tenth">
+                    Proposed 10th percentage
+                  </label>
                   <input
+                    id="proposed-tenth"
                     name="proposedTenthPercentage"
                     type="number"
                     min="0"
@@ -227,12 +267,16 @@ export default function StudentAcademicCorrectionPage() {
                     value={form.proposedTenthPercentage}
                     onChange={handleChange}
                     disabled={!canRequestCorrection || saving}
+                    placeholder="e.g. 85.50"
                   />
-                </label>
+                </div>
 
-                <label>
-                  Proposed 12th percentage
+                <div className="academic-correction__field">
+                  <label htmlFor="proposed-twelfth">
+                    Proposed 12th percentage
+                  </label>
                   <input
+                    id="proposed-twelfth"
                     name="proposedTwelfthPercentage"
                     type="number"
                     min="0"
@@ -242,12 +286,16 @@ export default function StudentAcademicCorrectionPage() {
                     value={form.proposedTwelfthPercentage}
                     onChange={handleChange}
                     disabled={!canRequestCorrection || saving}
+                    placeholder="e.g. 82.00"
                   />
-                </label>
+                </div>
 
-                <label>
-                  Proposed diploma percentage
+                <div className="academic-correction__field">
+                  <label htmlFor="proposed-diploma">
+                    Proposed diploma percentage
+                  </label>
                   <input
+                    id="proposed-diploma"
                     name="proposedDiplomaPercentage"
                     type="number"
                     min="0"
@@ -256,13 +304,17 @@ export default function StudentAcademicCorrectionPage() {
                     value={form.proposedDiplomaPercentage}
                     onChange={handleChange}
                     disabled={!canRequestCorrection || saving}
+                    placeholder="Leave blank if diploma does not apply"
                   />
                   <small>Leave blank if diploma does not apply.</small>
-                </label>
+                </div>
 
-                <label>
-                  Proposed CGPA
+                <div className="academic-correction__field">
+                  <label htmlFor="proposed-cgpa">
+                    Proposed CGPA
+                  </label>
                   <input
+                    id="proposed-cgpa"
                     name="proposedCgpa"
                     type="number"
                     min="0"
@@ -272,12 +324,16 @@ export default function StudentAcademicCorrectionPage() {
                     value={form.proposedCgpa}
                     onChange={handleChange}
                     disabled={!canRequestCorrection || saving}
+                    placeholder="e.g. 8.24"
                   />
-                </label>
+                </div>
 
-                <label>
-                  Proposed backlog count
+                <div className="academic-correction__field">
+                  <label htmlFor="proposed-backlogs">
+                    Proposed backlog count
+                  </label>
                   <input
+                    id="proposed-backlogs"
                     name="proposedBacklogCount"
                     type="number"
                     min="0"
@@ -286,12 +342,16 @@ export default function StudentAcademicCorrectionPage() {
                     value={form.proposedBacklogCount}
                     onChange={handleChange}
                     disabled={!canRequestCorrection || saving}
+                    placeholder="0"
                   />
-                </label>
+                </div>
 
-                <label>
-                  Proposed gap years
+                <div className="academic-correction__field">
+                  <label htmlFor="proposed-gap">
+                    Proposed gap years
+                  </label>
                   <input
+                    id="proposed-gap"
                     name="proposedGapYears"
                     type="number"
                     min="0"
@@ -300,13 +360,17 @@ export default function StudentAcademicCorrectionPage() {
                     value={form.proposedGapYears}
                     onChange={handleChange}
                     disabled={!canRequestCorrection || saving}
+                    placeholder="0"
                   />
-                </label>
+                </div>
               </div>
 
-              <label className="academic-correction__reason">
-                Reason for correction
+              <div className="academic-correction__reason-field">
+                <label htmlFor="correction-reason">
+                  Reason for correction <span className="req">*</span>
+                </label>
                 <textarea
+                  id="correction-reason"
                   name="correctionReason"
                   rows="4"
                   maxLength="1000"
@@ -314,78 +378,109 @@ export default function StudentAcademicCorrectionPage() {
                   value={form.correctionReason}
                   onChange={handleChange}
                   disabled={!canRequestCorrection || saving}
+                  placeholder="Detail the exact reasons for the proposed corrections, including semester mark sheet numbers or official discrepancy resolution notes..."
                 />
-              </label>
+              </div>
 
-              <div className="academic-correction__comparison">
-                <div>
-                  <h3>Current values</h3>
-                  <AcademicValues values={record} />
-                </div>
-                <div>
-                  <h3>Proposed values</h3>
-                  <AcademicValues values={toProposedValues(form)} />
+              {/* Side-by-side comparison sheet */}
+              <div className="academic-correction__comparison-wrapper">
+                <h3 className="academic-correction__comparison-title">Comparison Preview</h3>
+                <div className="academic-correction__comparison">
+                  <div className="academic-correction__comparison-col">
+                    <h4>Current verified values</h4>
+                    <AcademicValues values={record} />
+                  </div>
+                  <div className="academic-correction__comparison-col academic-correction__comparison-col--proposed">
+                    <h4>Proposed values</h4>
+                    <AcademicValues values={toProposedValues(form)} />
+                  </div>
                 </div>
               </div>
 
-              <button
-                className="academic-correction__submit"
-                type="submit"
-                disabled={!canRequestCorrection || saving}
-              >
-                {saving ? 'Sending request…' : 'Submit correction request'}
-              </button>
+              <div className="academic-correction__actions">
+                <button
+                  className="academic-correction__submit"
+                  type="submit"
+                  disabled={!canRequestCorrection || saving}
+                >
+                  <Send size={15} aria-hidden="true" />
+                  <span>{saving ? 'Sending request…' : 'Submit correction request'}</span>
+                </button>
+              </div>
             </form>
           </section>
         </>
       )}
 
-      <section className="academic-correction__card">
-        <h2>Correction history</h2>
+      {/* 3. On-Demand History Section */}
+      <section className="academic-correction__card" aria-label="Correction history">
+        <div className="academic-correction__history-header">
+          <div>
+            <h2 style={{ margin: 0 }}>Correction history</h2>
+            <p style={{ margin: '2px 0 0', fontSize: 'var(--font-size-xs)', color: 'var(--color-text-secondary)' }}>
+              Audit trail of all previous correction requests and TPO decisions.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-history-toggle"
+            onClick={() => setShowHistory((prev) => !prev)}
+            aria-expanded={showHistory}
+            aria-controls="academic-correction-history-list"
+          >
+            <History size={14} aria-hidden="true" />
+            <span>{showHistory ? 'Hide History' : `View History (${history.length})`}</span>
+          </button>
+        </div>
 
-        {history.length === 0 ? (
-          <p>No correction requests yet.</p>
-        ) : (
-          <ol className="academic-correction__timeline">
-            {history.map((item) => (
-              <li key={item.id}>
-                <div className="academic-correction__timeline-heading">
-                  <strong>
-                    Correction request · version {item.baseSubmissionVersion}
-                  </strong>
-                  <span className={`academic-correction__status academic-correction__status--${item.status.toLowerCase()}`}>
-                    {item.status.replaceAll('_', ' ')}
-                  </span>
-                </div>
-
-                <p>{item.correctionReason}</p>
-
-                <div className="academic-correction__comparison">
-                  <div>
-                    <h3>Verified values at request time</h3>
-                    <AcademicValues values={item.verifiedValues} />
+        <div id="academic-correction-history-list" style={{ display: showHistory ? 'block' : 'none' }} hidden={!showHistory}>
+          {history.length === 0 ? (
+            <p className="academic-correction__history-empty">No correction requests yet.</p>
+          ) : (
+            <ol className="academic-correction__timeline">
+              {history.map((item) => (
+                <li key={item.id} className="academic-correction__timeline-item">
+                  <div className="academic-correction__timeline-heading">
+                    <strong className="academic-correction__timeline-title">
+                      Correction request · version {item.baseSubmissionVersion}
+                    </strong>
+                    <span className={`academic-correction__status academic-correction__status--${item.status.toLowerCase()}`}>
+                      {item.status.replaceAll('_', ' ')}
+                    </span>
                   </div>
-                  <div>
-                    <h3>Proposed values</h3>
-                    <AcademicValues values={item.proposedValues} />
+
+                  <p className="academic-correction__timeline-reason">
+                    <strong>Reason:</strong> {item.correctionReason}
+                  </p>
+
+                  <div className="academic-correction__comparison">
+                    <div className="academic-correction__comparison-col">
+                      <h4>Verified values at request time</h4>
+                      <AcademicValues values={item.verifiedValues} />
+                    </div>
+                    <div className="academic-correction__comparison-col academic-correction__comparison-col--proposed">
+                      <h4>Proposed values</h4>
+                      <AcademicValues values={item.proposedValues} />
+                    </div>
                   </div>
-                </div>
 
-                {item.decisionReason && (
-                  <p>
-                    <strong>TPO decision:</strong> {item.decisionReason}
-                  </p>
-                )}
+                  {item.decisionReason && (
+                    <p className="academic-correction__decision">
+                      <strong>TPO decision:</strong> {item.decisionReason}
+                    </p>
+                  )}
 
-                {item.reviewerName && (
-                  <p>
-                    <strong>Reviewed by:</strong> {item.reviewerName}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
+                  {item.reviewerName && (
+                    <p className="academic-correction__reviewer">
+                      <UserCheck size={13} aria-hidden="true" />
+                      <span>Reviewed by {item.reviewerName}</span>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       </section>
     </main>
   );

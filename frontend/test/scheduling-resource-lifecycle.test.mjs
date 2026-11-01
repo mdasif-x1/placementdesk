@@ -2,19 +2,23 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 
 describe('Scheduling Resource Management Lifecycle Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let TpoSchedulingPage;
-  const tempDir = path.resolve('test/.test-cache-resource-lifecycle');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-resource-lifecycle');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
 
     // Read TpoSchedulingPage.jsx source, strip css import and redirect authApi import to shared test mock helper
-    const pagePath = path.resolve('src/routes/TpoSchedulingPage.jsx');
+    const pagePath = path.resolve(frontendRoot, 'src/routes/TpoSchedulingPage.jsx');
     let pageSrc = fs.readFileSync(pagePath, 'utf8');
 
     // Replace CSS import with empty comment for Node SSR test

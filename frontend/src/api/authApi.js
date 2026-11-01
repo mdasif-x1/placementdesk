@@ -44,7 +44,41 @@ async function readResponse(response, fallbackMessage) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || data.message || fallbackMessage);
+    const genericPhrases = [
+      'Bad Request',
+      'Conflict',
+      'Forbidden',
+      'Unauthorized',
+      'Internal Server Error',
+      'Not Found',
+      'Method Not Allowed',
+    ];
+
+    let errorMsg = null;
+
+    if (data.message && typeof data.message === 'string' && !genericPhrases.includes(data.message.trim())) {
+      errorMsg = data.message.trim();
+    } else if (data.error && typeof data.error === 'string' && !genericPhrases.includes(data.error.trim())) {
+      errorMsg = data.error.trim();
+    } else if (data.message && typeof data.message === 'string') {
+      errorMsg = data.message.trim();
+    } else if (data.error && typeof data.error === 'string') {
+      errorMsg = data.error.trim();
+    }
+
+    // Sanitize any raw technical leaks (SQL exceptions, class names, stack traces)
+    if (
+      typeof errorMsg === 'string' &&
+      (errorMsg.includes('Exception') ||
+        errorMsg.includes('SQL') ||
+        errorMsg.includes('Hibernate') ||
+        errorMsg.includes('org.springframework') ||
+        errorMsg.includes('SyntaxError'))
+    ) {
+      errorMsg = fallbackMessage || 'An unexpected error occurred. Please try again.';
+    }
+
+    throw new Error(errorMsg || fallbackMessage || 'Request failed');
   }
 
   return data;

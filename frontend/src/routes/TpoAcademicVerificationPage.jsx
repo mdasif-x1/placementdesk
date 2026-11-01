@@ -4,6 +4,7 @@ import {
   fetchPendingAcademicRecords,
   rejectAcademicRecord,
 } from '../api/authApi';
+import ConfirmDialog from '../components/ConfirmDialog/ConfirmDialog';
 import './TpoAcademicVerificationPage.css';
 
 const PAGE_SIZE = 10;
@@ -16,6 +17,7 @@ export default function TpoAcademicVerificationPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [processingRecordId, setProcessingRecordId] = useState(null);
+  const [pendingApproveRecord, setPendingApproveRecord] = useState(null);
   const [rejectionRecord, setRejectionRecord] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [rejectionError, setRejectionError] = useState('');
@@ -44,13 +46,13 @@ export default function TpoAcademicVerificationPage() {
     loadQueue(0);
   }, []);
 
-  async function handleApprove(record) {
-    const confirmed = window.confirm(
-      `Approve academic record for ${record.studentName}?`,
-    );
+  function handleApprove(record) {
+    setPendingApproveRecord(record);
+  }
 
-    if (!confirmed) return;
-
+  async function executeApprove(record) {
+    if (!record) return;
+    setPendingApproveRecord(null);
     setProcessingRecordId(record.recordId);
     setError('');
     setNotice('');
@@ -328,6 +330,16 @@ export default function TpoAcademicVerificationPage() {
           </section>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(pendingApproveRecord)}
+        title="Approve Academic Record"
+        message={pendingApproveRecord ? `Approve the academic record for ${pendingApproveRecord.studentName} (Roll: ${pendingApproveRecord.rollNumber || 'N/A'})? This will verify the student's eligibility for campus placement drives.` : ''}
+        confirmLabel="Approve Record"
+        cancelLabel="Cancel"
+        onConfirm={() => executeApprove(pendingApproveRecord)}
+        onCancel={() => setPendingApproveRecord(null)}
+      />
     </section>
   );
 }

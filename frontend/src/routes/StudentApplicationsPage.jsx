@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   RefreshCw,
@@ -13,6 +13,8 @@ import {
   Calendar,
   ArrowRight,
   Award,
+  Search,
+  Filter,
 } from 'lucide-react';
 
 import {
@@ -75,16 +77,20 @@ function getRoundBadgeClass(displayCopy) {
 }
 
 export default function StudentApplicationsPage() {
-
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Search and filter state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Timeline modal state
   const [timelineAppId, setTimelineAppId] = useState(null);
   const [timelineData, setTimelineData] = useState(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState(null);
+  const [showModalAuditHistory, setShowModalAuditHistory] = useState(false);
 
   // Withdrawal modal state
   const [withdrawApp, setWithdrawApp] = useState(null);
@@ -125,9 +131,25 @@ export default function StudentApplicationsPage() {
     };
   }, []);
 
+  // Keyboard Escape support for modals
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        if (withdrawApp && !withdrawing) {
+          closeWithdrawModal();
+        } else if (timelineAppId) {
+          closeTimeline();
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [withdrawApp, withdrawing, timelineAppId]);
+
   async function openTimeline(appId) {
     setTimelineAppId(appId);
     setTimelineLoading(true);
+    setShowModalAuditHistory(false);
     setTimelineError(null);
     try {
       const data = await fetchApplicationTimeline(appId);
@@ -173,15 +195,49 @@ export default function StudentApplicationsPage() {
     }
   }
 
+  // Filter applications
+  const filteredApplications = useMemo(() => {
+    return applications.filter((app) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        (app.companyName && app.companyName.toLowerCase().includes(q)) ||
+        (app.driveTitle && app.driveTitle.toLowerCase().includes(q)) ||
+        (app.role && app.role.toLowerCase().includes(q));
+
+      if (!matchesSearch) return false;
+
+      if (statusFilter === 'ALL') return true;
+      if (statusFilter === 'IN_PROCESS') {
+        return ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'SHORTLISTED'].includes(
+          app.applicationStatus
+        );
+      }
+      return app.applicationStatus === statusFilter;
+    });
+  }, [applications, searchQuery, statusFilter]);
+
+  // Status counts for summary pills
+  const counts = useMemo(() => {
+    const res = { ALL: applications.length, IN_PROCESS: 0, SELECTED: 0, REJECTED: 0, WITHDRAWN: 0 };
+    for (const app of applications) {
+      if (['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'SHORTLISTED'].includes(app.applicationStatus)) {
+        res.IN_PROCESS += 1;
+      } else if (res[app.applicationStatus] !== undefined) {
+        res[app.applicationStatus] += 1;
+      }
+    }
+    return res;
+  }, [applications]);
+
   return (
     <main className="student-apps">
+      {/* 1. Executive Header */}
       <header className="student-apps__header">
         <div>
-          <p className="student-apps__eyebrow">APPLICATION TRACKING</p>
-          <h1>My applications</h1>
+          <h1>My Applications</h1>
           <p>
-            Track your submitted placement applications, view decision history timelines,
-            or withdraw eligible applications before the deadline.
+            Track submission status, review evaluation round outcomes, and manage active drive applications.
           </p>
         </div>
 
@@ -192,11 +248,12 @@ export default function StudentApplicationsPage() {
           disabled={loading}
           aria-label="Refresh application list"
         >
-          <RefreshCw size={16} aria-hidden="true" className={loading ? 'spin' : ''} />
-          Refresh
+          <RefreshCw size={15} aria-hidden="true" className={loading ? 'spin' : ''} />
+          <span>Refresh</span>
         </button>
       </header>
 
+      {/* 2. Global Feedback Alerts */}
       {error && (
         <div className="student-apps__alert student-apps__alert--error" role="alert">
           <AlertTriangle size={18} aria-hidden="true" />
@@ -207,6 +264,62 @@ export default function StudentApplicationsPage() {
         </div>
       )}
 
+      {/* 3. Toolbar: Search & Status Filter Controls */}
+      {!loading && applications.length > 0 && (
+        <section className="student-apps__toolbar-card" aria-label="Application filters">
+          <div className="student-apps__search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Filter by company, role, or title..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search applications"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="student-apps__clear-search"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="student-apps__filters">
+            <span className="student-apps__filter-label">
+              <Filter size={13} aria-hidden="true" /> Status:
+            </span>
+            <div className="student-apps__filter-pills" role="tablist">
+              {[
+                { id: 'ALL', label: 'All', count: counts.ALL },
+                { id: 'IN_PROCESS', label: 'In process', count: counts.IN_PROCESS },
+                { id: 'SELECTED', label: 'Selected', count: counts.SELECTED },
+                { id: 'REJECTED', label: 'Rejected', count: counts.REJECTED },
+                { id: 'WITHDRAWN', label: 'Withdrawn', count: counts.WITHDRAWN },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === item.id}
+                  className={`student-apps__filter-pill ${
+                    statusFilter === item.id ? 'student-apps__filter-pill--active' : ''
+                  }`}
+                  onClick={() => setStatusFilter(item.id)}
+                >
+                  <span>{item.label}</span>
+                  <span className="student-apps__filter-count">{item.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 4. Loading State */}
       {loading && !error && (
         <div className="student-apps__loading" role="status">
           <Clock size={24} className="spin" aria-hidden="true" />
@@ -214,9 +327,12 @@ export default function StudentApplicationsPage() {
         </div>
       )}
 
+      {/* 5. Empty State */}
       {!loading && !error && applications.length === 0 && (
         <div className="student-apps__empty">
-          <FileText size={48} aria-hidden="true" />
+          <div className="student-apps__empty-icon-wrap">
+            <FileText size={36} aria-hidden="true" />
+          </div>
           <h2>No applications yet</h2>
           <p>
             You haven’t applied to any campus placement drives yet. Check available drives to see
@@ -229,16 +345,38 @@ export default function StudentApplicationsPage() {
         </div>
       )}
 
-      {!loading && !error && applications.length > 0 && (
+      {/* 6. Filter Empty State */}
+      {!loading && !error && applications.length > 0 && filteredApplications.length === 0 && (
+        <div className="student-apps__empty student-apps__empty--filter">
+          <Search size={32} aria-hidden="true" />
+          <h3>No matching applications</h3>
+          <p>No applications match your current search and status filters.</p>
+          <button
+            type="button"
+            className="student-apps__clear-btn"
+            onClick={() => {
+              setSearchQuery('');
+              setStatusFilter('ALL');
+            }}
+          >
+            Reset filters
+          </button>
+        </div>
+      )}
+
+      {/* 7. Applications Grid */}
+      {!loading && !error && filteredApplications.length > 0 && (
         <section className="student-apps__grid" aria-label="Applications list">
-          {applications.map((app) => (
+          {filteredApplications.map((app) => (
             <article key={app.applicationId} className="student-apps__card">
               <div className="student-apps__card-header">
-                <div>
-                  <span className="student-apps__company">
-                    <Building2 size={15} aria-hidden="true" />
-                    {app.companyName || 'Campus Partner'}
-                  </span>
+                <div className="student-apps__card-heading-group">
+                  <div className="student-apps__company-row">
+                    <span className="student-apps__company">
+                      <Building2 size={15} aria-hidden="true" />
+                      {app.companyName || 'Campus Partner'}
+                    </span>
+                  </div>
                   <h2 className="student-apps__title">{app.driveTitle}</h2>
                   {app.role && <p className="student-apps__role">{app.role}</p>}
                 </div>
@@ -251,7 +389,7 @@ export default function StudentApplicationsPage() {
               </div>
 
               <div className="student-apps__meta-grid">
-                <div>
+                <div className="student-apps__meta-item">
                   <span className="student-apps__meta-label">Applied on</span>
                   <span className="student-apps__meta-val">
                     <Calendar size={13} aria-hidden="true" />
@@ -259,8 +397,8 @@ export default function StudentApplicationsPage() {
                   </span>
                 </div>
 
-                <div>
-                  <span className="student-apps__meta-label">Deadline</span>
+                <div className="student-apps__meta-item">
+                  <span className="student-apps__meta-label">Application deadline</span>
                   <span className="student-apps__meta-val">
                     <Clock size={13} aria-hidden="true" />
                     {formatDateTime(app.applicationDeadline)}
@@ -268,13 +406,13 @@ export default function StudentApplicationsPage() {
                 </div>
 
                 {app.location && (
-                  <div>
+                  <div className="student-apps__meta-item">
                     <span className="student-apps__meta-label">Location</span>
                     <span className="student-apps__meta-val">{app.location}</span>
                   </div>
                 )}
 
-                <div>
+                <div className="student-apps__meta-item">
                   <span className="student-apps__meta-label">Drive status</span>
                   <span className="student-apps__meta-val">{app.driveStatus}</span>
                 </div>
@@ -297,10 +435,16 @@ export default function StudentApplicationsPage() {
               )}
 
               <div className="student-apps__snapshots">
-                <span title="Drive criteria snapshot version">Criteria v{app.criteriaVersion}</span>
-                <span title="Student academic record snapshot version">Academic v{app.academicVersion}</span>
+                <span className="student-apps__snap-pill" title="Drive criteria snapshot version">
+                  Criteria v{app.criteriaVersion}
+                </span>
+                <span className="student-apps__snap-pill" title="Student academic record snapshot version">
+                  Academic v{app.academicVersion}
+                </span>
                 {app.resumeVersionId && (
-                  <span title="Submitted resume snapshot ID">Resume #{app.resumeVersionId}</span>
+                  <span className="student-apps__snap-pill" title="Submitted resume snapshot ID">
+                    Resume #{app.resumeVersionId}
+                  </span>
                 )}
               </div>
 
@@ -309,9 +453,11 @@ export default function StudentApplicationsPage() {
                   type="button"
                   className="student-apps__timeline-btn"
                   onClick={() => openTimeline(app.applicationId)}
+                  title="View History"
+                  aria-label="View History"
                 >
-                  <History size={15} aria-hidden="true" />
-                  View timeline
+                  <History size={14} aria-hidden="true" />
+                  <span>View History</span>
                 </button>
 
                 {app.canWithdraw && (
@@ -319,9 +465,10 @@ export default function StudentApplicationsPage() {
                     type="button"
                     className="student-apps__withdraw-btn"
                     onClick={() => openWithdrawModal(app)}
+                    aria-label={`Withdraw application for ${app.driveTitle}`}
                   >
-                    <XCircle size={15} aria-hidden="true" />
-                    Withdraw
+                    <XCircle size={14} aria-hidden="true" />
+                    <span>Withdraw</span>
                   </button>
                 )}
               </div>
@@ -330,7 +477,7 @@ export default function StudentApplicationsPage() {
         </section>
       )}
 
-      {/* Timeline Modal */}
+      {/* 8. Timeline Modal */}
       {timelineAppId && (
         <div className="student-apps__modal-backdrop" onClick={closeTimeline}>
           <div
@@ -341,7 +488,10 @@ export default function StudentApplicationsPage() {
             aria-labelledby="timeline-modal-title"
           >
             <div className="student-apps__modal-header">
-              <h2 id="timeline-modal-title">Application Timeline</h2>
+              <div>
+                <p className="student-apps__modal-eyebrow">AUDIT & EVALUATION TIMELINE</p>
+                <h2 id="timeline-modal-title">Application Timeline</h2>
+              </div>
               <button
                 type="button"
                 className="student-apps__modal-close"
@@ -368,7 +518,7 @@ export default function StudentApplicationsPage() {
               )}
 
               {timelineData && (
-                <div>
+                <div className="student-apps__timeline-container">
                   <div className="student-apps__timeline-meta">
                     <div className="student-apps__timeline-meta-top">
                       <div>
@@ -390,7 +540,7 @@ export default function StudentApplicationsPage() {
                     </div>
                   </div>
 
-                  {/* T29: Student Result Timeline - Placement Rounds */}
+                  {/* Selection Rounds & Outcomes */}
                   <div className="student-apps__rounds-section">
                     <h3 className="student-apps__section-title">
                       <Award size={18} aria-hidden="true" />
@@ -424,16 +574,7 @@ export default function StudentApplicationsPage() {
                                   {round.displayCopy}
                                 </span>
                                 {round.isCorrected && (
-                                  <span
-                                    className="student-apps__badge"
-                                    style={{
-                                      background: '#fef3c7',
-                                      color: '#92400e',
-                                      border: '1px solid #fde68a',
-                                      fontSize: '0.75rem',
-                                      fontWeight: 600,
-                                    }}
-                                  >
+                                  <span className="student-apps__badge student-apps__badge--corrected">
                                     Updated
                                   </span>
                                 )}
@@ -469,15 +610,7 @@ export default function StudentApplicationsPage() {
                             </div>
 
                             {round.isCorrected && round.correctionSummary && (
-                              <div
-                                className="student-apps__round-advice"
-                                style={{
-                                  marginTop: '8px',
-                                  borderLeftColor: '#f59e0b',
-                                  background: '#fffbeb',
-                                  color: '#92400e',
-                                }}
-                              >
+                              <div className="student-apps__round-advice student-apps__round-advice--corrected">
                                 <p>
                                   <strong>Notice:</strong> {round.correctionSummary}
                                 </p>
@@ -501,63 +634,83 @@ export default function StudentApplicationsPage() {
                   </div>
 
                   {/* Application History & Audit Events */}
-                  <details className="student-apps__audit-collapsible">
-                    <summary className="student-apps__audit-summary">
-                      <History size={16} aria-hidden="true" />
-                      Application Audit Events ({timelineData.events ? timelineData.events.length : 0})
-                    </summary>
-                    <ol className="student-apps__timeline-list">
-                      {timelineData.events && timelineData.events.length > 0 ? (
-                        timelineData.events.map((ev, index) => (
-                          <li key={ev.auditId || index} className="student-apps__timeline-item">
-                            <div className="student-apps__timeline-marker">
-                              {ev.eventType === 'WITHDRAWN' ? (
-                                <XCircle size={16} className="text-danger" />
-                              ) : ev.eventType === 'APPLIED' ? (
-                                <CheckCircle2 size={16} className="text-success" />
-                              ) : (
-                                <History size={16} className="text-primary" />
-                              )}
-                            </div>
-                            <div className="student-apps__timeline-content">
-                              <div className="student-apps__timeline-heading">
-                                <span className="student-apps__timeline-event">{ev.eventType}</span>
-                                <span className="student-apps__timeline-time">
-                                  {formatDateTime(ev.timestamp)}
+                  <div className="student-apps__audit-section">
+                    <div className="student-apps__audit-header">
+                      <h4 className="student-apps__audit-heading">Application Audit Events</h4>
+                      <button
+                        type="button"
+                        className="btn-history-toggle"
+                        onClick={() => setShowModalAuditHistory((prev) => !prev)}
+                        aria-expanded={showModalAuditHistory}
+                        aria-controls="student-apps-audit-events-list"
+                      >
+                        <History size={14} aria-hidden="true" />
+                        <span>{showModalAuditHistory ? 'Hide History' : `View History (${timelineData.events ? timelineData.events.length : 0})`}</span>
+                      </button>
+                    </div>
+
+                    <div
+                      id="student-apps-audit-events-list"
+                      className="student-apps__audit-list-wrapper"
+                      style={{ display: showModalAuditHistory ? 'block' : 'none' }}
+                      hidden={!showModalAuditHistory}
+                    >
+                      <ol className="student-apps__timeline-list">
+                        {timelineData.events && timelineData.events.length > 0 ? (
+                          timelineData.events.map((ev, index) => (
+                            <li key={ev.auditId || index} className="student-apps__timeline-item">
+                              <div className="student-apps__timeline-marker">
+                                {ev.eventType === 'WITHDRAWN' ? (
+                                  <XCircle size={16} className="text-danger" />
+                                ) : ev.eventType === 'APPLIED' ? (
+                                  <CheckCircle2 size={16} className="text-success" />
+                                ) : (
+                                  <History size={16} className="text-primary" />
+                                )}
+                              </div>
+                              <div className="student-apps__timeline-content">
+                                <div className="student-apps__timeline-heading">
+                                  <span className="student-apps__timeline-event">{ev.eventType}</span>
+                                  <span className="student-apps__timeline-time">
+                                    {formatDateTime(ev.timestamp)}
+                                  </span>
+                                </div>
+
+                                {ev.fromStatus && ev.toStatus && (
+                                  <p className="student-apps__timeline-transition">
+                                    {STATUS_LABELS[ev.fromStatus] || ev.fromStatus} &rarr;{' '}
+                                    <strong>{STATUS_LABELS[ev.toStatus] || ev.toStatus}</strong>
+                                  </p>
+                                )}
+
+                                {ev.reason && (
+                                  <p className="student-apps__timeline-reason">
+                                    Note: {ev.reason}
+                                  </p>
+                                )}
+
+                                <span className="student-apps__timeline-actor">
+                                  Recorded by {ev.actorRole}
                                 </span>
                               </div>
-
-                              {ev.fromStatus && ev.toStatus && (
-                                <p className="student-apps__timeline-transition">
-                                  {STATUS_LABELS[ev.fromStatus] || ev.fromStatus} &rarr;{' '}
-                                  <strong>{STATUS_LABELS[ev.toStatus] || ev.toStatus}</strong>
-                                </p>
-                              )}
-
-                              {ev.reason && (
-                                <p className="student-apps__timeline-reason">
-                                  Note: {ev.reason}
-                                </p>
-                              )}
-
-                              <span className="student-apps__timeline-actor">
-                                Recorded by {ev.actorRole}
-                              </span>
-                            </div>
-                          </li>
-                        ))
-                      ) : (
-                        <p className="student-apps__timeline-empty">No audit events recorded.</p>
-                      )}
-                    </ol>
-                  </details>
+                            </li>
+                          ))
+                        ) : (
+                          <p className="student-apps__timeline-empty">No audit events recorded.</p>
+                        )}
+                      </ol>
+                    </div>
+                  </div>
                 </div>
               )}
-
             </div>
 
             <div className="student-apps__modal-footer">
-              <button type="button" onClick={closeTimeline}>
+              <button
+                type="button"
+                className="student-apps__modal-btn"
+                onClick={closeTimeline}
+              >
                 Close
               </button>
             </div>
@@ -565,7 +718,7 @@ export default function StudentApplicationsPage() {
         </div>
       )}
 
-      {/* Withdrawal Confirmation Modal */}
+      {/* 9. Withdrawal Confirmation Modal */}
       {withdrawApp && (
         <div className="student-apps__modal-backdrop" onClick={closeWithdrawModal}>
           <div
@@ -576,7 +729,10 @@ export default function StudentApplicationsPage() {
             aria-labelledby="withdraw-modal-title"
           >
             <div className="student-apps__modal-header">
-              <h2 id="withdraw-modal-title">Withdraw Application</h2>
+              <div>
+                <p className="student-apps__modal-eyebrow student-apps__modal-eyebrow--danger">PERMANENT ACTION</p>
+                <h2 id="withdraw-modal-title">Withdraw Application</h2>
+              </div>
               <button
                 type="button"
                 className="student-apps__modal-close"

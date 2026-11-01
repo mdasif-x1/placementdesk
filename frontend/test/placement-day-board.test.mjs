@@ -5,17 +5,21 @@ import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T42: Placement-Day Operations Board UI Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let TpoPlacementBoardPage;
-  const tempDir = path.resolve('test/.test-cache-placement-board');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-placement-board');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const boardPagePath = path.resolve('src/routes/TpoPlacementBoardPage.jsx');
+    const boardPagePath = path.resolve(frontendRoot, 'src/routes/TpoPlacementBoardPage.jsx');
     let boardSrc = fs.readFileSync(boardPagePath, 'utf8');
     boardSrc = boardSrc.replace("import './TpoPlacementBoardPage.css';", '// css import omitted for node test');
     boardSrc = boardSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");

@@ -1,12 +1,28 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Search, RefreshCw } from 'lucide-react';
+import {
+  ArrowRight,
+  Search,
+  RefreshCw,
+  Building2,
+  MapPin,
+  Calendar,
+  BriefcaseBusiness,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  FileText,
+  Clock,
+  ChevronRight,
+  ShieldCheck,
+  Award,
+} from 'lucide-react';
 import {
   fetchStudentAvailableDrives,
   fetchDriveEligibility,
   applyToStudentDrive,
 } from '../api/authApi';
+import ConfirmDialog from '../components/ConfirmDialog/ConfirmDialog';
 import './StudentDrivesPage.css';
 
 const REASON_DETAILS = {
@@ -21,7 +37,7 @@ const REASON_DETAILS = {
     action: 'View academics',
   },
   CGPA_LOW: {
-    message: 'Your verified CGPA does not meet this drive’s minimum.',
+    message: 'Your verified CGPA does not meet this drive’s minimum requirement.',
   },
   BACKLOG_LIMIT: {
     message: 'Your backlog count does not meet this drive’s limit.',
@@ -52,11 +68,8 @@ const OPEN_DRIVE_STATUSES = new Set(['PUBLISHED', 'IN_PROGRESS']);
 
 function formatDeadline(value) {
   if (!value) return 'Not specified';
-
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) return value;
-
   return date.toLocaleString([], {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -65,7 +78,6 @@ function formatDeadline(value) {
 
 function formatPackage(value) {
   if (value == null) return 'Not disclosed';
-
   return `₹${Number(value).toLocaleString('en-IN')} LPA`;
 }
 
@@ -84,10 +96,7 @@ function getStatusClass(status) {
 
 function getPageNumber(value) {
   const parsedPage = Number.parseInt(value ?? '0', 10);
-
-  return Number.isSafeInteger(parsedPage) && parsedPage >= 0
-    ? parsedPage
-    : 0;
+  return Number.isSafeInteger(parsedPage) && parsedPage >= 0 ? parsedPage : 0;
 }
 
 export default function StudentDrivesPage() {
@@ -99,7 +108,6 @@ export default function StudentDrivesPage() {
   const status = searchParams.get('status') ?? '';
   const page = getPageNumber(searchParams.get('page'));
 
-  // Keep the input draft separate from the applied URL search filter.
   const [searchInput, setSearchInput] = useState(search);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -111,8 +119,10 @@ export default function StudentDrivesPage() {
   const [applicationResults, setApplicationResults] = useState({});
   const [applicationErrors, setApplicationErrors] = useState({});
 
-  // Synchronize the input when navigation changes the URL search value.
-  // This avoids a state update effect on every render.
+  // Drive details modal state
+  const [selectedDriveForDetails, setSelectedDriveForDetails] = useState(null);
+  const [confirmApplyDrive, setConfirmApplyDrive] = useState(null);
+
   const [lastAppliedSearch, setLastAppliedSearch] = useState(search);
 
   if (lastAppliedSearch !== search) {
@@ -148,54 +158,43 @@ export default function StudentDrivesPage() {
     loadDrives();
   }, [loadDrives]);
 
-  function updateFilters(updates) {
+  function updateFilters(nextFilters) {
     const nextParams = new URLSearchParams(searchParams);
 
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value == null || value === '') {
+    Object.entries(nextFilters).forEach(([key, value]) => {
+      if (value === '' || value === null || value === undefined) {
         nextParams.delete(key);
       } else {
         nextParams.set(key, String(value));
       }
     });
 
-    if (Object.keys(updates).some((key) => key !== 'page')) {
-      nextParams.delete('page');
-    }
-
     setSearchParams(nextParams);
-    setEligibility({});
   }
 
   function handleSearch(event) {
     event.preventDefault();
-    updateFilters({ search: searchInput.trim() });
+    updateFilters({ search: searchInput.trim(), page: 0 });
   }
 
   function handleFilterChange(key, value) {
-    updateFilters({ [key]: value });
+    updateFilters({ [key]: value, page: 0 });
   }
 
   function clearFilters() {
     setSearchInput('');
-    setSearchParams({});
-    setEligibility({});
+    setSearchParams(new URLSearchParams());
   }
 
   async function checkEligibility(driveId) {
     setCheckingDrive(driveId);
-
-    setEligibility((current) => ({
-      ...current,
-      [driveId]: { data: null, error: '' },
-    }));
 
     try {
       const data = await fetchDriveEligibility(driveId);
 
       setEligibility((current) => ({
         ...current,
-        [driveId]: { data, error: '' },
+        [driveId]: { data, error: null },
       }));
     } catch (checkError) {
       setEligibility((current) => ({
@@ -213,6 +212,7 @@ export default function StudentDrivesPage() {
 
   async function applyForDrive(driveId) {
     setApplyingDrive(driveId);
+    setConfirmApplyDrive(null);
 
     setApplicationErrors((current) => ({
       ...current,
@@ -240,18 +240,16 @@ export default function StudentDrivesPage() {
   const drives = result?.content ?? [];
   const totalPages = result?.totalPages ?? 0;
   const totalElements = result?.totalElements ?? 0;
-
   const hasActiveFilters = Boolean(search || branch || batch || status);
 
   return (
     <main className="student-drives">
+      {/* 1. Page Header */}
       <header className="student-drives__header">
         <div>
-          <p className="student-drives__eyebrow">PLACEMENT OPPORTUNITIES</p>
-          <h1>Available drives</h1>
+          <h1>Available Drives</h1>
           <p>
-            Explore placement opportunities and check your eligibility
-            against each drive’s published criteria.
+            Explore active recruitment drives and verify your eligibility against published company criteria.
           </p>
         </div>
 
@@ -260,92 +258,99 @@ export default function StudentDrivesPage() {
           className="student-drives__secondary-button"
           onClick={loadDrives}
           disabled={loading}
+          aria-label="Refresh available drives"
         >
-          <RefreshCw size={16} aria-hidden="true" />
-          Refresh
+          <RefreshCw size={15} className={loading ? 'spinning' : ''} aria-hidden="true" />
+          <span>Refresh</span>
         </button>
       </header>
 
-      <form className="student-drives__search" onSubmit={handleSearch}>
-        <Search size={19} aria-hidden="true" />
+      {/* 2. Search & Filters Toolbar */}
+      <section className="student-drives__toolbar-card" aria-label="Drive filters">
+        <form className="student-drives__search" onSubmit={handleSearch}>
+          <Search size={16} aria-hidden="true" />
+          <input
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search company, job title or role..."
+            aria-label="Search available drives"
+          />
+          <button type="submit" disabled={loading}>
+            Search
+          </button>
+        </form>
 
-        <input
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Search company, job title or role"
-          aria-label="Search available drives"
-        />
+        <div className="student-drives__filters">
+          <label>
+            <span>Branch</span>
+            <select
+              value={branch}
+              onChange={(event) =>
+                handleFilterChange('branch', event.target.value)
+              }
+              aria-label="Filter by branch"
+            >
+              <option value="">All branches</option>
+              <option value="CSE">CSE</option>
+              <option value="IT">IT</option>
+              <option value="ECE">ECE</option>
+              <option value="EE">EE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+            </select>
+          </label>
 
-        <button type="submit" disabled={loading}>
-          Search
-        </button>
-      </form>
+          <label>
+            <span>Graduation batch</span>
+            <select
+              value={batch}
+              onChange={(event) =>
+                handleFilterChange('batch', event.target.value)
+              }
+              aria-label="Filter by graduation batch"
+            >
+              <option value="">All batches</option>
+              <option value="2023">2023</option>
+              <option value="2024">2024</option>
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+            </select>
+          </label>
 
-      <div className="student-drives__filters">
-        <label>
-          <span>Branch</span>
-          <select
-            value={branch}
-            onChange={(event) =>
-              handleFilterChange('branch', event.target.value)
-            }
-            aria-label="Filter by branch"
-          >
-            <option value="">All branches</option>
-            <option value="CSE">CSE</option>
-            <option value="IT">IT</option>
-            <option value="ECE">ECE</option>
-            <option value="EE">EE</option>
-            <option value="ME">ME</option>
-            <option value="CE">CE</option>
-          </select>
-        </label>
+          <label>
+            <span>Drive status</span>
+            <select
+              value={status}
+              onChange={(event) =>
+                handleFilterChange('status', event.target.value)
+              }
+              aria-label="Filter by drive status"
+            >
+              <option value="">All statuses</option>
+              <option value="PUBLISHED">Published</option>
+              <option value="IN_PROGRESS">In progress</option>
+              <option value="CLOSED">Closed</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </label>
 
-        <label>
-          <span>Graduation batch</span>
-          <select
-            value={batch}
-            onChange={(event) =>
-              handleFilterChange('batch', event.target.value)
-            }
-            aria-label="Filter by graduation batch"
-          >
-            <option value="">All batches</option>
-            <option value="2027">2027</option>
-            <option value="2028">2028</option>
-            <option value="2029">2029</option>
-            <option value="2030">2030</option>
-          </select>
-        </label>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="student-drives__clear-btn"
+              onClick={clearFilters}
+              disabled={loading}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      </section>
 
-        <label>
-          <span>Drive status</span>
-          <select
-            value={status}
-            onChange={(event) =>
-              handleFilterChange('status', event.target.value)
-            }
-            aria-label="Filter by drive status"
-          >
-            <option value="">All statuses</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="IN_PROGRESS">In progress</option>
-            <option value="CLOSED">Closed</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-        </label>
-
-        <button
-          type="button"
-          className="student-drives__secondary-button"
-          onClick={clearFilters}
-          disabled={!hasActiveFilters && page === 0}
-        >
-          Clear filters
-        </button>
-      </div>
-
+      {/* 3. Loading Skeleton */}
       {loading && (
         <section
           className="student-drives__list student-drives__list--loading"
@@ -368,6 +373,7 @@ export default function StudentDrivesPage() {
         </section>
       )}
 
+      {/* 4. Error State */}
       {!loading && error && (
         <section
           className="student-drives__notice student-drives__notice--error"
@@ -381,8 +387,12 @@ export default function StudentDrivesPage() {
         </section>
       )}
 
+      {/* 5. Empty State */}
       {!loading && !error && drives.length === 0 && (
         <section className="student-drives__empty">
+          <div className="student-drives__empty-icon">
+            <BriefcaseBusiness size={32} />
+          </div>
           <h2>
             {hasActiveFilters
               ? 'No matching drives'
@@ -394,18 +404,21 @@ export default function StudentDrivesPage() {
               : 'There are no placement drives to display right now. Check again later.'}
           </p>
           {hasActiveFilters && (
-            <button type="button" onClick={clearFilters}>
+            <button type="button" className="student-drives__secondary-button" onClick={clearFilters}>
               Clear filters
             </button>
           )}
         </section>
       )}
 
+      {/* 6. Drives Listing Grid */}
       {!loading && !error && drives.length > 0 && (
         <>
-          <p className="student-drives__count" aria-live="polite">
-            {totalElements} drive{totalElements === 1 ? '' : 's'} found
-          </p>
+          <div className="student-drives__count-row">
+            <p className="student-drives__count" aria-live="polite">
+              {totalElements} drive{totalElements === 1 ? '' : 's'} found
+            </p>
+          </div>
 
           <section
             className="student-drives__list"
@@ -414,11 +427,9 @@ export default function StudentDrivesPage() {
             {drives.map((drive) => {
               const check = eligibility[drive.driveId];
               const eligibilityData = check?.data;
-
               const driveIsOpen = OPEN_DRIVE_STATUSES.has(
                 normalizeStatus(drive.status),
               );
-
               const applicationResult = applicationResults[drive.driveId];
               const isChecking = checkingDrive === drive.driveId;
               const isApplying = applyingDrive === drive.driveId;
@@ -431,7 +442,8 @@ export default function StudentDrivesPage() {
                   <div className="student-drives__card-header">
                     <div>
                       <p className="student-drives__company">
-                        {drive.companyName}
+                        <Building2 size={13} aria-hidden="true" />
+                        <span>{drive.companyName}</span>
                       </p>
                       <h2>{drive.title || drive.role || 'Placement drive'}</h2>
                       {drive.role && drive.title && (
@@ -476,22 +488,37 @@ export default function StudentDrivesPage() {
                   </dl>
 
                   {drive.eligibleBranches && (
-                    <p className="student-drives__branches">
-                      <strong>Eligible branches:</strong>{' '}
-                      {drive.eligibleBranches
-                        .split(/\r?\n/)
-                        .filter(Boolean)
-                        .join(', ')}
-                    </p>
+                    <div className="student-drives__branches">
+                      <span className="student-drives__branches-label">Eligible branches:</span>
+                      <div className="student-drives__branch-pills">
+                        {drive.eligibleBranches
+                          .split(/\r?\n/)
+                          .filter(Boolean)
+                          .map((b) => (
+                            <span key={b} className="student-drives__branch-pill">{b}</span>
+                          ))}
+                      </div>
+                    </div>
                   )}
 
+                  {/* Actions & Eligibility Row */}
                   <div className="student-drives__actions">
                     <button
                       type="button"
+                      className="student-drives__btn--secondary"
                       onClick={() => checkEligibility(drive.driveId)}
                       disabled={isChecking || isApplying}
                     >
                       {isChecking ? 'Checking…' : 'Check my eligibility'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="student-drives__btn--secondary"
+                      onClick={() => setSelectedDriveForDetails(drive)}
+                    >
+                      <span>View Full Details</span>
+                      <ChevronRight size={14} />
                     </button>
 
                     {driveIsOpen &&
@@ -499,17 +526,20 @@ export default function StudentDrivesPage() {
                       !applicationResult && (
                         <button
                           type="button"
-                          onClick={() => applyForDrive(drive.driveId)}
+                          className="student-drives__btn--primary"
+                          onClick={() => setConfirmApplyDrive(drive)}
                           disabled={isApplying || isChecking}
                         >
-                          {isApplying ? 'Submitting…' : 'Apply now'}
+                          <CheckCircle2 size={15} />
+                          <span>{isApplying ? 'Submitting…' : 'Apply now'}</span>
                         </button>
                       )}
 
                     {applicationResult && (
                       <div className="student-drives__receipt" role="status">
                         <p className="student-drives__receipt-title">
-                          Application submitted successfully
+                          <CheckCircle2 size={16} className="text-success" />
+                          <span>Application submitted successfully</span>
                         </p>
                         <dl className="student-drives__receipt-details">
                           <div>
@@ -535,20 +565,12 @@ export default function StudentDrivesPage() {
                             </div>
                           )}
                         </dl>
-                        <div style={{ marginTop: '12px' }}>
+                        <div style={{ marginTop: '10px' }}>
                           <Link
                             to="/applications"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              fontSize: '0.85rem',
-                              fontWeight: '600',
-                              color: '#253b62',
-                              textDecoration: 'underline',
-                            }}
+                            className="student-drives__receipt-link"
                           >
-                            Track in My Applications
+                            <span>Track in My Applications</span>
                             <ArrowRight size={14} aria-hidden="true" />
                           </Link>
                         </div>
@@ -556,7 +578,9 @@ export default function StudentDrivesPage() {
                     )}
 
                     {applicationErrors[drive.driveId] && (
-                      <p role="alert">{applicationErrors[drive.driveId]}</p>
+                      <p className="student-drives__field-error" role="alert">
+                        {applicationErrors[drive.driveId]}
+                      </p>
                     )}
                   </div>
 
@@ -565,14 +589,17 @@ export default function StudentDrivesPage() {
                       className="student-drives__eligibility student-drives__eligibility--error"
                       role="alert"
                     >
-                      <p>{check.error}</p>
-                      <button
-                        type="button"
-                        onClick={() => checkEligibility(drive.driveId)}
-                        disabled={isChecking}
-                      >
-                        {isChecking ? 'Checking…' : 'Retry check'}
-                      </button>
+                      <AlertCircle size={16} />
+                      <div>
+                        <p>{check.error}</p>
+                        <button
+                          type="button"
+                          onClick={() => checkEligibility(drive.driveId)}
+                          disabled={isChecking}
+                        >
+                          {isChecking ? 'Checking…' : 'Retry check'}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -585,19 +612,24 @@ export default function StudentDrivesPage() {
                       }`}
                       aria-live="polite"
                     >
-                      <h3>
-                        {eligibilityData.eligible
-                          ? 'You meet the current eligibility checks'
-                          : 'Eligibility requirements need attention'}
-                      </h3>
-
-                      <p>
-                        Criteria version:{' '}
-                        {eligibilityData.criteriaVersion ?? 'Unavailable'}
-                      </p>
+                      <div className="student-drives__eligibility-header">
+                        {eligibilityData.eligible ? (
+                          <CheckCircle2 size={16} className="text-success" />
+                        ) : (
+                          <AlertCircle size={16} className="text-warning" />
+                        )}
+                        <h3>
+                          {eligibilityData.eligible
+                            ? 'You meet the current eligibility checks'
+                            : 'Eligibility requirements need attention'}
+                        </h3>
+                        <span className="student-drives__eligibility-version">
+                          Criteria v{eligibilityData.criteriaVersion ?? '1'}
+                        </span>
+                      </div>
 
                       {eligibilityData.reasonCodes?.length > 0 && (
-                        <ul>
+                        <ul className="student-drives__reason-list">
                           {eligibilityData.reasonCodes.map((code) => {
                             const detail = REASON_DETAILS[code];
 
@@ -609,9 +641,9 @@ export default function StudentDrivesPage() {
                                 </span>
 
                                 {detail?.link && (
-                                  <Link to={detail.link}>
-                                    {detail.action}
-                                    <ArrowRight size={15} aria-hidden="true" />
+                                  <Link to={detail.link} className="student-drives__reason-link">
+                                    <span>{detail.action}</span>
+                                    <ArrowRight size={13} aria-hidden="true" />
                                   </Link>
                                 )}
                               </li>
@@ -621,7 +653,7 @@ export default function StudentDrivesPage() {
                       )}
 
                       {eligibilityData.eligible && !driveIsOpen && (
-                        <p>
+                        <p className="student-drives__eligibility-note">
                           You meet the eligibility criteria, but this drive is
                           not currently open for applications.
                         </p>
@@ -633,24 +665,27 @@ export default function StudentDrivesPage() {
             })}
           </section>
 
+          {/* 7. Pagination Controls */}
           <nav
             className="student-drives__pagination"
             aria-label="Drive pages"
           >
             <button
               type="button"
+              className="student-drives__pagination-btn"
               disabled={page === 0 || loading}
               onClick={() => updateFilters({ page: page - 1 })}
             >
               Previous
             </button>
 
-            <span>
+            <span className="student-drives__pagination-info">
               Page {page + 1} of {Math.max(totalPages, 1)}
             </span>
 
             <button
               type="button"
+              className="student-drives__pagination-btn"
               disabled={page + 1 >= totalPages || loading}
               onClick={() => updateFilters({ page: page + 1 })}
             >
@@ -659,6 +694,136 @@ export default function StudentDrivesPage() {
           </nav>
         </>
       )}
+
+      {/* 8. Full Drive Details Modal (Requirement B) */}
+      {selectedDriveForDetails && (
+        <div className="student-drives__modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="drive-modal-title">
+          <div className="student-drives__modal-container">
+            <header className="student-drives__modal-header">
+              <div>
+                <span className="student-drives__modal-company">
+                  <Building2 size={14} />
+                  {selectedDriveForDetails.companyName}
+                </span>
+                <h2 id="drive-modal-title">{selectedDriveForDetails.title || selectedDriveForDetails.role}</h2>
+                <span className={`student-drives__status student-drives__status--${getStatusClass(selectedDriveForDetails.status)}`}>
+                  {getStatusLabel(selectedDriveForDetails.status)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="student-drives__modal-close"
+                onClick={() => setSelectedDriveForDetails(null)}
+                aria-label="Close details"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="student-drives__modal-body">
+              <section className="student-drives__modal-section">
+                <h3>Position & Compensation</h3>
+                <div className="student-drives__modal-grid">
+                  <div>
+                    <span className="modal-label">Role</span>
+                    <span className="modal-value">{selectedDriveForDetails.role || 'Software Engineering'}</span>
+                  </div>
+                  <div>
+                    <span className="modal-label">Package (CTC)</span>
+                    <span className="modal-value">{formatPackage(selectedDriveForDetails.packageLpa)}</span>
+                  </div>
+                  <div>
+                    <span className="modal-label">Work Location</span>
+                    <span className="modal-value">{selectedDriveForDetails.location || 'Pan-India / Remote'}</span>
+                  </div>
+                  <div>
+                    <span className="modal-label">Application Deadline</span>
+                    <span className="modal-value">{formatDeadline(selectedDriveForDetails.applicationDeadline)}</span>
+                  </div>
+                </div>
+              </section>
+
+              <section className="student-drives__modal-section">
+                <h3>Eligibility Requirements</h3>
+                <div className="student-drives__modal-grid">
+                  <div>
+                    <span className="modal-label">Eligible Batch</span>
+                    <span className="modal-value">{selectedDriveForDetails.eligibleBatch || 'All Batches'}</span>
+                  </div>
+                  <div>
+                    <span className="modal-label">Minimum CGPA</span>
+                    <span className="modal-value">{selectedDriveForDetails.minimumCgpa ?? 'No cutoff'}</span>
+                  </div>
+                  <div>
+                    <span className="modal-label">Maximum Backlogs</span>
+                    <span className="modal-value">{selectedDriveForDetails.maximumBacklogs ?? '0 Allowed'}</span>
+                  </div>
+                  <div>
+                    <span className="modal-label">Criteria Version</span>
+                    <span className="modal-value">v{selectedDriveForDetails.criteriaVersion ?? 1}</span>
+                  </div>
+                </div>
+
+                {selectedDriveForDetails.eligibleBranches && (
+                  <div style={{ marginTop: '12px' }}>
+                    <span className="modal-label">Allowed Departments / Branches:</span>
+                    <div className="student-drives__branch-pills" style={{ marginTop: '6px' }}>
+                      {selectedDriveForDetails.eligibleBranches.split(/\r?\n/).filter(Boolean).map((b) => (
+                        <span key={b} className="student-drives__branch-pill">{b}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className="student-drives__modal-section">
+                <h3>Recruitment Process & Rounds</h3>
+                <p className="student-drives__modal-desc">
+                  This recruitment drive incorporates multiple sequential evaluation rounds including online technical assessments, technical system design interviews, and formal HR discussions coordinated by the TPO placement cell.
+                </p>
+              </section>
+            </div>
+
+            <footer className="student-drives__modal-footer">
+              <button
+                type="button"
+                className="student-drives__btn--secondary"
+                onClick={() => setSelectedDriveForDetails(null)}
+              >
+                Close
+              </button>
+
+              {OPEN_DRIVE_STATUSES.has(normalizeStatus(selectedDriveForDetails.status)) && (
+                <button
+                  type="button"
+                  className="student-drives__btn--primary"
+                  onClick={() => {
+                    const d = selectedDriveForDetails;
+                    setSelectedDriveForDetails(null);
+                    setConfirmApplyDrive(d);
+                  }}
+                  disabled={applyingDrive === selectedDriveForDetails.driveId}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Apply for this Drive</span>
+                </button>
+              )}
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* 9. Accessible Application Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(confirmApplyDrive)}
+        title="Confirm Drive Application"
+        message={`Are you sure you want to submit your placement application to ${confirmApplyDrive?.companyName} for the ${confirmApplyDrive?.title || confirmApplyDrive?.role} role? Your current verified profile and academic snapshot will be officially submitted to campus recruiters.`}
+        confirmLabel="Confirm & Apply"
+        cancelLabel="Review Again"
+        isLoading={applyingDrive === confirmApplyDrive?.driveId}
+        onConfirm={() => confirmApplyDrive && applyForDrive(confirmApplyDrive.driveId)}
+        onCancel={() => setConfirmApplyDrive(null)}
+      />
     </main>
   );
 }

@@ -6,9 +6,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T51: Accessibility and Keyboard Quality Gate Verification', () => {
-  const frontendRoot = fs.existsSync(path.resolve('src')) ? path.resolve('.') : path.resolve('frontend');
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   const tempDir = path.resolve(frontendRoot, 'test/.test-cache-a11y');
 
   async function compileComponent(relPath, baseName, replacements = []) {
@@ -159,9 +162,9 @@ describe('T51: Accessibility and Keyboard Quality Gate Verification', () => {
     const tokensPath = path.resolve(frontendRoot, 'src/styles/tokens.css');
     const tokens = fs.readFileSync(tokensPath, 'utf8');
 
-    assert.ok(tokens.includes('--color-success-text: #166534;'), 'Must define high-contrast success text (7.2:1)');
-    assert.ok(tokens.includes('--color-warning-text: #92400e;'), 'Must define high-contrast warning text (6.2:1)');
-    assert.ok(tokens.includes('--color-danger-text: #991b1b;'), 'Must define high-contrast danger text (7.8:1)');
+    assert.ok(tokens.includes('--color-success-text: #2d3748;'), 'Must define high-contrast slate text for success');
+    assert.ok(tokens.includes('--color-warning-text: #590D2B;'), 'Must define high-contrast brand burgundy text for warning');
+    assert.ok(tokens.includes('--color-danger-text: #590D2B;'), 'Must define high-contrast brand burgundy text for danger (10.5:1)');
     assert.ok(tokens.includes('--color-info-text: #1e40af;'), 'Must define high-contrast info text (7.5:1)');
   });
 });

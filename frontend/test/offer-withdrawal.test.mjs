@@ -5,11 +5,15 @@ import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T47: Offer Withdrawal and Audit History UI Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let TpoOffersPage;
   let StudentOffersPage;
-  const tempDir = path.resolve('test/.test-cache-offer-withdrawal');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-offer-withdrawal');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
@@ -17,7 +21,7 @@ describe('T47: Offer Withdrawal and Audit History UI Verification', () => {
     }
 
     // Compile TpoOffersPage
-    const tpoPagePath = path.resolve('src/routes/TpoOffersPage.jsx');
+    const tpoPagePath = path.resolve(frontendRoot, 'src/routes/TpoOffersPage.jsx');
     let tpoSrc = fs.readFileSync(tpoPagePath, 'utf8');
     tpoSrc = tpoSrc.replace("import './TpoOffersPage.css';", '// css omitted for node test');
     tpoSrc = tpoSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");
@@ -29,7 +33,7 @@ describe('T47: Offer Withdrawal and Audit History UI Verification', () => {
     TpoOffersPage = tpoMod.default;
 
     // Compile StudentOffersPage
-    const studentPagePath = path.resolve('src/routes/StudentOffersPage.jsx');
+    const studentPagePath = path.resolve(frontendRoot, 'src/routes/StudentOffersPage.jsx');
     let studentSrc = fs.readFileSync(studentPagePath, 'utf8');
     studentSrc = studentSrc.replace("import './StudentOffersPage.css';", '// css omitted for node test');
     studentSrc = studentSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");

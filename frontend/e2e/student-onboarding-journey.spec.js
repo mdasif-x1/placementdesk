@@ -99,7 +99,7 @@ test.describe('T52 Acceptance Journey 1: Student Onboarding Flow', () => {
     await saveBtn.click();
 
     // Submit profile for verification
-    const submitBtn = page.locator('.profile-form__actions button', { hasText: 'Submit profile' });
+    const submitBtn = page.locator('.profile-form__actions button', { hasText: /Submit profile/i });
     await submitBtn.click();
 
     // -------------------------------------------------------------------------
@@ -158,6 +158,12 @@ test.describe('T52 Acceptance Journey 1: Student Onboarding Flow', () => {
     const applyBtn = driveCard.locator('button', { hasText: 'Apply now' });
     await expect(applyBtn).toBeVisible();
     await applyBtn.click();
+
+    // Confirm application if confirmation modal appears
+    const confirmApplyBtn = page.locator('button:has-text("Confirm & Apply")');
+    if (await confirmApplyBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await confirmApplyBtn.click();
+    }
 
     // State-based assertion: application is confirmed
     await expect(driveCard).toContainText(/Applied|Application submitted/i);

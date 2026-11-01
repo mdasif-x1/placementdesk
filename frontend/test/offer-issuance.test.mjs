@@ -5,17 +5,21 @@ import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T45: Placement Offer Issuance UI Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let TpoOffersPage;
-  const tempDir = path.resolve('test/.test-cache-offer-issuance');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-offer-issuance');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const pagePath = path.resolve('src/routes/TpoOffersPage.jsx');
+    const pagePath = path.resolve(frontendRoot, 'src/routes/TpoOffersPage.jsx');
     let pageSrc = fs.readFileSync(pagePath, 'utf8');
     pageSrc = pageSrc.replace("import './TpoOffersPage.css';", '// css omitted for node test');
     pageSrc = pageSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");

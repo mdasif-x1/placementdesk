@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { History } from 'lucide-react';
 import {
   createAnnouncement,
   fetchTpoAnnouncements,
@@ -28,6 +29,7 @@ const COMMON_BRANCHES = [
 export default function TpoAnnouncementsPage() {
   const [announcements, setAnnouncements] = useState([]);
   const [page, setPage] = useState(0);
+  const [showHistory, setShowHistory] = useState(false);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -322,12 +324,26 @@ export default function TpoAnnouncementsPage() {
       </section>
 
       <section className="tpo-announcements-page__list-card">
-        <div className="tpo-announcements-page__list-header">
-          <h2>Announcement history</h2>
-          <span className="tpo-announcements-page__count-badge">
-            {totalElements} total
-          </span>
+        <div className="tpo-announcements-page__list-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <h2 style={{ margin: 0 }}>Announcement history</h2>
+            <span className="tpo-announcements-page__count-badge">
+              {totalElements} total
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn-history-toggle"
+            onClick={() => setShowHistory((prev) => !prev)}
+            aria-expanded={showHistory}
+            aria-controls="tpo-announcements-history-list"
+          >
+            <History size={14} aria-hidden="true" />
+            <span>{showHistory ? 'Hide History' : `View History (${totalElements})`}</span>
+          </button>
         </div>
+
+        <div id="tpo-announcements-history-list" style={{ display: showHistory ? 'block' : 'none', marginTop: '16px' }} hidden={!showHistory}>
 
         {loading ? (
           <p className="tpo-announcements-page__empty">Loading announcements...</p>
@@ -381,6 +397,7 @@ export default function TpoAnnouncementsPage() {
             </button>
           </div>
         )}
+        </div>
       </section>
     </main>
   );

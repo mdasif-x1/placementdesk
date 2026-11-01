@@ -1,14 +1,19 @@
 /* ==========================================================================
-   StudentResumesPage — Production Candidate Resumes Styles
+   StudentResumesPage.css — Production Candidate Resumes Styles
+   Linear-Inspired Cohesive Executive Workspace (Zero-Yellow Palette)
    ========================================================================== */
 
 .student-resumes {
-  width: min(100%, 960px);
+  width: min(100%, 1240px);
+  min-width: 0;
   margin: 0 auto;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-6);
+  color: var(--color-text-primary);
 }
 
+/* 1. Executive Header */
 .student-resumes__header {
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-border);
@@ -20,95 +25,177 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--color-text-primary);
+  line-height: 1.25;
 }
 
-.student-resumes__header > div > p:last-child {
-  margin: var(--space-2) 0 0;
+.student-resumes__header p {
+  margin: var(--space-1-5) 0 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
   line-height: 1.5;
+  max-width: 720px;
 }
 
-.student-resumes__eyebrow {
-  margin: 0 0 var(--space-1);
-  color: var(--color-primary);
-  font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* 2. Global Feedback Alerts */
+.student-resumes__message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  box-shadow: var(--shadow-xs);
+  margin: 0;
+}
+
+.student-resumes__message--error {
+  background: var(--color-danger-light);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
+}
+
+.student-resumes__message--success {
+  background: var(--color-success-light);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-border);
+}
+
+/* 3. Layout Grid */
+.student-resumes__layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: var(--space-5);
+  align-items: flex-start;
 }
 
 .student-resumes__card {
   min-width: 0;
-  padding: var(--space-6);
+  padding: var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.student-resumes__card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.student-resumes__card-icon {
+  color: var(--color-primary);
+  margin-top: 2px;
+  flex-shrink: 0;
 }
 
 .student-resumes__card h2 {
   margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: 600;
+  font-size: var(--font-size-base);
+  font-weight: 700;
   color: var(--color-text-primary);
-  letter-spacing: -0.01em;
 }
 
-.student-resumes__card > p,
-.student-resumes__list-heading p {
+.student-resumes__card p {
+  margin: 2px 0 0;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.5;
-  margin: var(--space-2) 0 0;
+  line-height: 1.4;
 }
 
-.student-resumes__card form {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+/* Upload Form */
+.student-resumes__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-5);
 }
 
-.student-resumes__card label {
+.student-resumes__dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-5) var(--space-3);
+  background: var(--color-surface-subtle);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+  text-align: center;
+}
+
+.student-resumes__dropzone:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-hover);
+}
+
+.student-resumes__file-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-text-primary);
-}
-
-.student-resumes__card input[type='file'] {
-  width: 100%;
-  max-width: 100%;
-  padding: var(--space-3);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--font-size-sm);
   cursor: pointer;
-  transition: border-color var(--transition-fast);
 }
 
-.student-resumes__card input[type='file']:hover {
-  border-color: var(--color-primary);
+.student-resumes__dropzone-icon {
+  color: var(--color-primary);
+}
+
+.student-resumes__dropzone-sub {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  font-weight: normal;
+}
+
+.student-resumes__file-input {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  max-width: 100%;
 }
 
 .student-resumes__selected-file {
-  margin: 0;
-  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   font-size: var(--font-size-xs);
-  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
 }
 
-.student-resumes button {
-  min-height: 40px;
+.student-resumes__selected-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.student-resumes__selected-size {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.student-resumes__primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary-dark);
-  border-radius: var(--radius-md);
+  min-height: 38px;
   background: var(--color-primary);
-  color: #ffffff;
-  font: inherit;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  color: #fff;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
@@ -116,161 +203,185 @@
   transition: all var(--transition-fast);
 }
 
-.student-resumes button:hover:not(:disabled) {
+.student-resumes__primary-btn:hover:not(:disabled) {
   background: var(--color-primary-hover);
-  box-shadow: var(--shadow-sm);
 }
 
-.student-resumes button:disabled {
+.student-resumes__primary-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.student-resumes button:focus-visible,
-.student-resumes input:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.student-resumes__secondary-button {
-  border: 1px solid var(--color-border-strong) !important;
-  background: var(--color-surface) !important;
-  color: var(--color-text-primary) !important;
-  box-shadow: var(--shadow-xs);
-}
-
-.student-resumes__secondary-button:hover:not(:disabled) {
-  background: var(--color-surface-hover) !important;
-  border-color: var(--color-border-strong) !important;
-}
-
-.student-resumes__message {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  font-weight: 500;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.student-resumes__message--error {
-  background: var(--color-danger-light);
-  border: 1px solid var(--color-danger-border);
-  color: var(--color-danger-text);
-}
-
-.student-resumes__message--success {
-  background: var(--color-success-light);
-  border: 1px solid var(--color-success-border);
-  color: var(--color-success-text);
-}
-
+/* List Card */
 .student-resumes__list-heading {
-  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.student-resumes__loading,
+.student-resumes__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  gap: var(--space-2);
 }
 
 .student-resumes__list {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
   list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .student-resumes__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3-5) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: var(--shadow-xs);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
   transition: all var(--transition-fast);
 }
 
 .student-resumes__item:hover {
   border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
+}
+
+.student-resumes__item--active {
+  border-left: 3px solid var(--color-success);
+  background: var(--color-surface-subtle);
 }
 
 .student-resumes__details {
-  display: grid;
-  gap: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
+  flex: 1;
 }
 
-.student-resumes__details strong {
+.student-resumes__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.student-resumes__title-row strong {
   font-size: var(--font-size-sm);
-  font-weight: 600;
   color: var(--color-text-primary);
-  overflow-wrap: anywhere;
-}
-
-.student-resumes__details > span,
-.student-resumes__details small {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  overflow-wrap: anywhere;
 }
 
 .student-resumes__badge {
-  display: inline-block;
-  margin-left: var(--space-2);
-  padding: 2px var(--space-2-5);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 600;
   background: var(--color-success-light);
-  color: var(--color-success-text) !important;
+  color: var(--color-success-text);
   border: 1px solid var(--color-success-border);
-  font-size: 0.6875rem !important;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+}
+
+.student-resumes__filename {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-resumes__meta {
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
 }
 
 .student-resumes__actions {
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
   gap: var(--space-2);
+  flex-shrink: 0;
 }
 
+.student-resumes__action-btn,
+.student-resumes__secondary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  min-height: 34px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.student-resumes__action-btn:hover:not(:disabled),
+.student-resumes__secondary-button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.student-resumes__action-btn:disabled,
+.student-resumes__secondary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Pagination */
 .student-resumes__pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border-subtle);
+  margin-top: var(--space-2);
 }
 
-.student-resumes__pagination span {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.student-resumes__page-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  min-height: 32px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  cursor: pointer;
 }
 
-@media (max-width: 600px) {
-  .student-resumes__card {
-    padding: var(--space-4);
-  }
+.student-resumes__page-btn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
 
-  .student-resumes__item {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+.student-resumes__page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
-  .student-resumes__actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
+.student-resumes__page-info {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
 
-  .student-resumes__pagination {
-    flex-wrap: wrap;
+@media (max-width: 860px) {
+  .student-resumes__layout {
+    grid-template-columns: 1fr;
   }
 }

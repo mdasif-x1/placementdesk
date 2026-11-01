@@ -1,3 +1,4 @@
+import { X, CheckCircle2 } from 'lucide-react';
 import React, { useState, useRef } from 'react';
 import useModalFocus from '../hooks/useModalFocus.js';
 
@@ -99,7 +100,7 @@ export default function TpoReviewQueueModal({
             </span>
           </div>
           <button type="button" className="close-btn" onClick={onClose} aria-label="Close dialog">
-            ✕
+            <X size={18} />
           </button>
         </div>
 
@@ -170,7 +171,7 @@ export default function TpoReviewQueueModal({
                 border: '1px dashed var(--color-border-strong)',
               }}
             >
-              <div style={{ fontSize: '1.8em', marginBottom: '8px' }}>✅</div>
+              <div style={{ marginBottom: "8px" }}><CheckCircle2 size={36} style={{ color: "var(--color-success)" }} /></div>
               <div style={{ fontWeight: 600, color: 'var(--color-success-text)', marginBottom: '4px' }}>
                 All clear! No review issues detected.
               </div>

@@ -1,3 +1,4 @@
+import { X, AlertTriangle, History } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import useModalFocus from '../hooks/useModalFocus.js';
 
@@ -31,6 +32,7 @@ export default function ResultCorrectionModal({
   const [newScore, setNewScore] = useState('');
   const [reason, setReason] = useState('');
   const [validationError, setValidationError] = useState('');
+  const [showHistory, setShowHistory] = useState(false);
   const modalRef = useRef(null);
 
   const isModalActive = Boolean(isOpen && participant && round);
@@ -116,7 +118,7 @@ export default function ResultCorrectionModal({
             disabled={submitting}
             aria-label="Close dialog"
           >
-            ✕
+            <X size={18} />
           </button>
         </div>
 
@@ -280,7 +282,7 @@ export default function ResultCorrectionModal({
                   fontSize: '0.88em',
                 }}
               >
-                <strong>⚠️ Selection Invalidation Policy:</strong>
+                <strong><AlertTriangle size={15} style={{ display: "inline", marginRight: "6px", verticalAlign: "-2px" }} /> Selection Invalidation Policy:</strong>
                 <p style={{ margin: '4px 0 0' }}>
                   Rejecting a previously qualified candidate will recalculate overall application status and flag any recorded downstream round progressions for TPO review. Existing downstream records will <strong>not</strong> be deleted.
                 </p>
@@ -309,40 +311,55 @@ export default function ResultCorrectionModal({
 
           {/* Historical Version Chain (T33) */}
           <div style={{ marginTop: '24px', borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
-            <h4 style={{ margin: '0 0 10px', fontSize: '0.95em', color: 'var(--color-text-primary)' }}>
-              Version History & Audit Log
-            </h4>
-            {loadingCorrections ? (
-              <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>Loading history…</p>
-            ) : corrections && corrections.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {corrections.map((c) => (
-                  <div
-                    key={c.correctionId}
-                    style={{
-                      background: 'var(--color-surface-muted)',
-                      borderRadius: '6px',
-                      padding: '8px 12px',
-                      fontSize: '0.85em',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
-                      <strong>Version {c.versionNumber}: {c.oldStatus} ➔ {c.newStatus}</strong>
-                      <span style={{ color: 'var(--color-text-muted)' }}>
-                        {c.createdAt ? new Date(c.createdAt).toLocaleString() : ''}
-                      </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showHistory ? '12px' : 0 }}>
+              <h4 style={{ margin: 0, fontSize: '0.95em', color: 'var(--color-text-primary)' }}>
+                Version History & Audit Log
+              </h4>
+              <button
+                type="button"
+                className="btn-history-toggle"
+                onClick={() => setShowHistory((prev) => !prev)}
+                aria-expanded={showHistory}
+                aria-controls="result-correction-audit-log"
+              >
+                <History size={13} aria-hidden="true" />
+                <span>{showHistory ? 'Hide History' : `View History (${corrections ? corrections.length : 0})`}</span>
+              </button>
+            </div>
+
+            <div id="result-correction-audit-log" style={{ display: showHistory ? 'block' : 'none', marginTop: '10px' }} hidden={!showHistory}>
+              {loadingCorrections ? (
+                <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>Loading history…</p>
+              ) : corrections && corrections.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {corrections.map((c) => (
+                    <div
+                      key={c.correctionId}
+                      style={{
+                        background: 'var(--color-surface-muted)',
+                        borderRadius: '6px',
+                        padding: '8px 12px',
+                        fontSize: '0.85em',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
+                        <strong>Version {c.versionNumber}: {c.oldStatus} → {c.newStatus}</strong>
+                        <span style={{ color: 'var(--color-text-muted)' }}>
+                          {c.createdAt ? new Date(c.createdAt).toLocaleString() : ''}
+                        </span>
+                      </div>
+                      <div style={{ color: 'var(--color-text-secondary)' }}>
+                        <em>"{c.reason}"</em> — by {c.requestedByEmail}
+                      </div>
                     </div>
-                    <div style={{ color: 'var(--color-text-secondary)' }}>
-                      <em>"{c.reason}"</em> — by {c.requestedByEmail}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)', margin: 0 }}>
-                Initial published result (Version 1). No previous corrections recorded.
-              </p>
-            )}
+                  ))}
+                </div>
+              ) : (
+                <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)', margin: 0 }}>
+                  Initial published result (Version 1). No previous corrections recorded.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>

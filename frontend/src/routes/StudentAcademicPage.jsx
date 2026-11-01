@@ -1,4 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  GraduationCap,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  ArrowRight,
+  ShieldCheck,
+  Send,
+} from 'lucide-react';
 import {
   fetchMyAcademicRecord,
   submitAcademicRecord,
@@ -96,31 +106,40 @@ export default function StudentAcademicPage() {
   }
 
   if (loading) {
-    return <p role="status">Loading academic record…</p>;
+    return (
+      <main className="student-academics student-academics--loading">
+        <p role="status">
+          <Clock size={20} className="spin" aria-hidden="true" />
+          <span>Loading academic record…</span>
+        </p>
+      </main>
+    );
   }
 
   if (error && !record) {
     return (
-      <section role="alert">
-        <h1>Academic record could not be loaded</h1>
-        <p>{error}</p>
-      </section>
+      <main className="student-academics">
+        <section role="alert" className="student-academics__error-card">
+          <AlertTriangle size={32} className="text-danger" aria-hidden="true" />
+          <h1>Academic record could not be loaded</h1>
+          <p>{error}</p>
+        </section>
+      </main>
     );
   }
 
   const isPending = record?.status === 'PENDING_VERIFICATION';
+  const isVerified = record?.status === 'VERIFIED';
+  const isRejected = record?.status === 'REJECTED';
 
   return (
-    <section className="student-academics">
+    <main className="student-academics">
+      {/* 1. Executive Header */}
       <header className="student-academics__header">
         <div>
-          <p className="student-academics__eyebrow">
-            ACADEMIC VERIFICATION
-          </p>
-          <h1>Academic record</h1>
+          <h1>Academic Record</h1>
           <p>
-            Submit your academic details for review by the Training and
-            Placement Office.
+            Review your verified marks, enrollment details, and qualification records for campus placement.
           </p>
         </div>
 
@@ -128,159 +147,212 @@ export default function StudentAcademicPage() {
           <span
             className={`student-academics__status student-academics__status--${record.status.toLowerCase()}`}
           >
-            {record.status.replaceAll('_', ' ')}
+            {isVerified && <CheckCircle2 size={13} aria-hidden="true" />}
+            {isPending && <Clock size={13} aria-hidden="true" />}
+            {isRejected && <AlertTriangle size={13} aria-hidden="true" />}
+            <span>{record.status.replaceAll('_', ' ')}</span>
           </span>
         )}
       </header>
 
-      {record?.status === 'REJECTED' && record.rejectionReason && (
+      {/* 2. Status Banners */}
+      {isRejected && record.rejectionReason && (
         <section
           className="student-academics__rejection"
           aria-labelledby="rejection-heading"
         >
-          <h2 id="rejection-heading">Changes requested by TPO</h2>
-          <p>{record.rejectionReason}</p>
+          <div className="student-academics__rejection-icon">
+            <AlertTriangle size={18} aria-hidden="true" />
+          </div>
+          <div>
+            <h2 id="rejection-heading">Changes requested by TPO</h2>
+            <p>{record.rejectionReason}</p>
+          </div>
         </section>
       )}
 
-      {record?.status === 'VERIFIED' && (
-        <p className="student-academics__notice" role="status">
-          Your current academic record is verified. Submitting updated details
-          will require TPO verification again.
-        </p>
+      {isVerified && (
+        <div className="student-academics__verified-banner" role="status">
+          <div className="student-academics__verified-info">
+            <ShieldCheck size={20} className="text-success" aria-hidden="true" />
+            <div>
+              <strong>Academic Record Verified</strong>
+              <p>
+                Your academic scores have been verified by the TPO. Need to make an authorized change? Submit a correction request with proof.
+              </p>
+            </div>
+          </div>
+          <Link to="/academic-corrections" className="student-academics__correction-link">
+            <span>Request Correction</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
       )}
 
       {isPending && (
-        <p className="student-academics__notice" role="status">
-          Your academic record is awaiting TPO verification. You can edit it
-          after the review is complete.
-        </p>
+        <div className="student-academics__pending-banner" role="status">
+          <Clock size={18} className="text-warning" aria-hidden="true" />
+          <p>
+            Your academic record is awaiting TPO verification. You can edit it
+            after the review is complete.
+          </p>
+        </div>
       )}
 
       {error && (
-        <p className="student-academics__error" role="alert" id="academic-form-error">
-          {error}
-        </p>
+        <div className="student-academics__error" role="alert" id="academic-form-error">
+          <AlertTriangle size={16} aria-hidden="true" />
+          <span>{error}</span>
+        </div>
       )}
 
       {notice && (
-        <p className="student-academics__notice" role="status">
-          {notice}
-        </p>
+        <div className="student-academics__notice" role="status">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>{notice}</span>
+        </div>
       )}
 
-      <form className="student-academics__form" onSubmit={handleSubmit} noValidate>
-        <div className="student-academics__field">
-          <label htmlFor="academic-tenth">10th percentage</label>
-          <input
-            id="academic-tenth"
-            name="tenthPercentage"
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            required
-            value={form.tenthPercentage}
-            onChange={handleChange}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'academic-form-error' : undefined}
-            disabled={saving || isPending}
-          />
+      {/* 3. Form Card */}
+      <section className="student-academics__card" aria-label="Academic details form">
+        <div className="student-academics__card-header">
+          <GraduationCap size={20} className="student-academics__card-icon" aria-hidden="true" />
+          <div>
+            <h2>Score & Eligibility Audit Details</h2>
+            <p>Ensure percentages and CGPA match your official mark sheets.</p>
+          </div>
         </div>
 
-        <div className="student-academics__field">
-          <label htmlFor="academic-twelfth">12th percentage</label>
-          <input
-            id="academic-twelfth"
-            name="twelfthPercentage"
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            required
-            value={form.twelfthPercentage}
-            onChange={handleChange}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'academic-form-error' : undefined}
-            disabled={saving || isPending}
-          />
-        </div>
+        <form className="student-academics__form" onSubmit={handleSubmit} noValidate>
+          <div className="student-academics__form-grid">
+            <div className="student-academics__field">
+              <label htmlFor="academic-tenth">10th percentage</label>
+              <input
+                id="academic-tenth"
+                name="tenthPercentage"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                required
+                value={form.tenthPercentage}
+                onChange={handleChange}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'academic-form-error' : undefined}
+                disabled={saving || isPending}
+                placeholder="e.g. 85.50"
+              />
+            </div>
 
-        <div className="student-academics__field">
-          <label htmlFor="academic-diploma">Diploma percentage (if applicable)</label>
-          <input
-            id="academic-diploma"
-            name="diplomaPercentage"
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            value={form.diplomaPercentage}
-            onChange={handleChange}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'academic-form-error' : undefined}
-            disabled={saving || isPending}
-          />
-        </div>
+            <div className="student-academics__field">
+              <label htmlFor="academic-twelfth">12th percentage</label>
+              <input
+                id="academic-twelfth"
+                name="twelfthPercentage"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                required
+                value={form.twelfthPercentage}
+                onChange={handleChange}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'academic-form-error' : undefined}
+                disabled={saving || isPending}
+                placeholder="e.g. 82.00"
+              />
+            </div>
 
-        <div className="student-academics__field">
-          <label htmlFor="academic-cgpa">Current CGPA</label>
-          <input
-            id="academic-cgpa"
-            name="cgpa"
-            type="number"
-            min="0"
-            max="10"
-            step="0.01"
-            required
-            value={form.cgpa}
-            onChange={handleChange}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'academic-form-error' : undefined}
-            disabled={saving || isPending}
-          />
-        </div>
+            <div className="student-academics__field">
+              <label htmlFor="academic-diploma">Diploma percentage (if applicable)</label>
+              <input
+                id="academic-diploma"
+                name="diplomaPercentage"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                value={form.diplomaPercentage}
+                onChange={handleChange}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'academic-form-error' : undefined}
+                disabled={saving || isPending}
+                placeholder="Leave blank if not applicable"
+              />
+            </div>
 
-        <div className="student-academics__field">
-          <label htmlFor="academic-backlogs">Backlog count</label>
-          <input
-            id="academic-backlogs"
-            name="backlogCount"
-            type="number"
-            min="0"
-            step="1"
-            required
-            value={form.backlogCount}
-            onChange={handleChange}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'academic-form-error' : undefined}
-            disabled={saving || isPending}
-          />
-        </div>
+            <div className="student-academics__field">
+              <label htmlFor="academic-cgpa">Current CGPA</label>
+              <input
+                id="academic-cgpa"
+                name="cgpa"
+                type="number"
+                min="0"
+                max="10"
+                step="0.01"
+                required
+                value={form.cgpa}
+                onChange={handleChange}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'academic-form-error' : undefined}
+                disabled={saving || isPending}
+                placeholder="e.g. 8.24"
+              />
+            </div>
 
-        <div className="student-academics__field">
-          <label htmlFor="academic-gap">Gap years</label>
-          <input
-            id="academic-gap"
-            name="gapYears"
-            type="number"
-            min="0"
-            step="1"
-            required
-            value={form.gapYears}
-            onChange={handleChange}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'academic-form-error' : undefined}
-            disabled={saving || isPending}
-          />
-        </div>
+            <div className="student-academics__field">
+              <label htmlFor="academic-backlogs">Backlog count</label>
+              <input
+                id="academic-backlogs"
+                name="backlogCount"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={form.backlogCount}
+                onChange={handleChange}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'academic-form-error' : undefined}
+                disabled={saving || isPending}
+                placeholder="0"
+              />
+            </div>
 
-        {!isPending && (
-          <button type="submit" disabled={saving}>
-            {saving ? 'Submitting…' : record ? 'Resubmit for verification' : 'Submit for verification'}
-          </button>
-        )}
-      </form>
-    </section>
+            <div className="student-academics__field">
+              <label htmlFor="academic-gap">Gap years</label>
+              <input
+                id="academic-gap"
+                name="gapYears"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={form.gapYears}
+                onChange={handleChange}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'academic-form-error' : undefined}
+                disabled={saving || isPending}
+                placeholder="0"
+              />
+            </div>
+          </div>
+
+          {!isPending && (
+            <div className="student-academics__actions">
+              <button
+                type="submit"
+                className="student-academics__submit-btn"
+                disabled={saving}
+              >
+                <Send size={15} aria-hidden="true" />
+                <span>
+                  {saving ? 'Submitting…' : record ? 'Resubmit for verification' : 'Submit for verification'}
+                </span>
+              </button>
+            </div>
+          )}
+        </form>
+      </section>
+    </main>
   );
 }

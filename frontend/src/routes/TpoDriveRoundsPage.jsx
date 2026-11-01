@@ -1,3 +1,4 @@
+import { Calendar, AlertTriangle, Edit3, X, Upload, Lock, Download, AlertCircle, Send, CheckCircle2, ShieldCheck, ClipboardList } from 'lucide-react';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -26,6 +27,7 @@ import RoundPublicationPreviewModal from '../components/RoundPublicationPreviewM
 import ResultCorrectionModal from '../components/ResultCorrectionModal';
 import TpoReviewQueueModal from '../components/TpoReviewQueueModal';
 
+import ConfirmDialog from '../components/ConfirmDialog/ConfirmDialog';
 import './TpoDriveRoundsPage.css';
 
 const ROUND_TYPES = [
@@ -97,6 +99,7 @@ export default function TpoDriveRoundsPage() {
   const [loadingRounds, setLoadingRounds] = useState(false);
   const [loadingParticipants, setLoadingParticipants] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteRoundId, setDeleteRoundId] = useState(null);
 
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -355,9 +358,13 @@ export default function TpoDriveRoundsPage() {
     }
   };
 
-  const handleDeleteRound = async (roundId) => {
-    if (!window.confirm('Are you sure you want to delete this round?')) return;
+  const handleDeleteRound = (roundId) => {
+    setDeleteRoundId(roundId);
+  };
 
+  const executeDeleteRound = async (roundId) => {
+    if (!roundId) return;
+    setDeleteRoundId(null);
     try {
       setSubmitting(true);
       setError('');
@@ -605,7 +612,7 @@ export default function TpoDriveRoundsPage() {
               title="Set up interview panels, rooms, and interviewer availability"
               style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
-              📅 Scheduling Setup
+              Scheduling Setup
             </Link>
             <button
               type="button"
@@ -614,12 +621,12 @@ export default function TpoDriveRoundsPage() {
               title="Review queue for candidate invalidation and reconciliation alerts"
               style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <span>⚠️ Review Queue</span>
+              <span>Review Queue</span>
               {reviewQueueItems.filter((it) => it.status === 'REQUIRES_REVIEW').length > 0 && (
                 <span
                   style={{
-                    background: '#dc2626',
-                    color: '#fff',
+                    background: 'var(--color-primary)',
+                    color: 'var(--color-on-primary, #ffffff)',
                     borderRadius: '10px',
                     padding: '1px 7px',
                     fontSize: '0.75rem',
@@ -708,7 +715,7 @@ export default function TpoDriveRoundsPage() {
                           title="Edit round"
                           onClick={() => setEditingRound(round)}
                         >
-                          ✎
+                          <Edit3 size={14} />
                         </button>
                         <button
                           type="button"
@@ -716,7 +723,7 @@ export default function TpoDriveRoundsPage() {
                           title="Delete round"
                           onClick={() => handleDeleteRound(round.id)}
                         >
-                          ✕
+                          <X size={14} />
                         </button>
                       </div>
                     )}
@@ -751,7 +758,7 @@ export default function TpoDriveRoundsPage() {
                     title="Configure interview panels and availability for this round"
                     style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    📅 Scheduling Setup
+                    Scheduling Setup
                   </Link>
                   {!selectedRound.resultsPublished ? (
                     <>
@@ -762,7 +769,7 @@ export default function TpoDriveRoundsPage() {
                         disabled={submitting}
                         title="Upload and validate candidate results from CSV in a staging sandbox"
                       >
-                        📂 CSV Staging
+                        CSV Staging
                       </button>
                       <button
                         type="button"
@@ -784,7 +791,7 @@ export default function TpoDriveRoundsPage() {
 
                   ) : (
                     <div className="locked-badge">
-                      🔒 Results Published &amp; Locked ({selectedRound.publishedAt?.slice(0, 10)})
+                      Results Published &amp; Locked ({selectedRound.publishedAt?.slice(0, 10)})
                     </div>
                   )}
                 </div>
@@ -925,13 +932,13 @@ export default function TpoDriveRoundsPage() {
                                       className="corrected-badge"
                                       title="This result was corrected after publication"
                                       style={{
-                                        background: '#fef3c7',
-                                        color: '#92400e',
+                                        background: 'var(--color-surface-muted)',
+                                        color: 'var(--color-text-secondary)',
                                         fontSize: '0.72rem',
                                         fontWeight: 600,
                                         padding: '2px 5px',
                                         borderRadius: '4px',
-                                        border: '1px solid #fde68a',
+                                        border: '1px solid var(--color-border)',
                                       }}
                                     >
                                       Corrected
@@ -995,7 +1002,7 @@ export default function TpoDriveRoundsPage() {
                                   onClick={() => handleOpenCorrection(p)}
                                   title="Auditable result correction for published round"
                                 >
-                                  ✎ Correct
+                                  Correct
                                 </button>
                               </td>
                             )}
@@ -1009,7 +1016,7 @@ export default function TpoDriveRoundsPage() {
             </div>
           ) : (
             <div className="tpo-rounds-placeholder">
-              <div className="placeholder-icon">📋</div>
+              <div className="placeholder-icon"><ClipboardList size={32} /></div>
               <h3>Select a Round to Manage Results</h3>
               <p>
                 Click on any round from the left sequence to view its participant qualification list, enter
@@ -1030,8 +1037,9 @@ export default function TpoDriveRoundsPage() {
                 type="button"
                 className="close-btn"
                 onClick={() => setShowCreateModal(false)}
+                aria-label="Close modal"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
             <form onSubmit={handleCreateRound}>
@@ -1114,8 +1122,9 @@ export default function TpoDriveRoundsPage() {
                 type="button"
                 className="close-btn"
                 onClick={() => setEditingRound(null)}
+                aria-label="Close modal"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
             <form onSubmit={handleUpdateRound}>
@@ -1214,8 +1223,9 @@ export default function TpoDriveRoundsPage() {
                 className="close-btn"
                 onClick={handleCloseCsvModal}
                 disabled={uploadingCsv}
+                aria-label="Close modal"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
 
@@ -1227,15 +1237,15 @@ export default function TpoDriveRoundsPage() {
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '12px',
-                  background: '#f0fdf4',
-                  border: '1px solid #86efac',
+                  background: 'var(--color-primary-subtle, #fdf8f9)',
+                  border: '1px solid var(--color-primary-border, #f2d1d9)',
                   borderRadius: '8px',
                   padding: '12px 16px',
                   marginBottom: '18px',
-                  color: '#166534',
+                  color: 'var(--color-text-primary)',
                 }}
               >
-                <span style={{ fontSize: '1.25rem' }}>🛡️</span>
+                <span style={{ display: "inline-flex", alignItems: "center" }}><ShieldCheck size={20} /></span>
                 <div>
                   <strong>Staging Sandbox Guarantee:</strong>
                   <p style={{ margin: '3px 0 0', fontSize: '0.88rem', lineHeight: '1.4' }}>
@@ -1281,7 +1291,7 @@ export default function TpoDriveRoundsPage() {
                     title="Download a blank CSV template with required columns"
                     style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    📥 Template
+                    Template
                   </a>
                   <button
                     type="button"
@@ -1296,7 +1306,7 @@ export default function TpoDriveRoundsPage() {
 
               {csvError && (
                 <div className="preview-warnings-box" style={{ marginTop: '16px' }}>
-                  <div className="warning-title">❌ Upload Error:</div>
+                  <div className="warning-title">Upload Error:</div>
                   <p style={{ margin: '4px 0 0' }}>{csvError}</p>
                 </div>
               )}
@@ -1369,7 +1379,7 @@ export default function TpoDriveRoundsPage() {
                           style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', padding: '6px 12px' }}
                           title="Download CSV report containing only invalid rows with row numbers and exact error reasons"
                         >
-                          📥 Download Error Report CSV
+                          Download Error Report CSV
                         </a>
                       )}
                       <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', cursor: 'pointer', userSelect: 'none' }}>
@@ -1393,11 +1403,11 @@ export default function TpoDriveRoundsPage() {
                             onClick={() => setPublishConfirmation(true)}
                             disabled={publishingBatch}
                           >
-                            🚀 Publish {stagingBatch.validRows} Result(s) to Live
+                            Publish {stagingBatch.validRows} Result(s) to Live
                           </button>
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '0.82rem', color: '#166534', fontWeight: 600 }}>Confirm publish?</span>
+                            <span style={{ fontSize: '0.82rem', color: 'var(--color-text-primary)', fontWeight: 600 }}>Confirm publish?</span>
                             <button
                               type="button"
                               className="tpo-rounds-btn primary confirm-publish-btn"
@@ -1422,7 +1432,7 @@ export default function TpoDriveRoundsPage() {
 
                   {stagingBatch.status === 'PUBLISHED' && (
                     <div className="preview-impact-notice" style={{ marginTop: '14px' }}>
-                      <strong>✓ Published Batch:</strong> Results from this batch have been written to live round evaluations. Duplicate publication is blocked.
+                      <strong>Published Batch:</strong> Results from this batch have been written to live round evaluations. Duplicate publication is blocked.
                     </div>
                   )}
 
@@ -1437,7 +1447,7 @@ export default function TpoDriveRoundsPage() {
 
                   {stagingBatch.invalidRows > 0 && (
                     <div className="preview-warnings-box" style={{ marginTop: '14px' }}>
-                      <div className="warning-title">⚠️ Validation Issues Detected:</div>
+                      <div className="warning-title">Validation Issues Detected:</div>
                       <p style={{ margin: '4px 0 0', fontSize: '0.88rem' }}>
                         {stagingBatch.invalidRows} row(s) contain validation errors (e.g. roll mismatch, unknown ID, duplicate entry). Correct the CSV or download the Error Report CSV to fix and re-upload. Only batches with zero validation errors (READY status) can be published.
                       </p>
@@ -1506,12 +1516,12 @@ export default function TpoDriveRoundsPage() {
                               <td>{row.note || '—'}</td>
                               <td>
                                 {row.valid ? (
-                                  <span style={{ color: '#16a34a', fontWeight: '600' }}>
-                                    ✓ Valid
+                                  <span style={{ color: 'var(--color-text-primary)', fontWeight: '600' }}>
+                                    Valid
                                   </span>
                                 ) : (
-                                  <span style={{ color: '#dc2626', fontWeight: '600', fontSize: '0.82rem' }}>
-                                    ✕ {row.errorMessage}
+                                  <span style={{ color: 'var(--color-primary)', fontWeight: '600', fontSize: '0.82rem' }}>
+                                    {row.errorMessage}
                                   </span>
                                 )}
                               </td>
@@ -1564,6 +1574,16 @@ export default function TpoDriveRoundsPage() {
         reconciling={reconcilingQueue}
       />
 
+      <ConfirmDialog
+        isOpen={deleteRoundId !== null}
+        title="Delete Round"
+        message="Are you sure you want to delete this recruitment round? All candidate scoring drafts for this round will be permanently removed."
+        confirmLabel="Delete Round"
+        cancelLabel="Cancel"
+        isDestructive
+        onConfirm={() => executeDeleteRound(deleteRoundId)}
+        onCancel={() => setDeleteRoundId(null)}
+      />
     </div>
   );
 }

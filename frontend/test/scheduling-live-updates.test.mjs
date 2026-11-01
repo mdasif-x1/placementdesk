@@ -5,17 +5,21 @@ import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T43: Live Updates SSE Hook & Fallback Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let useLiveUpdates;
-  const tempDir = path.resolve('test/.test-cache-live-updates');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-live-updates');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const hookPath = path.resolve('src/hooks/useLiveUpdates.js');
+    const hookPath = path.resolve(frontendRoot, 'src/hooks/useLiveUpdates.js');
     const hookSrc = fs.readFileSync(hookPath, 'utf8');
 
     const transformed = await transformWithOxc(hookSrc, 'useLiveUpdates.js');

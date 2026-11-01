@@ -476,10 +476,11 @@ export default function TpoApplicantsPage() {
                         type="button"
                         className="tpo-applicants__timeline-btn"
                         onClick={() => openTimeline(app.applicationId)}
-                        title="View audit event history"
+                        title="View History"
+                        aria-label="View History"
                       >
                         <History size={14} aria-hidden="true" />
-                        Timeline
+                        View History
                       </button>
                     </td>
                   </tr>
@@ -534,9 +535,11 @@ export default function TpoApplicantsPage() {
                     type="button"
                     className="tpo-applicants__timeline-btn"
                     onClick={() => openTimeline(app.applicationId)}
+                    title="View History"
+                    aria-label="View History"
                   >
                     <History size={14} aria-hidden="true" />
-                    Timeline
+                    View History
                   </button>
                 </div>
               </article>

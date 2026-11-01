@@ -42,7 +42,7 @@
 }
 
 .theme-switcher__icon--sun {
-  color: #f59e0b;
+  color: var(--color-primary);
 }
 
 .theme-switcher__icon--moon {

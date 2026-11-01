@@ -62,6 +62,9 @@ export default function TpoPlacementBoardPage() {
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Mobile Column Selector
+  const [activeMobileColumn, setActiveMobileColumn] = useState('ALL');
+
   // Board Data
   const [boardData, setBoardData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -448,7 +451,33 @@ export default function TpoPlacementBoardPage() {
           <p>Loading placement operations board...</p>
         </div>
       ) : (
-        <div className="board-columns-grid">
+        <>
+          {boardData && (
+            <div className="board-mobile-column-tabs" role="tablist" aria-label="Kanban columns">
+              {[
+                { key: 'ALL', label: 'All Stages', count: boardData.totalCount },
+                { key: 'SCHEDULED', label: 'Scheduled', count: boardData.scheduledCount },
+                { key: 'CHECKED_IN', label: 'Checked In', count: boardData.checkedInCount },
+                { key: 'WAITING', label: 'Waiting', count: boardData.waitingCount },
+                { key: 'IN_PROGRESS', label: 'In Progress', count: boardData.inProgressCount },
+                { key: 'COMPLETED', label: 'Completed', count: boardData.completedCount },
+                { key: 'ABSENT', label: 'Absent', count: boardData.absentCount },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeMobileColumn === tab.key}
+                  className={`board-mobile-tab-btn ${activeMobileColumn === tab.key ? 'active' : ''}`}
+                  onClick={() => setActiveMobileColumn(tab.key)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="board-mobile-tab-count">{tab.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="board-columns-grid">
           {/* 1. Scheduled Column */}
           {renderColumn(
             'Scheduled',
@@ -497,6 +526,7 @@ export default function TpoPlacementBoardPage() {
             'No-show / missing candidate'
           )}
         </div>
+        </>
       )}
 
       {/* Action / Notes Modal */}
@@ -557,8 +587,12 @@ export default function TpoPlacementBoardPage() {
   );
 
   function renderColumn(title, colClass, sessionsList, subtext) {
+    const isVisibleOnMobile =
+      activeMobileColumn === 'ALL' ||
+      activeMobileColumn === colClass.toUpperCase().replace('-', '_');
+
     return (
-      <div className={`board-column ${colClass}`}>
+      <div className={`board-column ${colClass} ${isVisibleOnMobile ? '' : 'mobile-hidden'}`}>
         <div className="board-column-header">
           <div className="column-title-wrap">
             <span className="column-indicator-dot" />
@@ -757,7 +791,7 @@ export default function TpoPlacementBoardPage() {
 
           {session.state === 'COMPLETED' && (
             <div className="completed-label">
-              <CheckCircle2 size={15} style={{ color: '#16a34a' }} />
+              <CheckCircle2 size={15} style={{ color: 'var(--color-primary)' }} />
               <span>Interview Concluded</span>
             </div>
           )}

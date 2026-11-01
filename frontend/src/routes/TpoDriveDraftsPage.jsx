@@ -17,6 +17,7 @@ import {
   startTpoDrive,
   updateTpoDriveDraft,
 } from '../api/authApi';
+import { X, History } from 'lucide-react';
 import './TpoDriveDraftsPage.css';
 
 const EMPTY_FORM = {
@@ -140,6 +141,7 @@ export default function TpoDriveDraftsPage() {
   const [lifecycleSearch, setLifecycleSearch] = useState('');
   const [lifecycleLoading, setLifecycleLoading] = useState(false);
   const [lifecycleBusyId, setLifecycleBusyId] = useState(null);
+  const [pendingLifecycleAction, setPendingLifecycleAction] = useState(null);
   const [lifecycleAction, setLifecycleAction] = useState(null);
 
   const [historyDriveId, setHistoryDriveId] = useState(null);
@@ -367,14 +369,12 @@ export default function TpoDriveDraftsPage() {
       return;
     }
 
-    if (
-      !window.confirm(
-        `Are you sure you want to ${action.replaceAll('-', ' ')} this drive?`,
-      )
-    ) {
-      return;
-    }
+    setPendingLifecycleAction({ drive, action, reason, newDeadline });
+  }
 
+  async function executeDriveAction({ drive, action, reason, newDeadline }) {
+    if (!drive || !action) return;
+    setPendingLifecycleAction(null);
     setLifecycleBusyId(drive.id);
     setError('');
     setNotice('');
@@ -941,9 +941,18 @@ export default function TpoDriveDraftsPage() {
                         type="button"
                         className="tpo-drive-page__secondary"
                         disabled={busy}
-                        onClick={() => loadDriveHistory(drive.id)}
+                        onClick={() => {
+                          if (historyDriveId === drive.id) {
+                            setHistoryDriveId(null);
+                          } else {
+                            loadDriveHistory(drive.id);
+                          }
+                        }}
+                        aria-expanded={historyDriveId === drive.id}
+                        title={historyDriveId === drive.id ? 'Hide History' : 'View History'}
                       >
-                        View audit history
+                        <History size={14} style={{ marginRight: '6px' }} />
+                        {historyDriveId === drive.id ? 'Hide History' : 'View History'}
                       </button>
 
                       <Link
@@ -1115,7 +1124,7 @@ export default function TpoDriveDraftsPage() {
                 onClick={() => setReadinessModalOpen(false)}
                 aria-label="Close modal"
               >
-                ✕
+                <X size={18} />
               </button>
             </header>
 
@@ -1235,6 +1244,38 @@ export default function TpoDriveDraftsPage() {
                   </form>
                 </>
               ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+      {pendingLifecycleAction && (
+        <div className="tpo-drive-modal-backdrop" onClick={() => setPendingLifecycleAction(null)} role="presentation">
+          <div className="tpo-drive-modal-content" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="confirm-action-title">
+            <header className="tpo-drive-modal-header">
+              <h2 id="confirm-action-title" style={{ fontSize: '1.1rem', margin: 0 }}>
+                {pendingLifecycleAction.action.charAt(0).toUpperCase() + pendingLifecycleAction.action.slice(1).replaceAll('-', ' ')} Drive
+              </h2>
+              <button type="button" className="tpo-drive-modal-close" onClick={() => setPendingLifecycleAction(null)} aria-label="Close modal">
+                <X size={18} />
+              </button>
+            </header>
+            <div style={{ padding: '20px 24px' }}>
+              <p style={{ margin: '0 0 16px', color: 'var(--color-text-secondary)', fontSize: '0.875rem', lineHeight: 1.5 }}>
+                Are you sure you want to {pendingLifecycleAction.action.replaceAll('-', ' ')} &ldquo;{pendingLifecycleAction.drive.title || pendingLifecycleAction.drive.companyName}&rdquo;? This operation will transition the drive lifecycle.
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <button type="button" className="tpo-drive-page__secondary" onClick={() => setPendingLifecycleAction(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={pendingLifecycleAction.action === 'close' || pendingLifecycleAction.action === 'cancel' ? 'btn-complete-confirm' : 'tpo-drive-page__primary'}
+                  style={pendingLifecycleAction.action === 'close' || pendingLifecycleAction.action === 'cancel' ? { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' } : {}}
+                  onClick={() => executeDriveAction(pendingLifecycleAction)}
+                >
+                  Yes, {pendingLifecycleAction.action.replaceAll('-', ' ')}
+                </button>
+              </div>
             </div>
           </div>
         </div>

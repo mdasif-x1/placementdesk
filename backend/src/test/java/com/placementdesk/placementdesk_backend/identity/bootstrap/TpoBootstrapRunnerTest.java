@@ -89,4 +89,99 @@ class TpoBootstrapRunnerTest {
         assertEquals("new_hash", existingTpo.getPasswordHash());
         verify(userRepository, times(1)).save(existingTpo);
     }
+
+    @Test
+    @DisplayName("Should throw IllegalStateException when email environment variable is missing")
+    void testBootstrapThrowsWhenEmailMissing() {
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn(null);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+            runner.run(new DefaultApplicationArguments())
+        );
+        assertTrue(ex.getMessage().contains("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL"));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should throw IllegalStateException when password environment variable is missing")
+    void testBootstrapThrowsWhenPasswordMissing() {
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn("admin.tpo@college.edu");
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD")).thenReturn("   ");
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+            runner.run(new DefaultApplicationArguments())
+        );
+        assertTrue(ex.getMessage().contains("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD"));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should throw IllegalArgumentException when password is less than 12 characters")
+    void testBootstrapThrowsWhenPasswordTooShort() {
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn("admin.tpo@college.edu");
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD")).thenReturn("Short123!");
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+            runner.run(new DefaultApplicationArguments())
+        );
+        assertTrue(ex.getMessage().contains("at least 12 characters"));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should throw IllegalArgumentException when email format is invalid")
+    void testBootstrapThrowsWhenEmailInvalid() {
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn("not-an-email");
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD")).thenReturn("StrongSecurePassword123!");
+
+        assertThrows(IllegalArgumentException.class, () ->
+            runner.run(new DefaultApplicationArguments())
+        );
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should throw IllegalStateException and never modify account if email belongs to non-TPO user")
+    void testBootstrapRefusesToModifyStudentAccount() {
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn("student@college.edu");
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD")).thenReturn("StrongSecurePassword123!");
+
+        Role studentRole = new Role();
+        studentRole.setName(RoleName.STUDENT);
+
+        User studentUser = new User();
+        studentUser.setEmail("student@college.edu");
+        studentUser.setRole(studentRole);
+        studentUser.setAccountState(AccountState.APPROVED);
+        studentUser.setPasswordHash("student_secure_hash");
+
+        when(userRepository.findByEmail("student@college.edu")).thenReturn(Optional.of(studentUser));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+            runner.run(new DefaultApplicationArguments())
+        );
+        assertTrue(ex.getMessage().contains("Email belongs to another account"));
+        assertEquals("student_secure_hash", studentUser.getPasswordHash());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should normalize email with whitespace and uppercase correctly")
+    void testBootstrapNormalizesEmail() {
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn("  Admin.Tpo@College.Edu  ");
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD")).thenReturn("StrongSecurePassword123!");
+        when(userRepository.findByEmail("admin.tpo@college.edu")).thenReturn(Optional.empty());
+
+        Role tpoRole = new Role();
+        tpoRole.setName(RoleName.TPO);
+        when(roleRepository.findByName(RoleName.TPO)).thenReturn(Optional.of(tpoRole));
+        when(passwordEncoder.encode("StrongSecurePassword123!")).thenReturn("encoded_hash");
+
+        runner.run(new DefaultApplicationArguments());
+
+        verify(userRepository, times(1)).findByEmail("admin.tpo@college.edu");
+        verify(userRepository, times(1)).save(argThat(user ->
+            "admin.tpo@college.edu".equals(user.getEmail())
+        ));
+    }
 }

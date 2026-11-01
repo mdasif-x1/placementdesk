@@ -2,6 +2,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
@@ -9,7 +10,9 @@ import { transformWithOxc } from 'vite';
 describe('Result Reconciliation & Correction Modals Lifecycle Verification', () => {
   let ResultCorrectionModal;
   let TpoReviewQueueModal;
-  const frontendRoot = fs.existsSync(path.resolve('src')) ? path.resolve('.') : path.resolve('frontend');
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   const tempDir = path.resolve(frontendRoot, 'test/.test-cache-reconciliation-modals');
 
   before(async () => {

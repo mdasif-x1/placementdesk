@@ -629,12 +629,45 @@
   cursor: not-allowed;
 }
 
-.btn-amber {
-  background: var(--color-warning-text);
+.btn-warning {
+  background: var(--color-warning);
+  color: #fff;
 }
 
-.btn-amber:hover:not(:disabled) {
-  opacity: 0.9;
+.btn-warning:hover:not(:disabled) {
+  background: var(--color-warning-hover);
+}
+
+.accepted-warning-box {
+  background: var(--color-warning-light);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.accepted-warning-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.accepted-warning-text {
+  font-size: var(--font-size-xs);
+  margin: 0 0 var(--space-2);
+  line-height: 1.5;
+}
+
+.accepted-confirm-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  cursor: pointer;
 }
 
 /* History Modal */

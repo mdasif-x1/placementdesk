@@ -57,14 +57,59 @@
 }
 
 .login-form__field input[aria-invalid="true"] {
-  border-color: var(--color-danger);
-  box-shadow: var(--focus-ring-danger);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+
+/* Password Input & Persistent Eye Visibility Toggle */
+.login-form__password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.login-form__password-wrapper input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.login-form__password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+  z-index: 2;
+}
+
+.login-form__password-toggle:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+}
+
+.login-form__password-toggle:focus-visible {
+  outline: none;
+  color: var(--color-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .login-form__server-error {
-  background: var(--color-danger-light);
-  border: 1px solid var(--color-danger-border);
-  color: var(--color-danger-text);
+  background: var(--color-primary-light, #fbf2f4);
+  border: 1px solid var(--color-primary-border, #f2d1d9);
+  color: var(--color-primary, #590D2B);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
@@ -72,7 +117,8 @@
   line-height: 1.4;
 }
 
-.login-form button {
+.login-form__submit-btn,
+.login-form button:not(.login-form__password-toggle) {
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
   background: var(--color-primary);
@@ -89,17 +135,20 @@
   justify-content: center;
 }
 
-.login-form button:hover:not(:disabled) {
+.login-form__submit-btn:hover:not(:disabled),
+.login-form button:not(.login-form__password-toggle):hover:not(:disabled) {
   background: var(--color-primary-hover);
   box-shadow: var(--shadow-md);
 }
 
-.login-form button:focus-visible {
+.login-form__submit-btn:focus-visible,
+.login-form button:not(.login-form__password-toggle):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.login-form button:disabled {
+.login-form__submit-btn:disabled,
+.login-form button:not(.login-form__password-toggle):disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

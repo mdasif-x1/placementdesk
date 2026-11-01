@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { loginUser } from '../../api/authApi';
 import './LoginForm.css';
 
@@ -6,6 +7,7 @@ export default function LoginForm({ onLoginSuccess }) {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -20,7 +22,7 @@ export default function LoginForm({ onLoginSuccess }) {
       const user = await loginUser(form);
       onLoginSuccess(user);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Invalid email or password. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -46,25 +48,47 @@ export default function LoginForm({ onLoginSuccess }) {
           onChange={handleChange}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? 'login-error' : undefined}
+          autoComplete="username"
           required
         />
       </div>
 
       <div className="login-form__field">
         <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          value={form.password}
-          onChange={handleChange}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'login-error' : undefined}
-          required
-        />
+        <div className="login-form__password-wrapper">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            value={form.password}
+            onChange={handleChange}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'login-error' : undefined}
+            autoComplete="current-password"
+            required
+          />
+          <button
+            type="button"
+            className="login-form__password-toggle"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            title={showPassword ? 'Hide password' : 'Show password'}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? (
+              <EyeOff size={17} aria-hidden="true" />
+            ) : (
+              <Eye size={17} aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
-      <button type="submit" disabled={submitting}>
+      <button
+        type="submit"
+        className="login-form__submit-btn"
+        disabled={submitting}
+      >
         {submitting ? 'Logging in...' : 'Login'}
       </button>
     </form>

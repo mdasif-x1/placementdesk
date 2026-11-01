@@ -6,17 +6,21 @@ import { MemoryRouter } from 'react-router-dom';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T48: Drive Completion & Cross-Module Reconciliation UI Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let TpoDriveDraftsPage;
-  const tempDir = path.resolve('test/.test-cache-drive-completion');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-drive-completion');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const draftsPath = path.resolve('src/routes/TpoDriveDraftsPage.jsx');
+    const draftsPath = path.resolve(frontendRoot, 'src/routes/TpoDriveDraftsPage.jsx');
     let draftsSrc = fs.readFileSync(draftsPath, 'utf8');
     draftsSrc = draftsSrc.replace("import './TpoDriveDraftsPage.css';", '// css omitted for node test');
     draftsSrc = draftsSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");

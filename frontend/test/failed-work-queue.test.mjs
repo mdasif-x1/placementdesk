@@ -5,17 +5,21 @@ import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T44: Failed-Work Queue & Reliability Review UI Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let TpoFailedWorkQueuePage;
-  const tempDir = path.resolve('test/.test-cache-failed-work');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-failed-work');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const pagePath = path.resolve('src/routes/TpoFailedWorkQueuePage.jsx');
+    const pagePath = path.resolve(frontendRoot, 'src/routes/TpoFailedWorkQueuePage.jsx');
     let src = fs.readFileSync(pagePath, 'utf8');
     src = src.replace("import './TpoFailedWorkQueuePage.css';", '// css import omitted for node test');
     src = src.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");

@@ -16,6 +16,7 @@ export default function NotificationCenter({ onClose }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [actionInProgress, setActionInProgress] = useState(null);
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export default function NotificationCenter({ onClose }) {
   async function loadData() {
     setLoading(true);
     setError('');
+    setActionError('');
     try {
       const [countRes, notifRes, annRes] = await Promise.all([
         fetchUnreadNotificationCount(),
@@ -43,6 +45,7 @@ export default function NotificationCenter({ onClose }) {
 
   async function handleMarkRead(id) {
     setActionInProgress(id);
+    setActionError('');
     try {
       await markNotificationAsRead(id);
       setNotifications((prev) =>
@@ -50,7 +53,7 @@ export default function NotificationCenter({ onClose }) {
       );
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch (err) {
-      alert(err.message);
+      setActionError(err.message || 'Unable to update notification');
     } finally {
       setActionInProgress(null);
     }
@@ -58,6 +61,7 @@ export default function NotificationCenter({ onClose }) {
 
   async function handleAcknowledge(id) {
     setActionInProgress(id);
+    setActionError('');
     try {
       await markNotificationAsAcknowledged(id);
       setNotifications((prev) =>
@@ -67,15 +71,15 @@ export default function NotificationCenter({ onClose }) {
       );
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch (err) {
-      alert(err.message);
+      setActionError(err.message || 'Unable to acknowledge notification');
     } finally {
       setActionInProgress(null);
     }
   }
 
   return (
-    <div className="notification-center-overlay" onClick={onClose}>
-      <div className="notification-center-drawer" onClick={(e) => e.stopPropagation()}>
+    <div className="notification-center-overlay" onClick={onClose} role="presentation">
+      <div className="notification-center-drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Notifications and Announcements">
         <div className="notification-center-header">
           <div className="notification-header-title">
             <Bell size={20} />
@@ -89,12 +93,14 @@ export default function NotificationCenter({ onClose }) {
 
         <div className="notification-tabs">
           <button
+            type="button"
             className={`notification-tab-btn ${activeTab === 'notifications' ? 'active' : ''}`}
             onClick={() => setActiveTab('notifications')}
           >
             Notifications ({notifications.length})
           </button>
           <button
+            type="button"
             className={`notification-tab-btn ${activeTab === 'announcements' ? 'active' : ''}`}
             onClick={() => setActiveTab('announcements')}
           >
@@ -103,6 +109,16 @@ export default function NotificationCenter({ onClose }) {
         </div>
 
         <div className="notification-center-body">
+          {actionError && (
+            <div className="notification-action-error" role="alert">
+              <AlertCircle size={16} />
+              <span>{actionError}</span>
+              <button type="button" onClick={() => setActionError('')} aria-label="Dismiss error">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
           {loading && (
             <div className="notification-loading">
               <RefreshCw className="spin" size={24} />
@@ -111,10 +127,10 @@ export default function NotificationCenter({ onClose }) {
           )}
 
           {error && (
-            <div className="notification-error">
+            <div className="notification-error" role="alert">
               <AlertCircle size={20} />
               <p>{error}</p>
-              <button onClick={loadData}>Retry</button>
+              <button type="button" onClick={loadData}>Retry</button>
             </div>
           )}
 
@@ -142,6 +158,7 @@ export default function NotificationCenter({ onClose }) {
                       <div className="notification-actions">
                         {item.status === 'ACCEPTED' || item.status === 'DELIVERED' ? (
                           <button
+                            type="button"
                             className="btn-mark-read"
                             disabled={actionInProgress === item.id}
                             onClick={() => handleMarkRead(item.id)}
@@ -152,6 +169,7 @@ export default function NotificationCenter({ onClose }) {
                         ) : null}
                         {item.status !== 'ACKNOWLEDGED' && (
                           <button
+                            type="button"
                             className="btn-mark-ack"
                             disabled={actionInProgress === item.id}
                             onClick={() => handleAcknowledge(item.id)}

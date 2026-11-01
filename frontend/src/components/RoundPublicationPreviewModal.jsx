@@ -1,3 +1,4 @@
+import { X, AlertTriangle, AlertCircle } from 'lucide-react';
 import React from 'react';
 
 /**
@@ -58,7 +59,7 @@ export default function RoundPublicationPreviewModal({
             disabled={submitting}
             aria-label="Close dialog"
           >
-            ✕
+            <X size={18} />
           </button>
         </div>
 
@@ -70,7 +71,7 @@ export default function RoundPublicationPreviewModal({
               id="preview-error-box"
               style={{ background: 'var(--color-danger-light)', borderColor: 'var(--color-danger-border)' }}
             >
-              <div className="warning-title" style={{ color: 'var(--color-danger-text)' }}>⚠️ Publication Error:</div>
+              <div className="warning-title" style={{ color: 'var(--color-danger-text)' }}><AlertCircle size={15} style={{ display: "inline", marginRight: "6px", verticalAlign: "-2px" }} /> Publication Error:</div>
               <p style={{ margin: '4px 0 0', color: 'var(--color-danger-text)' }}>{error}</p>
             </div>
           )}
@@ -81,7 +82,7 @@ export default function RoundPublicationPreviewModal({
 
           {previewData.warnings && previewData.warnings.length > 0 && (
             <div className="preview-warnings-box" role="status" aria-live="polite">
-              <div className="warning-title">⚠️ Attention Required:</div>
+              <div className="warning-title"><AlertTriangle size={15} style={{ display: "inline", marginRight: "6px", verticalAlign: "-2px" }} /> Attention Required:</div>
               <ul>
                 {previewData.warnings.map((w, idx) => (
                   <li key={idx}>{w}</li>

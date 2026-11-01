@@ -5,17 +5,21 @@ import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T46: Student Offer Response & Revision Workflow UI Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let StudentOffersPage;
-  const tempDir = path.resolve('test/.test-cache-offer-response');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-offer-response');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const pagePath = path.resolve('src/routes/StudentOffersPage.jsx');
+    const pagePath = path.resolve(frontendRoot, 'src/routes/StudentOffersPage.jsx');
     let pageSrc = fs.readFileSync(pagePath, 'utf8');
     pageSrc = pageSrc.replace("import './StudentOffersPage.css';", '// css omitted for node test');
     pageSrc = pageSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");

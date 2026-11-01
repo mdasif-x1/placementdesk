@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { History } from 'lucide-react';
 import {
   approveStudent,
   deactivateStudent,
@@ -43,6 +44,7 @@ export default function TpoStudentAdminPage() {
 
   const [studentDetails, setStudentDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [showResumeHistory, setShowResumeHistory] = useState(false);
   const [detailsError, setDetailsError] = useState('');
 
   const loadStudents = useCallback(async () => {
@@ -488,19 +490,57 @@ export default function TpoStudentAdminPage() {
                 <h3>Resume versions</h3>
                 {studentDetails.resumes?.content?.length ? (
                   <>
-                    <ul className="student-admin__resume-list">
-                      {studentDetails.resumes.content.map((resume) => (
-                        <li key={resume.id}>
-                          <strong>v{resume.versionNumber}</strong>
-                          {' · '}
-                          {resume.originalFileName}
-                          {' · '}
-                          {resume.active ? 'Active' : 'Previous'}
-                          {' · Uploaded '}
-                          {resume.uploadedAt}
-                        </li>
-                      ))}
-                    </ul>
+                    {(() => {
+                      const activeResume = studentDetails.resumes.content.find((r) => r.active);
+                      const previousResumes = studentDetails.resumes.content.filter((r) => !r.active);
+                      return (
+                        <>
+                          {activeResume ? (
+                            <div style={{ padding: '8px 12px', background: 'var(--color-surface-muted)', borderRadius: '6px', marginBottom: '8px' }}>
+                              <strong>Active: v{activeResume.versionNumber}</strong> · {activeResume.originalFileName}
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                                Uploaded {activeResume.uploadedAt}
+                              </div>
+                            </div>
+                          ) : (
+                            <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>No active resume selected.</p>
+                          )}
+
+                          {previousResumes.length > 0 && (
+                            <div style={{ marginTop: '10px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showResumeHistory ? '8px' : 0 }}>
+                                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                                  Previous versions ({previousResumes.length})
+                                </span>
+                                <button
+                                  type="button"
+                                  className="btn-history-toggle-sm"
+                                  onClick={() => setShowResumeHistory((prev) => !prev)}
+                                  aria-expanded={showResumeHistory}
+                                >
+                                  <History size={12} aria-hidden="true" />
+                                  <span>{showResumeHistory ? 'Hide History' : `View History (${previousResumes.length})`}</span>
+                                </button>
+                              </div>
+
+                              {showResumeHistory && (
+                                <ul className="student-admin__resume-list" style={{ marginTop: '6px' }}>
+                                  {previousResumes.map((resume) => (
+                                    <li key={resume.id}>
+                                      <strong>v{resume.versionNumber}</strong>
+                                      {' · '}
+                                      {resume.originalFileName}
+                                      {' · Previous · Uploaded '}
+                                      {resume.uploadedAt}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     {studentDetails.resumes.totalPages > 1 && (
                       <div className="student-admin__pagination">

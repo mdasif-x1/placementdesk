@@ -8,6 +8,7 @@ import {
   RotateCcw,
   CheckCheck,
   X,
+  History,
 } from 'lucide-react';
 import {
   fetchReconciliationIssues,
@@ -279,10 +280,25 @@ export default function TpoFailedWorkQueuePage() {
                         {issue.status}
                       </span>
                       {issue.resolvedBy && (
-                        <div className="resolved-audit-text">
-                          <div>By: {issue.resolvedBy}</div>
-                          <div>At: {formatDateTime(issue.resolvedAt)}</div>
-                          {issue.resolutionNotes && <div className="resolution-notes-quote">"{issue.resolutionNotes}"</div>}
+                        <div style={{ marginTop: '6px' }}>
+                          <button
+                            type="button"
+                            className="btn-history-toggle-sm"
+                            onClick={() => setExpandedHistoryId((prev) => (prev === issue.id ? null : issue.id))}
+                            aria-expanded={expandedHistoryId === issue.id}
+                            aria-label={expandedHistoryId === issue.id ? 'Hide resolution history' : 'View resolution history'}
+                            title={expandedHistoryId === issue.id ? 'Hide History' : 'View History'}
+                          >
+                            <History size={12} aria-hidden="true" />
+                            <span>{expandedHistoryId === issue.id ? 'Hide History' : 'View History'}</span>
+                          </button>
+                          {expandedHistoryId === issue.id && (
+                            <div className="resolved-audit-text" style={{ marginTop: '6px' }}>
+                              <div>By: {issue.resolvedBy}</div>
+                              <div>At: {formatDateTime(issue.resolvedAt)}</div>
+                              {issue.resolutionNotes && <div className="resolution-notes-quote">"{issue.resolutionNotes}"</div>}
+                            </div>
+                          )}
                         </div>
                       )}
                     </td>

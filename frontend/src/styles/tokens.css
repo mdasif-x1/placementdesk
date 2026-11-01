@@ -24,7 +24,7 @@
   /* Form & Interactive Controls */
   --color-input-bg: #ffffff;
   --color-input-border: #cbd5e1;
-  --color-input-focus-border: #2563eb;
+  --color-input-focus-border: #590D2B;
   --color-table-header-bg: #f8fafc;
   --color-table-row-hover: #f8fafc;
   --color-table-border: #e2e8f0;
@@ -47,40 +47,45 @@
   --color-muted: #64748b;
   --color-text-inverse: #ffffff;
 
-  /* Primary Brand — Confident Deep Sapphire Blue */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-dark: #1e40af;
-  --color-primary-light: #eff6ff;
-  --color-primary-subtle: #f0f7ff;
-  --color-primary-border: #bfdbfe;
+  /* Primary Brand — Sophisticated Burgundy / Wine Palette */
+  --color-primary: #590D2B;
+  --color-primary-hover: #42091F;
+  --color-primary-dark: #350A20;
+  --color-primary-light: #fbf2f4;
+  --color-primary-subtle: #fdf8f9;
+  --color-primary-border: #f2d1d9;
   --color-on-primary: #ffffff;
 
-  /* Functional / Status: Success */
-  --color-success: #16a34a;
-  --color-success-hover: #15803d;
-  --color-success-light: #f0fdf4;
-  --color-success-border: #bbf7d0;
-  --color-success-text: #166534;
+  /* Brand Gradients — Restrained & Subtle */
+  --gradient-brand: linear-gradient(135deg, #350A20 0%, #590D2B 100%);
+  --gradient-accent: linear-gradient(90deg, #590D2B 0%, #812C4B 100%);
 
-  /* Functional / Status: Warning */
-  --color-warning: #d97706;
-  --color-warning-hover: #b45309;
-  --color-warning-light: #fffbeb;
-  --color-warning-border: #fde68a;
-  --color-warning-text: #92400e;
+  /* Functional / Status: Success (Restrained Pine / Sage Green) */
+  --color-success: #2d6a4f;
+  --color-success-hover: #22533e;
+  --color-success-light: #f2f7f4;
+  --color-success-border: #d1e2d7;
+  --color-success-text: #2d3748;
 
-  /* Functional / Status: Danger / Error */
-  --color-danger: #dc2626;
-  --color-danger-hover: #b91c1c;
-  --color-danger-light: #fef2f2;
-  --color-danger-border: #fecaca;
-  --color-danger-text: #991b1b;
+  /* Functional / Status: Warning — Zero-Yellow Warm Terracotta / Umber Clay */
+  --color-warning: #9c4125;
+  --color-warning-hover: #80341d;
+  --color-warning-light: #fcf4f2;
+  --color-warning-border: #eed9d2;
+  --color-warning-text: #590D2B;
 
-  /* Functional / Status: Info */
-  --color-info: #0284c7;
-  --color-info-light: #f0f9ff;
-  --color-info-border: #bae6fd;
+  /* Functional / Status: Danger / Error (Restrained Wine Crimson) */
+  --color-danger: #9e2a2b;
+  --color-danger-hover: #822223;
+  --color-danger-light: #fcf3f3;
+  --color-danger-border: #eed6d6;
+  --color-danger-text: #590D2B;
+
+  /* Functional / Status: Info (Refined Slate Steel Blue) */
+  --color-info: #2b5c7f;
+  --color-info-hover: #214863;
+  --color-info-light: #f3f6f9;
+  --color-info-border: #d4e0e9;
   --color-info-text: #1e40af;
 
   /* Typography Scale */
@@ -126,7 +131,7 @@
   --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
 
   /* Focus & Active Indicators */
-  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  --focus-ring: 0 0 0 3px rgba(89, 13, 43, 0.25);
   --focus-ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.25);
 
   /* Transitions */
@@ -160,7 +165,7 @@
   /* Form & Interactive Controls */
   --color-input-bg: #0f172a;
   --color-input-border: #334155;
-  --color-input-focus-border: #3b82f6;
+  --color-input-focus-border: #c85f81;
   --color-table-header-bg: #151e2e;
   --color-table-row-hover: #172033;
   --color-table-border: #1e293b;
@@ -183,41 +188,46 @@
   --color-muted: #64748b;
   --color-text-inverse: #0f172a;
 
-  /* Primary Brand — Sapphire Blue adjusted for dark luminance */
-  --color-primary: #3b82f6;
-  --color-primary-hover: #60a5fa;
-  --color-primary-dark: #2563eb;
-  --color-primary-light: rgba(59, 130, 246, 0.15);
-  --color-primary-subtle: rgba(59, 130, 246, 0.08);
-  --color-primary-border: rgba(59, 130, 246, 0.35);
+  /* Primary Brand — Muted Rose Accent tuned for dark luminance */
+  --color-primary: #c85f81;
+  --color-primary-hover: #d97899;
+  --color-primary-dark: #B34C6D;
+  --color-primary-light: rgba(200, 95, 129, 0.15);
+  --color-primary-subtle: rgba(200, 95, 129, 0.08);
+  --color-primary-border: rgba(200, 95, 129, 0.35);
   --color-on-primary: #ffffff;
 
-  /* Functional / Status: Success */
-  --color-success: #22c55e;
-  --color-success-hover: #4ade80;
-  --color-success-light: rgba(34, 197, 94, 0.15);
-  --color-success-border: rgba(34, 197, 94, 0.35);
-  --color-success-text: #4ade80;
+  /* Brand Gradients — Restrained & Subtle */
+  --gradient-brand: linear-gradient(135deg, #2a0819 0%, #4a0c24 100%);
+  --gradient-accent: linear-gradient(90deg, #812C4B 0%, #c85f81 100%);
 
-  /* Functional / Status: Warning */
-  --color-warning: #f59e0b;
-  --color-warning-hover: #fbbf24;
-  --color-warning-light: rgba(245, 158, 11, 0.15);
-  --color-warning-border: rgba(245, 158, 11, 0.35);
-  --color-warning-text: #fbbf24;
+  /* Functional / Status: Success (Muted Pine / Sage Green) */
+  --color-success: #48a97c;
+  --color-success-hover: #5ab88c;
+  --color-success-light: rgba(72, 169, 124, 0.12);
+  --color-success-border: rgba(72, 169, 124, 0.28);
+  --color-success-text: #f1f5f9;
 
-  /* Functional / Status: Danger / Error */
-  --color-danger: #ef4444;
-  --color-danger-hover: #f87171;
-  --color-danger-light: rgba(239, 68, 68, 0.15);
-  --color-danger-border: rgba(239, 68, 68, 0.35);
-  --color-danger-text: #fca5a5;
+  /* Functional / Status: Warning — Zero-Yellow Warm Terracotta Clay */
+  --color-warning: #d97757;
+  --color-warning-hover: #e2886b;
+  --color-warning-light: rgba(217, 119, 87, 0.12);
+  --color-warning-border: rgba(217, 119, 87, 0.28);
+  --color-warning-text: #c85f81;
 
-  /* Functional / Status: Info */
-  --color-info: #38bdf8;
-  --color-info-light: rgba(56, 189, 248, 0.15);
-  --color-info-border: rgba(56, 189, 248, 0.35);
-  --color-info-text: #7dd3fc;
+  /* Functional / Status: Danger / Error (Muted Dusty Rose Crimson) */
+  --color-danger: #d45d60;
+  --color-danger-hover: #de7073;
+  --color-danger-light: rgba(212, 93, 96, 0.12);
+  --color-danger-border: rgba(212, 93, 96, 0.28);
+  --color-danger-text: #c85f81;
+
+  /* Functional / Status: Info (Muted Slate Steel) */
+  --color-info: #5c95bd;
+  --color-info-hover: #6ea4c9;
+  --color-info-light: rgba(92, 149, 189, 0.12);
+  --color-info-border: rgba(92, 149, 189, 0.28);
+  --color-info-text: #8cb7d4;
 
   /* Shadows — Adjusted for Dark Elevation with Subtle Rim Highlighting */
   --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
@@ -228,7 +238,7 @@
   --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.1);
 
   /* Focus & Active Indicators */
-  --focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.45);
+  --focus-ring: 0 0 0 3px rgba(200, 95, 129, 0.45);
   --focus-ring-danger: 0 0 0 3px rgba(239, 68, 68, 0.45);
 }
 
@@ -250,7 +260,7 @@
     --color-header-border: #1e293b;
     --color-input-bg: #0f172a;
     --color-input-border: #334155;
-    --color-input-focus-border: #3b82f6;
+    --color-input-focus-border: #c85f81;
     --color-table-header-bg: #151e2e;
     --color-table-row-hover: #172033;
     --color-table-border: #1e293b;
@@ -266,40 +276,42 @@
     --color-text-muted: #64748b;
     --color-muted: #64748b;
     --color-text-inverse: #0f172a;
-    --color-primary: #3b82f6;
-    --color-primary-hover: #60a5fa;
-    --color-primary-dark: #2563eb;
-    --color-primary-light: rgba(59, 130, 246, 0.15);
-    --color-primary-subtle: rgba(59, 130, 246, 0.08);
-    --color-primary-border: rgba(59, 130, 246, 0.35);
+    --color-primary: #c85f81;
+    --color-primary-hover: #d97899;
+    --color-primary-dark: #B34C6D;
+    --color-primary-light: rgba(200, 95, 129, 0.15);
+    --color-primary-subtle: rgba(200, 95, 129, 0.08);
+    --color-primary-border: rgba(200, 95, 129, 0.35);
     --color-on-primary: #ffffff;
-    --color-success: #22c55e;
-    --color-success-hover: #4ade80;
-    --color-success-light: rgba(34, 197, 94, 0.15);
-    --color-success-border: rgba(34, 197, 94, 0.35);
-    --color-success-text: #4ade80;
-    --color-warning: #f59e0b;
-    --color-warning-hover: #fbbf24;
-    --color-warning-light: rgba(245, 158, 11, 0.15);
-    --color-warning-border: rgba(245, 158, 11, 0.35);
-    --color-warning-text: #fbbf24;
-    --color-danger: #ef4444;
-    --color-danger-hover: #f87171;
-    --color-danger-light: rgba(239, 68, 68, 0.15);
-    --color-danger-border: rgba(239, 68, 68, 0.35);
-    --color-danger-text: #fca5a5;
-    --color-info: #38bdf8;
-    --color-info-light: rgba(56, 189, 248, 0.15);
-    --color-info-border: rgba(56, 189, 248, 0.35);
-    --color-info-text: #7dd3fc;
+    --gradient-brand: linear-gradient(135deg, #2a0819 0%, #4a0c24 100%);
+    --gradient-accent: linear-gradient(90deg, #812C4B 0%, #c85f81 100%);
+    --color-success: #48a97c;
+    --color-success-hover: #5ab88c;
+    --color-success-light: rgba(72, 169, 124, 0.12);
+    --color-success-border: rgba(72, 169, 124, 0.28);
+    --color-success-text: #74c69d;
+    --color-warning: #d97757;
+    --color-warning-hover: #e2886b;
+    --color-warning-light: rgba(217, 119, 87, 0.12);
+    --color-warning-border: rgba(217, 119, 87, 0.28);
+    --color-warning-text: #e89a7e;
+    --color-danger: #d45d60;
+    --color-danger-hover: #de7073;
+    --color-danger-light: rgba(212, 93, 96, 0.12);
+    --color-danger-border: rgba(212, 93, 96, 0.28);
+    --color-danger-text: #e58c8e;
+    --color-info: #5c95bd;
+    --color-info-light: rgba(92, 149, 189, 0.12);
+    --color-info-border: rgba(92, 149, 189, 0.28);
+    --color-info-text: #8cb7d4;
     --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
     --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
     --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
     --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.1);
-    --focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.45);
-    --focus-ring-danger: 0 0 0 3px rgba(239, 68, 68, 0.45);
+    --focus-ring: 0 0 0 3px rgba(200, 95, 129, 0.45);
+    --focus-ring-danger: 0 0 0 3px rgba(212, 93, 96, 0.45);
   }
 }
 
@@ -392,4 +404,75 @@ button {
 
 button:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+
+/* ==========================================================================
+   On-Demand History Visibility — Global Button Tokens & Classes
+   ========================================================================== */
+
+.btn-history-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 14px;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+.btn-history-toggle:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.btn-history-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.btn-history-toggle:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-history-toggle-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-primary-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  min-height: 28px;
+  white-space: nowrap;
+}
+
+.btn-history-toggle-sm:hover:not(:disabled) {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.btn-history-toggle-sm:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.btn-history-toggle-sm:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

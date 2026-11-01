@@ -4,6 +4,7 @@ import {
   fetchPendingAcademicCorrections,
   rejectAcademicCorrection,
 } from '../api/authApi';
+import ConfirmDialog from '../components/ConfirmDialog/ConfirmDialog';
 import './TpoAcademicCorrectionPage.css';
 
 const VALUE_LABELS = [
@@ -39,6 +40,7 @@ export default function TpoAcademicCorrectionPage() {
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
+  const [pendingApproveItem, setPendingApproveItem] = useState(null);
   const [rejectionReasons, setRejectionReasons] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -65,11 +67,13 @@ export default function TpoAcademicCorrectionPage() {
     loadQueue(0);
   }, []);
 
-  async function handleApprove(item) {
-    if (!window.confirm(`Approve correction for ${item.studentName}?`)) {
-      return;
-    }
+  function handleApprove(item) {
+    setPendingApproveItem(item);
+  }
 
+  async function executeApprove(item) {
+    if (!item) return;
+    setPendingApproveItem(null);
     setProcessingId(item.id);
     setError('');
     setNotice('');
@@ -259,6 +263,15 @@ export default function TpoAcademicCorrectionPage() {
           </nav>
         </>
       )}
+      <ConfirmDialog
+        isOpen={Boolean(pendingApproveItem)}
+        title="Approve Academic Correction"
+        message={pendingApproveItem ? `Approve the requested academic correction for ${pendingApproveItem.studentName}? The student's academic profile will be updated.` : ''}
+        confirmLabel="Approve Correction"
+        cancelLabel="Cancel"
+        onConfirm={() => executeApprove(pendingApproveItem)}
+        onCancel={() => setPendingApproveItem(null)}
+      />
     </main>
   );
 }

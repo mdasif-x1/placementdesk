@@ -62,4 +62,38 @@ class CustomUserDetailsServiceTest {
             userDetailsService.loadUserByUsername("unknown@college.edu")
         );
     }
+
+    @Test
+    @DisplayName("Should mark account as locked when accountState is DEACTIVATED")
+    void testLoadUserByUsernameLocksDeactivatedAccount() {
+        Role tpoRole = new Role();
+        tpoRole.setName(RoleName.TPO);
+
+        User user = new User();
+        user.setEmail("deactivated@college.edu");
+        user.setPasswordHash("hash_val");
+        user.setRole(tpoRole);
+        user.setAccountState(AccountState.DEACTIVATED);
+
+        when(userRepository.findByEmail("deactivated@college.edu")).thenReturn(Optional.of(user));
+
+        UserDetails details = userDetailsService.loadUserByUsername("deactivated@college.edu");
+
+        assertNotNull(details);
+        assertFalse(details.isAccountNonLocked(), "Deactivated account must have accountNonLocked = false");
+    }
+
+    @Test
+    @DisplayName("Should verify BCryptPasswordEncoder matches raw and encoded password correctly")
+    void testBCryptPasswordEncoderVerification() {
+        org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder encoder =
+            new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+
+        String rawSecret = "CorrectSecurePassword123!";
+        String encoded = encoder.encode(rawSecret);
+
+        assertTrue(encoder.matches(rawSecret, encoded));
+        assertFalse(encoder.matches("WrongPassword123!", encoded));
+        assertTrue(encoded.startsWith("$2a$10$") || encoded.startsWith("$2b$10$") || encoded.startsWith("$2y$10$"));
+    }
 }

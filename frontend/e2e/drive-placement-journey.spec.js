@@ -37,6 +37,12 @@ test.describe('T52 Acceptance Journey 2: Drive to Placement Offer Workflow', () 
     await expect(publishBtn).toBeVisible();
     await publishBtn.click();
 
+    // Confirm publication if confirmation modal is rendered
+    const confirmModalBtn = page.locator('.tpo-drive-modal-content button:has-text("Yes, publish")');
+    if (await confirmModalBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await confirmModalBtn.click();
+    }
+
     // State-based assertion: Notice appears
     await expect(page.locator('.tpo-drive-page__notice')).toBeVisible();
 

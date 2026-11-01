@@ -45,3 +45,7 @@ backend/.env
 
 # Local day-wise completion notes (kept locally, not committed)
 /docs/day-*-complete-notes.md
+
+
+# Scratch scripts and temporary test files
+scratch/

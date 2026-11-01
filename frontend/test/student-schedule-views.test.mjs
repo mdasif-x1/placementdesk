@@ -5,17 +5,21 @@ import { renderToString } from 'react-dom/server';
 import { transformWithOxc } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 describe('T41: Student Schedule Experience UI Verification', () => {
+  const __filename = fileURLToPath(import.meta.url);
+  const __dirname = path.dirname(__filename);
+  const frontendRoot = path.resolve(__dirname, '..');
   let StudentSchedulePage;
-  const tempDir = path.resolve('test/.test-cache-student-sched');
+  const tempDir = path.resolve(frontendRoot, 'test/.test-cache-student-sched');
 
   before(async () => {
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const studentPagePath = path.resolve('src/routes/StudentSchedulePage.jsx');
+    const studentPagePath = path.resolve(frontendRoot, 'src/routes/StudentSchedulePage.jsx');
     let studentSrc = fs.readFileSync(studentPagePath, 'utf8');
     studentSrc = studentSrc.replace("import './StudentSchedulePage.css';", '// css import omitted for node test');
     studentSrc = studentSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");

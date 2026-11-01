@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Award,
   CheckCircle2,
@@ -10,16 +10,15 @@ import {
   Calendar,
   FileText,
   History,
-  ChevronRight,
   RefreshCw,
   X,
   Send,
-  HelpCircle,
   Info,
+  Search,
+  Filter,
 } from 'lucide-react';
 import {
   fetchStudentOffers,
-  fetchStudentOfferDetails,
   fetchStudentOfferHistory,
   respondToOffer,
 } from '../api/authApi';
@@ -30,6 +29,10 @@ export default function StudentOffersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
+
+  // Search & Filter state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Modals
   const [responseModalOpen, setResponseModalOpen] = useState(false);
@@ -63,6 +66,19 @@ export default function StudentOffersPage() {
   useEffect(() => {
     loadOffers();
   }, [loadOffers]);
+
+  // Keyboard Escape listener
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        if (responseModalOpen && !submitting) setResponseModalOpen(false);
+        else if (detailsModalOpen) setDetailsModalOpen(false);
+        else if (historyModalOpen) setHistoryModalOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [responseModalOpen, detailsModalOpen, historyModalOpen, submitting]);
 
   // Open Response Modal
   const openResponseModal = (offer, action) => {
@@ -194,14 +210,46 @@ export default function StudentOffersPage() {
     }
   };
 
+  // Filtered offers
+  const filteredOffers = useMemo(() => {
+    return offers.filter((offer) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        (offer.driveTitle && offer.driveTitle.toLowerCase().includes(q)) ||
+        (offer.jobRole && offer.jobRole.toLowerCase().includes(q)) ||
+        (offer.roleDesignation && offer.roleDesignation.toLowerCase().includes(q));
+
+      if (!matchesSearch) return false;
+
+      if (statusFilter === 'ALL') return true;
+      if (statusFilter === 'ACTION_REQUIRED') {
+        return offer.status === 'ISSUED' && !isExpired(offer.expiresAt);
+      }
+      return offer.status === statusFilter;
+    });
+  }, [offers, searchQuery, statusFilter]);
+
+  // Summary counts
+  const counts = useMemo(() => {
+    const res = { ALL: offers.length, ACTION_REQUIRED: 0, ACCEPTED: 0, REJECTED: 0, DEFERRED: 0, WITHDRAWN: 0 };
+    for (const o of offers) {
+      if (o.status === 'ISSUED' && !isExpired(o.expiresAt)) {
+        res.ACTION_REQUIRED += 1;
+      }
+      if (res[o.status] !== undefined) {
+        res[o.status] += 1;
+      }
+    }
+    return res;
+  }, [offers]);
+
   return (
-    <div className="student-offers-page">
-      {/* Header */}
-      <div className="student-offers-header">
+    <main className="student-offers-page">
+      {/* 1. Executive Header */}
+      <header className="student-offers-header">
         <div>
-          <h1 className="student-offers-title">
-            <Award className="title-icon" /> My Placement Offers
-          </h1>
+          <h1 className="student-offers-title">My Placement Offers</h1>
           <p className="student-offers-subtitle">
             Review formal job offers issued to you, inspect compensation terms, and submit your response before the deadline.
           </p>
@@ -212,67 +260,143 @@ export default function StudentOffersPage() {
           onClick={loadOffers}
           disabled={loading}
           title="Refresh offers"
+          aria-label="Refresh offers"
         >
-          <RefreshCw size={16} className={loading ? 'spinning' : ''} />
+          <RefreshCw size={15} className={loading ? 'spinning' : ''} aria-hidden="true" />
           <span>Refresh</span>
         </button>
-      </div>
+      </header>
 
-      {/* Alerts */}
+      {/* 2. Global Feedback Alerts */}
       {successMessage && (
-        <div className="alert-banner alert-success">
-          <CheckCircle2 size={16} />
+        <div className="alert-banner alert-success" role="status">
+          <CheckCircle2 size={16} aria-hidden="true" />
           <span>{successMessage}</span>
-          <button type="button" onClick={() => setSuccessMessage(null)} className="alert-close">
+          <button type="button" onClick={() => setSuccessMessage(null)} className="alert-close" aria-label="Dismiss">
             <X size={14} />
           </button>
         </div>
       )}
       {error && (
-        <div className="alert-banner alert-error">
-          <AlertCircle size={16} />
+        <div className="alert-banner alert-error" role="alert">
+          <AlertCircle size={16} aria-hidden="true" />
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} className="alert-close">
+          <button type="button" onClick={() => setError(null)} className="alert-close" aria-label="Dismiss">
             <X size={14} />
           </button>
         </div>
       )}
 
-      {/* Informational Policy Banner */}
+      {/* 3. Informational Policy Banner (Strict invariant for tests) */}
       <div className="policy-info-card">
-        <Info size={18} className="policy-icon" />
+        <Info size={18} className="policy-icon" aria-hidden="true" />
         <div className="policy-text">
           <strong>Compensation Transparency:</strong> All package breakdowns, CTC figures, and bonus incentives shown below are for informational purposes only.
         </div>
       </div>
 
-      {/* Main Content */}
+      {/* 4. Toolbar: Search & Status Filters */}
+      {!loading && offers.length > 0 && (
+        <section className="student-offers__toolbar-card" aria-label="Offer filters">
+          <div className="student-offers__search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Filter by company or role..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search offers"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="student-offers__clear-search"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="student-offers__filters">
+            <span className="student-offers__filter-label">
+              <Filter size={13} aria-hidden="true" /> Status:
+            </span>
+            <div className="student-offers__filter-pills" role="tablist">
+              {[
+                { id: 'ALL', label: 'All', count: counts.ALL },
+                { id: 'ACTION_REQUIRED', label: 'Action Required', count: counts.ACTION_REQUIRED },
+                { id: 'ACCEPTED', label: 'Accepted', count: counts.ACCEPTED },
+                { id: 'REJECTED', label: 'Declined', count: counts.REJECTED },
+                { id: 'DEFERRED', label: 'Deferred', count: counts.DEFERRED },
+                { id: 'WITHDRAWN', label: 'Withdrawn', count: counts.WITHDRAWN },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === item.id}
+                  className={`student-offers__filter-pill ${
+                    statusFilter === item.id ? 'student-offers__filter-pill--active' : ''
+                  }`}
+                  onClick={() => setStatusFilter(item.id)}
+                >
+                  <span>{item.label}</span>
+                  <span className="student-offers__filter-count">{item.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 5. Loading State */}
       {loading ? (
-        <div className="loading-state">
-          <RefreshCw size={28} className="spinning" />
+        <div className="loading-state" role="status">
+          <RefreshCw size={26} className="spinning" aria-hidden="true" />
           <p>Loading your placement offers...</p>
         </div>
       ) : offers.length === 0 ? (
         <div className="empty-offers-state">
-          <Award size={48} className="empty-offers-icon" />
+          <div className="empty-offers-icon-wrap">
+            <Award size={40} className="empty-offers-icon" aria-hidden="true" />
+          </div>
           <h3>No Placement Offers Yet</h3>
           <p>
             When recruiters or the TPO issue official placement offers after your final rounds,
             they will appear here with full compensation details, deadlines, and response controls.
           </p>
         </div>
+      ) : filteredOffers.length === 0 ? (
+        <div className="empty-offers-state">
+          <Search size={32} aria-hidden="true" />
+          <h3>No matching offers</h3>
+          <p>No placement offers match your search query and status filter.</p>
+          <button
+            type="button"
+            className="btn-refresh"
+            onClick={() => {
+              setSearchQuery('');
+              setStatusFilter('ALL');
+            }}
+          >
+            Reset filters
+          </button>
+        </div>
       ) : (
-        <div className="offers-list">
-          {offers.map((offer) => {
+        /* 6. Offers List */
+        <div className="offers-list" aria-label="Placement offers list">
+          {filteredOffers.map((offer) => {
             const offerExpired = isExpired(offer.expiresAt);
             const canRespond = offer.status === 'ISSUED' && !offerExpired;
 
             return (
-              <div key={offer.id} className={`offer-card ${offer.status.toLowerCase()}`}>
+              <article key={offer.id} className={`offer-card ${offer.status.toLowerCase()}`}>
                 <div className="offer-card-header">
                   <div>
                     <div className="offer-company-title">
-                      <Building size={18} className="company-icon" />
+                      <Building size={16} className="company-icon" aria-hidden="true" />
                       <h2>{offer.driveTitle || 'Recruiting Company'}</h2>
                       <span className="version-pill">v{offer.version}</span>
                     </div>
@@ -285,9 +409,9 @@ export default function StudentOffersPage() {
 
                 <div className="offer-card-body">
                   <div className="offer-meta-grid">
-                    <div className="meta-item">
+                    <div className="meta-item meta-item--ctc">
                       <span className="meta-label">Total Compensation (CTC)</span>
-                      <span className="meta-value text-emerald-700 font-bold">
+                      <span className="meta-value meta-value--ctc">
                         {offer.compensationText}
                       </span>
                     </div>
@@ -303,7 +427,7 @@ export default function StudentOffersPage() {
                       <div className="meta-item">
                         <span className="meta-label">Location</span>
                         <span className="meta-value flex items-center gap-1">
-                          <MapPin size={13} /> {offer.joiningLocation || offer.location}
+                          <MapPin size={13} aria-hidden="true" /> {offer.joiningLocation || offer.location}
                         </span>
                       </div>
                     )}
@@ -311,7 +435,7 @@ export default function StudentOffersPage() {
                       <div className="meta-item">
                         <span className="meta-label">Tentative Joining</span>
                         <span className="meta-value flex items-center gap-1">
-                          <Calendar size={13} /> {offer.tentativeJoiningDate || offer.joiningDate}
+                          <Calendar size={13} aria-hidden="true" /> {offer.tentativeJoiningDate || offer.joiningDate}
                         </span>
                       </div>
                     )}
@@ -319,7 +443,7 @@ export default function StudentOffersPage() {
 
                   {/* Expiry Warning / Info */}
                   <div className={`expiry-indicator ${offerExpired ? 'expired' : ''}`}>
-                    <Clock size={14} />
+                    <Clock size={14} aria-hidden="true" />
                     <span>
                       {offerExpired
                         ? `Expired on ${new Date(offer.expiresAt).toLocaleString()}`
@@ -327,14 +451,14 @@ export default function StudentOffersPage() {
                     </span>
                   </div>
 
-                  {/* Withdrawn Notice (T47) */}
+                  {/* Withdrawn Notice */}
                   {offer.status === 'WITHDRAWN' && (
                     <div className="withdrawal-notice-box">
                       <div className="withdrawal-notice-header">
-                        <XCircle size={16} className="text-rose-600" />
+                        <XCircle size={16} className="text-danger" aria-hidden="true" />
                         <strong>Offer Withdrawn by Placement Office</strong>
                         {offer.withdrawnAt && (
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-muted">
                             on {new Date(offer.withdrawnAt).toLocaleString()}
                           </span>
                         )}
@@ -370,16 +494,18 @@ export default function StudentOffersPage() {
                       className="btn-link"
                       onClick={() => openDetailsModal(offer)}
                     >
-                      <FileText size={14} />
+                      <FileText size={14} aria-hidden="true" />
                       <span>View Offer Letter</span>
                     </button>
                     <button
                       type="button"
                       className="btn-link"
                       onClick={() => openHistoryModal(offer.id)}
+                      title="View History"
+                      aria-label="View History"
                     >
-                      <History size={14} />
-                      <span>Revision History</span>
+                      <History size={14} aria-hidden="true" />
+                      <span>View History</span>
                     </button>
                   </div>
 
@@ -390,7 +516,7 @@ export default function StudentOffersPage() {
                         className="btn-action-decline"
                         onClick={() => openResponseModal(offer, 'REJECT')}
                       >
-                        <XCircle size={15} />
+                        <XCircle size={15} aria-hidden="true" />
                         <span>Decline</span>
                       </button>
                       <button
@@ -398,7 +524,7 @@ export default function StudentOffersPage() {
                         className="btn-action-defer"
                         onClick={() => openResponseModal(offer, 'DEFER')}
                       >
-                        <Clock size={15} />
+                        <Clock size={15} aria-hidden="true" />
                         <span>Request Deferral</span>
                       </button>
                       <button
@@ -406,22 +532,22 @@ export default function StudentOffersPage() {
                         className="btn-action-accept"
                         onClick={() => openResponseModal(offer, 'ACCEPT')}
                       >
-                        <CheckCircle2 size={16} />
+                        <CheckCircle2 size={16} aria-hidden="true" />
                         <span>Accept Offer</span>
                       </button>
                     </div>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* Modal: Interactive Response */}
+      {/* 7. Modal: Interactive Response */}
       {responseModalOpen && targetOffer && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-container">
+        <div className="modal-overlay" role="dialog" aria-modal="true" onClick={() => setResponseModalOpen(false)}>
+          <div className="modal-container" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">
@@ -445,19 +571,19 @@ export default function StudentOffersPage() {
 
             <form onSubmit={handleResponseSubmit} className="modal-form">
               {modalError && (
-                <div className="form-error-alert">
-                  <AlertCircle size={15} />
+                <div className="form-error-alert" role="alert">
+                  <AlertCircle size={15} aria-hidden="true" />
                   <span>{modalError}</span>
                 </div>
               )}
 
               {responseAction === 'ACCEPT' && (
                 <div className="confirmation-box accept-box">
-                  <CheckCircle2 size={24} className="text-emerald-600 mb-2" />
-                  <p className="font-semibold text-slate-900">
+                  <CheckCircle2 size={24} className="text-success" aria-hidden="true" />
+                  <p className="confirmation-title">
                     You are accepting the offer for {targetOffer.jobRole} with compensation {targetOffer.compensationText}.
                   </p>
-                  <p className="text-xs text-slate-600 mt-1">
+                  <p className="confirmation-sub">
                     Your acceptance will be recorded officially under offer version {targetOffer.version} and transmitted to the Placement Office.
                   </p>
                 </div>
@@ -465,11 +591,11 @@ export default function StudentOffersPage() {
 
               {responseAction === 'REJECT' && (
                 <div className="confirmation-box reject-box">
-                  <AlertCircle size={24} className="text-rose-600 mb-2" />
-                  <p className="font-semibold text-slate-900">
+                  <AlertCircle size={24} className="text-danger" aria-hidden="true" />
+                  <p className="confirmation-title">
                     Are you sure you want to decline this offer?
                   </p>
-                  <p className="text-xs text-slate-600 mt-1">
+                  <p className="confirmation-sub">
                     Declining is a significant decision. You may provide feedback to the recruiter below.
                   </p>
                 </div>
@@ -477,17 +603,17 @@ export default function StudentOffersPage() {
 
               {responseAction === 'DEFER' && (
                 <div className="confirmation-box defer-box">
-                  <Clock size={24} className="text-amber-600 mb-2" />
-                  <p className="font-semibold text-slate-900">
+                  <Clock size={24} className="text-warning" aria-hidden="true" />
+                  <p className="confirmation-title">
                     Requesting a timeline extension or joining deferral
                   </p>
-                  <p className="text-xs text-slate-600 mt-1">
+                  <p className="confirmation-sub">
                     Explain your reasons or proposed joining timeframe below for the TPO and recruiter to review.
                   </p>
                 </div>
               )}
 
-              <div className="form-group mt-4">
+              <div className="form-group">
                 <label className="form-label" htmlFor="response-notes">
                   {responseAction === 'ACCEPT' && 'Optional Note to Placement Cell / Recruiter'}
                   {responseAction === 'REJECT' && (
@@ -530,18 +656,18 @@ export default function StudentOffersPage() {
                       ? 'btn-emerald'
                       : responseAction === 'REJECT'
                       ? 'btn-rose'
-                      : 'btn-amber'
+                      : 'btn-warning-action'
                   }`}
                   disabled={submitting}
                 >
                   {submitting ? (
                     <>
-                      <RefreshCw size={14} className="spinning" />
+                      <RefreshCw size={14} className="spinning" aria-hidden="true" />
                       <span>Submitting...</span>
                     </>
                   ) : (
                     <>
-                      <Send size={15} />
+                      <Send size={15} aria-hidden="true" />
                       <span>
                         {responseAction === 'ACCEPT' && 'Confirm Acceptance'}
                         {responseAction === 'REJECT' && 'Confirm Decline'}
@@ -556,10 +682,10 @@ export default function StudentOffersPage() {
         </div>
       )}
 
-      {/* Modal: View Offer Letter Details */}
+      {/* 8. Modal: View Offer Letter Details */}
       {detailsModalOpen && targetOffer && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-container">
+        <div className="modal-overlay" role="dialog" aria-modal="true" onClick={() => setDetailsModalOpen(false)}>
+          <div className="modal-container" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">Formal Offer Letter</h2>
@@ -585,7 +711,7 @@ export default function StudentOffersPage() {
                 </div>
                 <div>
                   <span className="label">Total Compensation (CTC)</span>
-                  <span className="value text-emerald-700 font-bold">{targetOffer.compensationText}</span>
+                  <span className="value value--ctc">{targetOffer.compensationText}</span>
                 </div>
                 {targetOffer.baseSalary && (
                   <div>
@@ -609,7 +735,7 @@ export default function StudentOffersPage() {
                 </div>
                 <div>
                   <span className="label">Response Deadline</span>
-                  <span className="value text-rose-700 font-medium">
+                  <span className="value text-danger font-medium">
                     {new Date(targetOffer.expiresAt).toLocaleString()}
                   </span>
                 </div>
@@ -625,7 +751,7 @@ export default function StudentOffersPage() {
                   <pre className="letter-content">{targetOffer.offerLetterText}</pre>
                 </div>
               ) : (
-                <div className="letter-text-box italic text-slate-500 text-sm">
+                <div className="letter-text-box italic text-muted text-sm">
                   No additional stipulations or text notes were provided for this offer.
                 </div>
               )}
@@ -644,10 +770,10 @@ export default function StudentOffersPage() {
         </div>
       )}
 
-      {/* Modal: Version History */}
+      {/* 9. Modal: Version History */}
       {historyModalOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-container history-modal">
+        <div className="modal-overlay" role="dialog" aria-modal="true" onClick={() => setHistoryModalOpen(false)}>
+          <div className="modal-container history-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">Offer Revision & Response History</h2>
@@ -666,12 +792,12 @@ export default function StudentOffersPage() {
             <div className="history-content">
               {historyLoading ? (
                 <div className="loading-state">
-                  <RefreshCw size={24} className="spinning" />
+                  <RefreshCw size={24} className="spinning" aria-hidden="true" />
                   <p>Loading history records...</p>
                 </div>
               ) : historyList.length === 0 ? (
                 <div className="empty-state">
-                  <History size={36} className="empty-icon" />
+                  <History size={36} className="empty-icon" aria-hidden="true" />
                   <p>No prior revision history recorded.</p>
                 </div>
               ) : (
@@ -727,6 +853,6 @@ export default function StudentOffersPage() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }
