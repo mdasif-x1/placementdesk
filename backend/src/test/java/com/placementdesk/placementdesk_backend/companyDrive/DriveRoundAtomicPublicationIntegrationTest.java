@@ -15,6 +15,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.CompanyRe
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveApplicationRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundRepository;
+import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundAuditLogRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.service.DriveRoundService;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveApplicationAuditLog;
@@ -28,6 +29,7 @@ import com.placementdesk.placementdesk_backend.notification.service.JobQueueServ
 import com.placementdesk.placementdesk_backend.studentProfile.entity.ProfileState;
 import com.placementdesk.placementdesk_backend.studentProfile.entity.StudentProfile;
 import com.placementdesk.placementdesk_backend.studentProfile.repository.StudentProfileRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -90,6 +92,9 @@ public class DriveRoundAtomicPublicationIntegrationTest {
     private DriveApplicationAuditLogRepository driveApplicationAuditLogRepository;
 
     @Autowired
+    private DriveRoundAuditLogRepository driveRoundAuditLogRepository;
+
+    @Autowired
     private PlatformTransactionManager transactionManager;
 
     private User tpo;
@@ -102,6 +107,17 @@ public class DriveRoundAtomicPublicationIntegrationTest {
     void setUp() {
         TransactionTemplate template = new TransactionTemplate(transactionManager);
         template.executeWithoutResult(status -> {
+            jobQueueRepository.deleteAll();
+            driveApplicationAuditLogRepository.deleteAll();
+            driveRoundAuditLogRepository.deleteAll();
+            applicationRepository.deleteAll();
+            roundResultRepository.deleteAll();
+            driveRoundRepository.deleteAll();
+            driveRepository.deleteAll();
+            companyRepository.deleteAll();
+            academicRecordRepository.deleteAll();
+            profileRepository.deleteAll();
+            userRepository.deleteAll();
             Role tpoRole = roleRepository.findByName("TPO")
                     .orElseGet(() -> {
                         Role r = new Role();
@@ -354,5 +370,23 @@ public class DriveRoundAtomicPublicationIntegrationTest {
         // Verify that NO jobs were queued because transaction was aborted
         long jobsAfter = jobQueueRepository.count();
         assertThat(jobsAfter).isEqualTo(jobsBefore);
+    }
+
+    @AfterEach
+    void tearDown() {
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        template.executeWithoutResult(status -> {
+            jobQueueRepository.deleteAll();
+            driveApplicationAuditLogRepository.deleteAll();
+            driveRoundAuditLogRepository.deleteAll();
+            applicationRepository.deleteAll();
+            roundResultRepository.deleteAll();
+            driveRoundRepository.deleteAll();
+            driveRepository.deleteAll();
+            companyRepository.deleteAll();
+            academicRecordRepository.deleteAll();
+            profileRepository.deleteAll();
+            userRepository.deleteAll();
+        });
     }
 }

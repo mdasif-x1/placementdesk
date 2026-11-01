@@ -2,6 +2,7 @@ package com.placementdesk.placementdesk_backend.notification.repository;
 
 import com.placementdesk.placementdesk_backend.notification.entity.JobQueue;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,13 @@ class JobQueueRepositoryTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @BeforeEach
+    void setUp() {
+        repository.deleteAll();
+        entityManager.flush();
+        entityManager.clear();
+    }
 
     @Test
     @DisplayName("Candidate polling should return pending jobs whose run_after has arrived and exclude locked jobs")
