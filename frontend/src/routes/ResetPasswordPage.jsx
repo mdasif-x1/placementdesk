@@ -63,13 +63,13 @@ export default function ResetPasswordPage() {
         <p>Choose a new password for your PlacementDesk account.</p>
 
         {message && (
-          <div className="reset-password-form__success">
+          <div className="reset-password-form__success" role="status" aria-live="polite">
             {message}
           </div>
         )}
 
         {error && (
-          <div className="reset-password-form__error">
+          <div className="reset-password-form__error" role="alert" id="reset-password-error">
             {error}
           </div>
         )}
@@ -82,6 +82,8 @@ export default function ResetPasswordPage() {
           onChange={(event) => setNewPassword(event.target.value)}
           minLength={8}
           maxLength={72}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'reset-password-error' : undefined}
           required
           disabled={Boolean(message)}
         />
@@ -94,6 +96,8 @@ export default function ResetPasswordPage() {
           onChange={(event) => setConfirmPassword(event.target.value)}
           minLength={8}
           maxLength={72}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'reset-password-error' : undefined}
           required
           disabled={Boolean(message)}
         />

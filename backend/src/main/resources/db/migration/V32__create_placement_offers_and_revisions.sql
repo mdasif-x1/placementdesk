@@ -1,0 +1,52 @@
+-- V32: Create placement offers and revision history tables (T45 & T46)
+
+CREATE TABLE placement_offers (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    drive_id BIGINT NOT NULL,
+    student_id BIGINT NOT NULL,
+    role_designation VARCHAR(150) NOT NULL,
+    compensation_text VARCHAR(255) NOT NULL,
+    ctc_amount DECIMAL(12, 2) NULL,
+    base_salary DECIMAL(12, 2) NULL,
+    bonus_amount DECIMAL(12, 2) NULL,
+    joining_location VARCHAR(150) NULL,
+    tentative_joining_date DATE NULL,
+    offer_letter_text LONGTEXT NULL,
+    offer_category VARCHAR(50) NOT NULL DEFAULT 'REGULAR',
+    expires_at DATETIME(6) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'ISSUED',
+    version INT NOT NULL DEFAULT 1,
+    response_at DATETIME(6) NULL,
+    response_notes TEXT NULL,
+    issued_by_user_id BIGINT NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
+    CONSTRAINT fk_offer_drive FOREIGN KEY (drive_id) REFERENCES drive_drafts (id) ON DELETE CASCADE,
+    CONSTRAINT fk_offer_student FOREIGN KEY (student_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_offer_issued_by FOREIGN KEY (issued_by_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT uq_offer_drive_student UNIQUE (drive_id, student_id),
+    INDEX idx_offers_student (student_id),
+    INDEX idx_offers_drive (drive_id),
+    INDEX idx_offers_status (status),
+    INDEX idx_offers_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE placement_offer_history (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    offer_id BIGINT NOT NULL,
+    version INT NOT NULL,
+    role_designation VARCHAR(150) NOT NULL,
+    compensation_text VARCHAR(255) NOT NULL,
+    ctc_amount DECIMAL(12, 2) NULL,
+    expires_at DATETIME(6) NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    actor_user_id BIGINT NOT NULL,
+    actor_role VARCHAR(30) NOT NULL,
+    notes TEXT NULL,
+    created_at DATETIME(6) NOT NULL,
+    CONSTRAINT fk_offer_history_offer FOREIGN KEY (offer_id) REFERENCES placement_offers (id) ON DELETE CASCADE,
+    CONSTRAINT fk_offer_history_actor FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    INDEX idx_offer_history_offer_version (offer_id, version),
+    INDEX idx_offer_history_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

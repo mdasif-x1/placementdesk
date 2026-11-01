@@ -62,7 +62,7 @@ export default function RegisterForm() {
 
   if (success) {
     return (
-      <div className="register-form register-form__success">
+      <div className="register-form register-form__success" role="status" aria-live="polite">
         <h2>Registration Successful</h2>
         <p>{success.message}</p>
         <p className="register-form__status-badge">Status: {success.accountState}</p>
@@ -74,7 +74,11 @@ export default function RegisterForm() {
     <form className="register-form" onSubmit={handleSubmit} noValidate>
       <h2>Student Registration</h2>
 
-      {serverError && <div className="register-form__server-error">{serverError}</div>}
+      {serverError && (
+        <div className="register-form__server-error" role="alert" id="register-server-error">
+          {serverError}
+        </div>
+      )}
 
       <div className="register-form__field">
         <label htmlFor="fullName">Full Name</label>
@@ -84,8 +88,15 @@ export default function RegisterForm() {
           type="text"
           value={form.fullName}
           onChange={handleChange}
+          aria-invalid={Boolean(errors.fullName)}
+          aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+          required
         />
-        {errors.fullName && <span className="register-form__error">{errors.fullName}</span>}
+        {errors.fullName && (
+          <span className="register-form__error" id="fullName-error" role="alert">
+            {errors.fullName}
+          </span>
+        )}
       </div>
 
       <div className="register-form__field">
@@ -96,8 +107,15 @@ export default function RegisterForm() {
           type="email"
           value={form.email}
           onChange={handleChange}
+          aria-invalid={Boolean(errors.email)}
+          aria-describedby={errors.email ? 'email-error' : undefined}
+          required
         />
-        {errors.email && <span className="register-form__error">{errors.email}</span>}
+        {errors.email && (
+          <span className="register-form__error" id="email-error" role="alert">
+            {errors.email}
+          </span>
+        )}
       </div>
 
       <div className="register-form__field">
@@ -108,8 +126,15 @@ export default function RegisterForm() {
           type="password"
           value={form.password}
           onChange={handleChange}
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? 'password-error' : undefined}
+          required
         />
-        {errors.password && <span className="register-form__error">{errors.password}</span>}
+        {errors.password && (
+          <span className="register-form__error" id="password-error" role="alert">
+            {errors.password}
+          </span>
+        )}
       </div>
 
       <div className="register-form__field">
@@ -120,8 +145,15 @@ export default function RegisterForm() {
           type="text"
           value={form.rollNumber}
           onChange={handleChange}
+          aria-invalid={Boolean(errors.rollNumber)}
+          aria-describedby={errors.rollNumber ? 'rollNumber-error' : undefined}
+          required
         />
-        {errors.rollNumber && <span className="register-form__error">{errors.rollNumber}</span>}
+        {errors.rollNumber && (
+          <span className="register-form__error" id="rollNumber-error" role="alert">
+            {errors.rollNumber}
+          </span>
+        )}
       </div>
 
       <div className="register-form__field">
@@ -132,8 +164,15 @@ export default function RegisterForm() {
           type="text"
           value={form.branch}
           onChange={handleChange}
+          aria-invalid={Boolean(errors.branch)}
+          aria-describedby={errors.branch ? 'branch-error' : undefined}
+          required
         />
-        {errors.branch && <span className="register-form__error">{errors.branch}</span>}
+        {errors.branch && (
+          <span className="register-form__error" id="branch-error" role="alert">
+            {errors.branch}
+          </span>
+        )}
       </div>
 
       <div className="register-form__field">
@@ -144,8 +183,15 @@ export default function RegisterForm() {
           type="text"
           value={form.batch}
           onChange={handleChange}
+          aria-invalid={Boolean(errors.batch)}
+          aria-describedby={errors.batch ? 'batch-error' : undefined}
+          required
         />
-        {errors.batch && <span className="register-form__error">{errors.batch}</span>}
+        {errors.batch && (
+          <span className="register-form__error" id="batch-error" role="alert">
+            {errors.batch}
+          </span>
+        )}
       </div>
 
       <button type="submit" disabled={submitting}>

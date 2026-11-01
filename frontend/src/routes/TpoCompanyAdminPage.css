@@ -1,0 +1,250 @@
+/* ==========================================================================
+   TpoCompanyAdminPage — Production Company Directory & Management Styles
+   ========================================================================== */
+
+.tpo-company-page {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-6);
+}
+
+.tpo-company-page__header,
+.tpo-company-page__form-card,
+.tpo-company-page__list-card {
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.tpo-company-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.tpo-company-page__eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tpo-company-page__header h1 {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.tpo-company-page__header > div > p:last-child {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.tpo-company-page__form-card h2,
+.tpo-company-page__list-card h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.tpo-company-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.tpo-company-form label {
+  display: grid;
+  gap: var(--space-1-5);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.tpo-company-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.tpo-company-form input:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+
+.tpo-company-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  grid-column: 1 / -1;
+  margin-top: var(--space-2);
+}
+
+.tpo-company-page__refresh,
+.tpo-company-page__edit,
+.tpo-company-form__actions button {
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-primary-dark);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
+}
+
+.tpo-company-page__refresh {
+  flex: 0 0 auto;
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.tpo-company-form__actions .tpo-company-form__cancel {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-secondary);
+}
+
+.tpo-company-page__refresh:hover:not(:disabled),
+.tpo-company-form__actions .tpo-company-form__cancel:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.tpo-company-page__edit:hover,
+.tpo-company-form__actions button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.tpo-company-page button:focus-visible,
+.tpo-company-page a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tpo-company-page button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tpo-company-page__error,
+.tpo-company-page__notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  font-weight: 500;
+  grid-column: 1 / -1;
+}
+
+.tpo-company-page__error {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-light);
+  color: var(--color-danger-text);
+}
+
+.tpo-company-page__notice {
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-light);
+  color: var(--color-success-text);
+}
+
+.tpo-company-page__table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tpo-company-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tpo-company-page__table th,
+.tpo-company-page__table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.tpo-company-page__table th {
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tpo-company-page__table tbody tr:hover {
+  background: var(--color-surface-hover);
+}
+
+.tpo-company-page__table td {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.tpo-company-page__table a {
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .tpo-company-page__header,
+  .tpo-company-page__form-card,
+  .tpo-company-page__list-card {
+    padding: var(--space-4);
+  }
+
+  .tpo-company-page__header {
+    flex-direction: column;
+  }
+
+  .tpo-company-page__refresh {
+    width: 100%;
+  }
+
+  .tpo-company-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tpo-company-form__actions {
+    flex-direction: column;
+  }
+
+  .tpo-company-form__actions button {
+    width: 100%;
+  }
+}

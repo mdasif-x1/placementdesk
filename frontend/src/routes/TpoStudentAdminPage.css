@@ -1,3 +1,7 @@
+/* ==========================================================================
+   TpoStudentAdminPage — Production Student Admin & Approvals Styles
+   ========================================================================== */
+
 .student-admin {
   max-width: 1400px;
   margin: 0 auto;
@@ -9,26 +13,32 @@
   justify-content: space-between;
   gap: var(--space-4);
   margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .student-admin__eyebrow {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   color: var(--color-primary);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .student-admin h1 {
   margin: 0;
-  color: var(--color-text);
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .student-admin__description {
   margin: var(--space-2) 0 0;
   color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
 }
 
 .student-admin__refresh,
@@ -36,17 +46,16 @@
 .student-admin__action,
 .student-admin__cancel,
 .student-admin__confirm {
-  min-height: 44px;
+  min-height: 40px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-4);
   font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
   cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    opacity 160ms ease;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
 }
 
 .student-admin__refresh:disabled,
@@ -59,46 +68,50 @@
 
 .student-admin__refresh {
   background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-text);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
 }
 
 .student-admin__refresh:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
 }
 
 .student-admin__filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .student-admin__filter {
   background: var(--color-surface);
   border-color: var(--color-border);
   color: var(--color-text-secondary);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
 }
 
 .student-admin__filter:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
 }
 
 .student-admin__filter--active {
   background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
+  border-color: var(--color-primary-dark);
+  color: #ffffff;
 }
 
 .student-admin__error {
   margin-bottom: var(--space-4);
-  border: 1px solid var(--color-danger);
+  border: 1px solid var(--color-danger-border);
   border-radius: var(--radius-md);
   background: var(--color-danger-light);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
 }
 
 .student-admin__table-wrapper {
@@ -106,6 +119,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
 }
 
 .student-admin__table {
@@ -116,17 +130,19 @@
 
 .student-admin__table th,
 .student-admin__table td {
-  padding: var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: middle;
 }
 
 .student-admin__table th {
-  background: var(--color-surface-muted);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .student-admin__table tbody tr:last-child td {
@@ -134,127 +150,151 @@
 }
 
 .student-admin__table tbody tr:hover {
-  background: var(--color-primary-light);
+  background: var(--color-surface-hover);
 }
 
 .student-admin__table td:first-child {
   min-width: 220px;
 }
 
-.student-admin__table td:first-child strong,
-.student-admin__table td:first-child span {
+.student-admin__table td:first-child strong {
   display: block;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
 }
 
 .student-admin__table td:first-child span {
-  margin-top: var(--space-1);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 .student-admin__badge {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--font-size-sm);
+  border-radius: var(--radius-full);
+  padding: 3px 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   white-space: nowrap;
+  line-height: 1.2;
 }
 
 .student-admin__badge--pending-approval {
   background: var(--color-warning-light);
-  color: var(--color-warning);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-border);
 }
 
 .student-admin__badge--approved {
   background: var(--color-success-light);
-  color: var(--color-success);
+  color: var(--color-success-text);
+  border: 1px solid var(--color-success-border);
 }
 
 .student-admin__badge--deactivated {
   background: var(--color-danger-light);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-border);
 }
 
 .student-admin__action {
   white-space: nowrap;
+  font-size: var(--font-size-xs);
+  padding: 6px 12px;
+  min-height: 36px;
 }
 
 .student-admin__action--approve,
 .student-admin__action--reactivate {
   background: var(--color-success-light);
-  color: var(--color-success);
+  color: var(--color-success-text);
+  border-color: var(--color-success-border);
 }
 
 .student-admin__action--approve:hover,
 .student-admin__action--reactivate:hover {
-  background: var(--color-success);
-  color: var(--color-on-primary);
+  background: var(--color-success-light);
+  filter: brightness(0.95);
 }
 
 .student-admin__action--danger {
   background: var(--color-danger-light);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
 }
 
 .student-admin__action--danger:hover {
-  background: var(--color-danger);
-  color: var(--color-on-primary);
+  background: var(--color-danger-light);
+  filter: brightness(0.95);
 }
 
 .student-admin__message {
   margin: 0;
   padding: var(--space-8);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   text-align: center;
+  font-size: var(--font-size-sm);
 }
 
 .student-admin__modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
-  display: grid;
-  place-items: center;
-  background: rgb(15 23 42 / 55%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
   padding: var(--space-4);
 }
 
 .student-admin__modal {
   width: min(100%, 480px);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
   padding: var(--space-6);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-modal);
 }
 
 .student-admin__modal h2 {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text);
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
 }
 
 .student-admin__modal p {
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-4);
   color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
 }
 
 .student-admin__modal label {
   display: block;
-  margin-bottom: var(--space-2);
-  color: var(--color-text);
+  margin-bottom: var(--space-1-5);
+  color: var(--color-text-primary);
   font-weight: 600;
+  font-size: var(--font-size-sm);
 }
 
 .student-admin__modal textarea {
   width: 100%;
   resize: vertical;
-  border: 1px solid var(--color-border);
+  min-height: 100px;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  padding: var(--space-3);
-  color: var(--color-text);
-  background: var(--color-background);
+  padding: 10px 14px;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
   font: inherit;
+  font-size: var(--font-size-sm);
+  box-sizing: border-box;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .student-admin__modal textarea:focus {
@@ -266,23 +306,163 @@
 .student-admin__modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-2-5);
   margin-top: var(--space-5);
 }
 
 .student-admin__cancel {
   background: var(--color-surface);
-  border-color: var(--color-border);
+  border-color: var(--color-border-strong);
   color: var(--color-text-secondary);
+}
+
+.student-admin__cancel:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
 }
 
 .student-admin__confirm {
   background: var(--color-primary);
-  color: var(--color-on-primary);
+  color: #ffffff;
+  border-color: var(--color-primary-dark);
 }
 
 .student-admin__confirm:hover:not(:disabled) {
-  opacity: 0.9;
+  background: var(--color-primary-hover);
+}
+
+.student-admin__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.student-admin__action--details {
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-primary);
+}
+
+.student-admin__action--details:hover {
+  background: var(--color-primary-light);
+}
+
+.student-admin__details {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.student-admin__details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.student-admin__details-header h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.student-admin__details-header p:last-child {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.student-admin__detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.student-admin__detail-card,
+.student-admin__detail-section {
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.student-admin__detail-card h3,
+.student-admin__detail-section h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+.student-admin__detail-card p,
+.student-admin__detail-section p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.student-admin__detail-section article {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.student-admin__detail-section article:first-of-type {
+  border-top: none;
+}
+
+.student-admin__detail-section article h4 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+}
+
+.student-admin__detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.student-admin__details a {
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.student-admin__resume-list {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.student-admin__pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.student-admin__pagination span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 767px) {
@@ -294,77 +474,19 @@
     width: 100%;
   }
 
-  .student-admin__table-wrapper {
-    overflow: visible;
-    border: none;
-    background: transparent;
+  .student-admin__details {
+    padding: var(--space-4);
   }
 
-  .student-admin__table {
-    min-width: 0;
+  .student-admin__details-header {
+    flex-direction: column;
   }
 
-  .student-admin__table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+  .student-admin__detail-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .student-admin__table,
-  .student-admin__table tbody,
-  .student-admin__table tr,
-  .student-admin__table td {
-    display: block;
-    width: 100%;
-  }
-
-  .student-admin__table tr {
-    margin-bottom: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-  }
-
-  .student-admin__table td {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    min-width: 0;
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border);
-    text-align: right;
-  }
-
-  .student-admin__table td:last-child {
-    border-bottom: none;
-  }
-
-  .student-admin__table td::before {
-    content: attr(data-label);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    text-align: left;
-  }
-
-  .student-admin__table td:first-child {
-    display: block;
-    text-align: left;
-  }
-
-  .student-admin__table td:first-child::before {
-    display: block;
-    margin-bottom: var(--space-2);
-  }
-
-  .student-admin__table td:first-child span {
-    text-align: left;
-  }
-
-  .student-admin__action {
-    margin-left: auto;
+  .student-admin__row-actions {
+    justify-content: flex-end;
   }
 }

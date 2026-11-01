@@ -31,7 +31,21 @@ replay_pid*
 
 # Build artifacts
 frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/test/.test-cache*/
+frontend/test/.test-cache/
 
 # Local environment files
 frontend/.env
 backend/.env
+
+# Local-only implementation plan
+/docs/PlacementDesk-30-Day-Implementation-Handbook.md
+
+# Local day-wise completion notes (kept locally, not committed)
+/docs/day-*-complete-notes.md
+
+
+# Scratch scripts and temporary test files
+scratch/

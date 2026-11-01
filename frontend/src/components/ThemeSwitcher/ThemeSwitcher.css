@@ -1,0 +1,76 @@
+/* ==========================================================================
+   ThemeSwitcher — Accessible Light / Dark Mode Toggle
+   ========================================================================== */
+
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 38px;
+  min-height: 38px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+}
+
+.theme-switcher:hover {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.theme-switcher:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.theme-switcher__icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-normal);
+}
+
+.theme-switcher:hover .theme-switcher__icon-wrapper {
+  transform: rotate(15deg);
+}
+
+.theme-switcher__icon--sun {
+  color: var(--color-primary);
+}
+
+.theme-switcher__icon--moon {
+  color: var(--color-primary);
+}
+
+.theme-switcher--labeled {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px 12px;
+  min-height: 38px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  border-color: transparent;
+  background: transparent;
+}
+
+.theme-switcher--labeled:hover {
+  background: var(--color-surface-muted);
+  border-color: transparent;
+}
+
+.theme-switcher__label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.theme-switcher--labeled:hover .theme-switcher__label {
+  color: var(--color-text-primary);
+}

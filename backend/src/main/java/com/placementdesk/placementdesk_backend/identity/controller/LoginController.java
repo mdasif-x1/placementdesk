@@ -18,6 +18,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -40,9 +41,13 @@ public class LoginController {
                                    HttpServletRequest httpRequest,
                                    HttpServletResponse httpResponse) {
         try {
+            String normalizedEmail = request.getEmail() != null
+                ? request.getEmail().trim().toLowerCase(Locale.ROOT)
+                : "";
+
             Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                    request.getEmail(),
+                    normalizedEmail,
                     request.getPassword()
                 )
             );
@@ -57,7 +62,7 @@ public class LoginController {
                 httpResponse
             );
 
-            User user = userRepository.findByEmail(request.getEmail())
+            User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow();
 
             return ResponseEntity.ok(Map.of(
@@ -105,5 +110,19 @@ public class LoginController {
             "role", user.getRole().getName(),
             "accountState", user.getAccountState()
         ));
+    }
+
+    @GetMapping("/csrf")
+    public ResponseEntity<?> csrf(HttpServletRequest request) {
+        org.springframework.security.web.csrf.CsrfToken csrfToken =
+            (org.springframework.security.web.csrf.CsrfToken) request.getAttribute(org.springframework.security.web.csrf.CsrfToken.class.getName());
+        if (csrfToken != null) {
+            return ResponseEntity.ok(Map.of(
+                "token", csrfToken.getToken(),
+                "headerName", csrfToken.getHeaderName(),
+                "parameterName", csrfToken.getParameterName()
+            ));
+        }
+        return ResponseEntity.ok(Map.of("message", "CSRF token not active"));
     }
 }

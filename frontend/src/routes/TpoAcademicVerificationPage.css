@@ -1,0 +1,377 @@
+/* ==========================================================================
+   TpoAcademicVerificationPage — Production Academic Verification Queue Styles
+   ========================================================================== */
+
+.academic-review {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-6);
+}
+
+.academic-review__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.academic-review__header h1 {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.academic-review__header > div > p:last-child {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.academic-review__eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.academic-review__refresh,
+.academic-review__button,
+.academic-review__pagination button,
+.academic-review__dialog-footer button {
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
+}
+
+.academic-review__refresh:hover,
+.academic-review__pagination button:hover,
+.academic-review__dialog-footer button:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-strong);
+}
+
+.academic-review__refresh:disabled,
+.academic-review__button:disabled,
+.academic-review__pagination button:disabled,
+.academic-review__dialog-footer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.academic-review__refresh:focus-visible,
+.academic-review__button:focus-visible,
+.academic-review__pagination button:focus-visible,
+.academic-review__dialog-footer button:focus-visible,
+.academic-review__dialog textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.academic-review__message {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.academic-review__message--error {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-light);
+  color: var(--color-danger-text);
+}
+
+.academic-review__message--success {
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-light);
+  color: var(--color-success-text);
+}
+
+.academic-review__empty {
+  padding: var(--space-8);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.academic-review__empty h2 {
+  margin: 0;
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+}
+
+.academic-review__empty p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+}
+
+.academic-review__list {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.academic-review__card {
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition-fast);
+}
+
+.academic-review__card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.academic-review__student {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.academic-review__student h2 {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.academic-review__student p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.academic-review__version {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  border: 1px solid var(--color-primary-border);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.academic-review__details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-5) 0;
+}
+
+.academic-review__details div {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.academic-review__details dt {
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.academic-review__details dd {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-primary);
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.academic-review__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.academic-review__footer > p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.academic-review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.academic-review__button--approve {
+  border-color: var(--color-success-hover);
+  background: var(--color-success);
+  color: #ffffff;
+}
+
+.academic-review__button--approve:hover {
+  background: var(--color-success-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.academic-review__button--reject {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-light);
+  color: var(--color-danger-text);
+}
+
+.academic-review__button--reject:hover {
+  background: var(--color-danger-light);
+  filter: brightness(0.95);
+}
+
+.academic-review__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.academic-review__pagination span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.academic-review__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.academic-review__dialog {
+  width: min(100%, 480px);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-modal);
+}
+
+.academic-review__dialog h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.academic-review__dialog > p {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  margin: 0 0 var(--space-4);
+}
+
+.academic-review__dialog form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.academic-review__dialog label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.academic-review__dialog textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  box-sizing: border-box;
+}
+
+.academic-review__dialog textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
+}
+
+.academic-review__dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2-5);
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 600px) {
+  .academic-review__header {
+    flex-direction: column;
+  }
+
+  .academic-review__refresh {
+    width: 100%;
+  }
+
+  .academic-review__card {
+    padding: var(--space-4);
+  }
+
+  .academic-review__student {
+    flex-direction: column;
+  }
+
+  .academic-review__footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .academic-review__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .academic-review__actions button {
+    width: 100%;
+  }
+
+  .academic-review__dialog {
+    padding: var(--space-4);
+  }
+}

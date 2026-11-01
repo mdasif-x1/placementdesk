@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.placementdesk.placementdesk_backend.identity.dto.TpoStudentDetailResponse;
 
 @RestController
 @RequestMapping("/api/admin/students")
@@ -35,6 +36,21 @@ public class TpoStudentAdminController {
         @RequestParam(defaultValue = "20") int size) {
 
         return accountAdminService.listStudents(state, page, size);
+    }
+
+    @GetMapping("/{studentId}/profile")
+    public TpoStudentDetailResponse getStudentDetails(
+        @PathVariable Long studentId,
+        @RequestParam(defaultValue = "0") int resumePage,
+        @RequestParam(defaultValue = "20") int resumeSize,
+        Authentication authentication
+    ) {
+        return accountAdminService.getStudentDetails(
+            studentId,
+            authentication.getName(),
+            resumePage,
+            resumeSize
+        );
     }
 
     @PostMapping("/{studentId}/approve")

@@ -18,3 +18,11 @@ spring:
     jdbc:
       initialize-schema: always
       cleanup-cron: "-"
+
+placementdesk:
+  storage:
+    supabase:
+      url: https://example.supabase.co
+      service-role-key: test-dummy-service-role-key
+      bucket: test-resumes
+      signed-url-ttl-seconds: 300
