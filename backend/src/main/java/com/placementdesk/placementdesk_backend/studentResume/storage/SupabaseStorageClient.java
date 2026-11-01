@@ -22,7 +22,7 @@ public class SupabaseStorageClient {
     ) {
         this.properties = properties;
         this.restClient = RestClient.builder()
-            .baseUrl(removeTrailingSlash(properties.getUrl()))
+            .baseUrl(cleanBaseUrl(properties.getUrl()))
             .build();
     }
 
@@ -69,11 +69,11 @@ public class SupabaseStorageClient {
             storagePath = "/storage/v1" + storagePath;
         }
 
-        return removeTrailingSlash(properties.getUrl()) + storagePath;
+        return cleanBaseUrl(properties.getUrl()) + storagePath;
     }
 
     private URI buildObjectUri(String action, String storageKey) {
-        String baseUrl = removeTrailingSlash(properties.getUrl());
+        String baseUrl = cleanBaseUrl(properties.getUrl());
         String encodedBucket = UriUtils.encodePathSegment(
             properties.getBucket(),
             StandardCharsets.UTF_8
@@ -102,14 +102,21 @@ public class SupabaseStorageClient {
         headers.setBearerAuth(serverKey);
     }
 
-    private String removeTrailingSlash(String value) {
-        int end = value.length();
-
-        while (end > 0 && value.charAt(end - 1) == '/') {
-            end--;
+    private String cleanBaseUrl(String value) {
+        if (value == null) {
+            return "";
         }
-
-        return value.substring(0, end);
+        String cleaned = value.trim();
+        while (cleaned.endsWith("/")) {
+            cleaned = cleaned.substring(0, cleaned.length() - 1);
+        }
+        if (cleaned.endsWith("/rest/v1")) {
+            cleaned = cleaned.substring(0, cleaned.length() - "/rest/v1".length());
+        }
+        while (cleaned.endsWith("/")) {
+            cleaned = cleaned.substring(0, cleaned.length() - 1);
+        }
+        return cleaned;
     }
 
     private record SignedUrlRequest(long expiresIn) {

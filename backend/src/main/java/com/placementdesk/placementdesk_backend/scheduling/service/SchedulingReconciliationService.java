@@ -50,6 +50,7 @@ public class SchedulingReconciliationService {
     /**
      * Scheduled background reconciliation running every 15 minutes.
      */
+    @Transactional
     @Scheduled(cron = "0 */15 * * * *")
     public void runScheduledReconciliation() {
         String correlationId = CorrelationIdFilter.getCurrentCorrelationId();

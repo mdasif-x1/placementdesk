@@ -54,6 +54,11 @@ placementdesk:
     cookie:
       same-site: ${PLACEMENTDESK_SESSION_COOKIE_SAMESITE:None}
       secure: ${PLACEMENTDESK_SESSION_COOKIE_SECURE:true}
+  storage:
+    supabase:
+      url: ${PLACEMENTDESK_STORAGE_SUPABASE_URL:}
+      service-role-key: ${PLACEMENTDESK_STORAGE_SUPABASE_SERVICE_ROLE_KEY:}
+      bucket: ${PLACEMENTDESK_STORAGE_SUPABASE_BUCKET:student-resumes}
 
 logging:
   level:
