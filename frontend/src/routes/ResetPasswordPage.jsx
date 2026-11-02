@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { confirmPasswordReset } from '../api/authApi';
+import { requestPasswordReset, confirmPasswordReset } from '../api/authApi';
 import './ResetPasswordPage.css';
 
 export default function ResetPasswordPage() {
@@ -8,69 +8,169 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
 
   const token = searchParams.get('token') || '';
+  const isConfirmMode = Boolean(token.trim());
 
+  // Request form state
+  const [email, setEmail] = useState('');
+  const [requestMessage, setRequestMessage] = useState('');
+  const [requestError, setRequestError] = useState('');
+  const [requestSubmitting, setRequestSubmitting] = useState(false);
+
+  // Confirm form state
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [confirmMessage, setConfirmMessage] = useState('');
+  const [confirmError, setConfirmError] = useState('');
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
 
-  async function handleSubmit(event) {
+  // Email format validation helper
+  const isValidEmail = (val) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val.trim());
+
+  async function handleRequestSubmit(event) {
     event.preventDefault();
+    setRequestError('');
+    setRequestMessage('');
 
-    setMessage('');
-    setError('');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setRequestError('Email is required.');
+      return;
+    }
 
-    if (!token) {
-      setError('Reset link is missing or invalid.');
+    if (!isValidEmail(trimmedEmail)) {
+      setRequestError('Please enter a valid email address.');
+      return;
+    }
+
+    setRequestSubmitting(true);
+    try {
+      const response = await requestPasswordReset(trimmedEmail.toLowerCase());
+      setRequestMessage(
+        response.message || 'If the account exists, a reset email will be sent.'
+      );
+    } catch {
+      // Always show generic success message even on errors to prevent account enumeration
+      setRequestMessage('If the account exists, a reset email will be sent.');
+    } finally {
+      setRequestSubmitting(false);
+    }
+  }
+
+  async function handleConfirmSubmit(event) {
+    event.preventDefault();
+    setConfirmError('');
+    setConfirmMessage('');
+
+    if (!newPassword) {
+      setConfirmError('New password is required.');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setConfirmError('Password must be at least 8 characters.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.');
+      setConfirmError('Passwords do not match.');
       return;
     }
 
-    setSubmitting(true);
-
+    setConfirmSubmitting(true);
     try {
       const response = await confirmPasswordReset({
         token,
         newPassword,
       });
 
-      setMessage(response.message);
+      setConfirmMessage(response.message || 'Password reset successfully');
       setNewPassword('');
       setConfirmPassword('');
     } catch (requestError) {
-      setError(
+      setConfirmError(
         requestError.message ||
           'This reset link is expired or has already been used.'
       );
     } finally {
-      setSubmitting(false);
+      setConfirmSubmitting(false);
     }
+  }
+
+  if (!isConfirmMode) {
+    return (
+      <div className="reset-password-page">
+        <form
+          className="reset-password-form"
+          onSubmit={handleRequestSubmit}
+          noValidate
+        >
+          <h1>Forgot password</h1>
+          <p>Enter your registered college email and we'll send you a password recovery link.</p>
+
+          {requestMessage && (
+            <div className="reset-password-form__success" role="status" aria-live="polite">
+              {requestMessage}
+            </div>
+          )}
+
+          {requestError && (
+            <div className="reset-password-form__error" role="alert" id="reset-email-error">
+              {requestError}
+            </div>
+          )}
+
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={Boolean(requestError)}
+            aria-describedby={requestError ? 'reset-email-error' : undefined}
+            required
+            disabled={Boolean(requestMessage) || requestSubmitting}
+            placeholder="you@college.edu"
+          />
+
+          <button
+            type="submit"
+            disabled={requestSubmitting || Boolean(requestMessage)}
+          >
+            {requestSubmitting ? 'Sending link...' : 'Send reset link'}
+          </button>
+
+          <button
+            type="button"
+            className="reset-password-form__back"
+            onClick={() => navigate('/login')}
+          >
+            Back to login
+          </button>
+        </form>
+      </div>
+    );
   }
 
   return (
     <div className="reset-password-page">
       <form
         className="reset-password-form"
-        onSubmit={handleSubmit}
+        onSubmit={handleConfirmSubmit}
         noValidate
       >
         <h1>Reset password</h1>
         <p>Choose a new password for your PlacementDesk account.</p>
 
-        {message && (
+        {confirmMessage && (
           <div className="reset-password-form__success" role="status" aria-live="polite">
-            {message}
+            {confirmMessage}
           </div>
         )}
 
-        {error && (
+        {confirmError && (
           <div className="reset-password-form__error" role="alert" id="reset-password-error">
-            {error}
+            {confirmError}
           </div>
         )}
 
@@ -82,10 +182,10 @@ export default function ResetPasswordPage() {
           onChange={(event) => setNewPassword(event.target.value)}
           minLength={8}
           maxLength={72}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'reset-password-error' : undefined}
+          aria-invalid={Boolean(confirmError)}
+          aria-describedby={confirmError ? 'reset-password-error' : undefined}
           required
-          disabled={Boolean(message)}
+          disabled={Boolean(confirmMessage) || confirmSubmitting}
         />
 
         <label htmlFor="confirm-password">Confirm password</label>
@@ -96,14 +196,17 @@ export default function ResetPasswordPage() {
           onChange={(event) => setConfirmPassword(event.target.value)}
           minLength={8}
           maxLength={72}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? 'reset-password-error' : undefined}
+          aria-invalid={Boolean(confirmError)}
+          aria-describedby={confirmError ? 'reset-password-error' : undefined}
           required
-          disabled={Boolean(message)}
+          disabled={Boolean(confirmMessage) || confirmSubmitting}
         />
 
-        <button type="submit" disabled={submitting || Boolean(message)}>
-          {submitting ? 'Resetting...' : 'Reset password'}
+        <button
+          type="submit"
+          disabled={confirmSubmitting || Boolean(confirmMessage)}
+        >
+          {confirmSubmitting ? 'Resetting...' : 'Reset password'}
         </button>
 
         <button

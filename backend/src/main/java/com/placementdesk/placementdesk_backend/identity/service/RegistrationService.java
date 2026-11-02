@@ -14,6 +14,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 @Service
 public class RegistrationService {
 
@@ -34,10 +36,26 @@ public class RegistrationService {
 
     @Transactional
     public User registerStudent(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String normalizedEmail = request.getEmail() != null
+            ? request.getEmail().trim().toLowerCase(Locale.ROOT)
+            : "";
+        String normalizedRoll = request.getRollNumber() != null
+            ? request.getRollNumber().trim()
+            : "";
+        String trimmedFullName = request.getFullName() != null
+            ? request.getFullName().trim()
+            : "";
+        String trimmedBranch = request.getBranch() != null
+            ? request.getBranch().trim()
+            : "";
+        String trimmedBatch = request.getBatch() != null
+            ? request.getBatch().trim()
+            : "";
+
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("Email is already registered");
         }
-        if (studentProfileRepository.existsByRollNumber(request.getRollNumber())) {
+        if (studentProfileRepository.existsByRollNumber(normalizedRoll)) {
             throw new IllegalArgumentException("Roll number is already registered");
         }
 
@@ -45,7 +63,7 @@ public class RegistrationService {
             .orElseThrow(() -> new IllegalStateException("STUDENT role not found"));
 
         User user = new User();
-        user.setEmail(request.getEmail());
+        user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setRole(studentRole);
         user.setAccountState(AccountState.PENDING_APPROVAL);
@@ -53,10 +71,10 @@ public class RegistrationService {
 
         StudentProfile profile = new StudentProfile();
         profile.setUser(savedUser);
-        profile.setFullName(request.getFullName());
-        profile.setRollNumber(request.getRollNumber());
-        profile.setBranch(request.getBranch());
-        profile.setBatch(request.getBatch());
+        profile.setFullName(trimmedFullName);
+        profile.setRollNumber(normalizedRoll);
+        profile.setBranch(trimmedBranch);
+        profile.setBatch(trimmedBatch);
         studentProfileRepository.save(profile);
 
         return savedUser;

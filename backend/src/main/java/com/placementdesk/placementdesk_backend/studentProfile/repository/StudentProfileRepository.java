@@ -10,6 +10,8 @@ public interface StudentProfileRepository
 
     boolean existsByRollNumber(String rollNumber);
 
+    Optional<StudentProfile> findByRollNumber(String rollNumber);
+
     Optional<StudentProfile> findByUser_Id(Long userId);
 
     java.util.List<StudentProfile> findByUser_IdIn(java.util.Collection<Long> userIds);

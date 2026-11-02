@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '');
+﻿const API_BASE = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '');
 
 if (!API_BASE) {
   throw new Error('VITE_API_BASE_URL is not configured');
@@ -209,6 +209,19 @@ async function changeStudentState(
   );
 
   return readResponse(response, fallbackMessage);
+}
+
+export async function requestPasswordReset(email) {
+  const response = await fetch(
+    `${API_BASE}/api/auth/password-reset/request`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    },
+  );
+
+  return readResponse(response, 'Failed to request password reset');
 }
 
 export async function confirmPasswordReset(resetData) {

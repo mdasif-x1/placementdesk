@@ -4,10 +4,12 @@ import com.placementdesk.placementdesk_backend.identity.entity.Role;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.RoleRepository;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.identity.service.SessionRevocationService;
 import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
 import com.placementdesk.placementdesk_backend.shared.constant.RoleName;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -29,15 +31,26 @@ public class TpoBootstrapRunner implements ApplicationRunner {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final Environment environment;
+    private final SessionRevocationService sessionRevocationService;
+
+    @Autowired
+    public TpoBootstrapRunner(UserRepository userRepository,
+                              RoleRepository roleRepository,
+                              PasswordEncoder passwordEncoder,
+                              Environment environment,
+                              SessionRevocationService sessionRevocationService) {
+        this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.environment = environment;
+        this.sessionRevocationService = sessionRevocationService;
+    }
 
     public TpoBootstrapRunner(UserRepository userRepository,
                               RoleRepository roleRepository,
                               PasswordEncoder passwordEncoder,
                               Environment environment) {
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.environment = environment;
+        this(userRepository, roleRepository, passwordEncoder, environment, null);
     }
 
     @Override
@@ -66,7 +79,10 @@ public class TpoBootstrapRunner implements ApplicationRunner {
                 && AccountState.APPROVED.equals(existingUser.getAccountState())) {
                 existingUser.setPasswordHash(passwordEncoder.encode(rawPassword));
                 userRepository.save(existingUser);
-                log.info("Approved TPO already exists. Password hash updated successfully.");
+                if (sessionRevocationService != null) {
+                    sessionRevocationService.revokeAllFor(existingUser.getEmail());
+                }
+                log.info("Approved TPO already exists. Password hash updated and existing sessions revoked successfully.");
                 return;
             }
 

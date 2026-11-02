@@ -1,4 +1,4 @@
-// Shared mock authApi for Node test runner
+﻿// Shared mock authApi for Node test runner
 // Provides resilient mock implementations for API functions invoked during SSR and component lifecycle tests.
 
 export const fetchRooms = async () => [
@@ -472,6 +472,7 @@ export const fetchTpoDashboardSummary = async () => ({
   },
 });
 
+export const requestPasswordReset = async () => ({ message: 'If the account exists, a reset email will be sent.' });
 export const confirmPasswordReset = async () => ({ message: 'Password reset successfully' });
 export const fetchMyAcademicRecord = async () => ({
   tenthPercentage: 85.5,

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { registerStudent } from '../../api/authApi';
 import './RegisterForm.css';
 
@@ -66,6 +67,14 @@ export default function RegisterForm() {
         <h2>Registration Successful</h2>
         <p>{success.message}</p>
         <p className="register-form__status-badge">Status: {success.accountState}</p>
+        <p className="register-form__instructions">
+          You can now log in to complete your candidate profile and upload your resume while waiting for placement office verification.
+        </p>
+        <div className="register-form__actions">
+          <Link to="/login" className="register-form__login-btn">
+            Proceed to Login
+          </Link>
+        </div>
       </div>
     );
   }
@@ -197,6 +206,13 @@ export default function RegisterForm() {
       <button type="submit" disabled={submitting}>
         {submitting ? 'Registering...' : 'Register'}
       </button>
+
+      <div className="register-form__footer">
+        <span>Already have an account? </span>
+        <Link to="/login" className="register-form__login-link">
+          Sign in
+        </Link>
+      </div>
     </form>
   );
 }
