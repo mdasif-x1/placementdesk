@@ -32,11 +32,15 @@ spring:
           auth: ${PLACEMENTDESK_SMTP_AUTH:false}
           starttls:
             enable: ${PLACEMENTDESK_SMTP_STARTTLS:false}
+          from: ${SPRING_MAIL_FROM:${PLACEMENTDESK_MAIL_FROM:}}
 
 server:
   port: ${PORT:8081}
 
 management:
+  health:
+    mail:
+      enabled: false
   endpoint:
     health:
       show-details: when_authorized
@@ -59,6 +63,8 @@ placementdesk:
       url: ${PLACEMENTDESK_STORAGE_SUPABASE_URL:}
       service-role-key: ${PLACEMENTDESK_STORAGE_SUPABASE_SERVICE_ROLE_KEY:}
       bucket: ${PLACEMENTDESK_STORAGE_SUPABASE_BUCKET:student-resumes}
+  mail:
+    from: ${SPRING_MAIL_FROM:${PLACEMENTDESK_MAIL_FROM:}}
 
 logging:
   level:

@@ -2,6 +2,7 @@ package com.placementdesk.placementdesk_backend.notification.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.placementdesk.placementdesk_backend.notification.config.NotificationMailProperties;
 import com.placementdesk.placementdesk_backend.notification.entity.JobQueue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,13 +18,16 @@ public class GenericEmailJobHandler implements JobHandler {
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final ObjectMapper objectMapper;
+    private final NotificationMailProperties mailProperties;
 
     public GenericEmailJobHandler(
         ObjectProvider<JavaMailSender> mailSenderProvider,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        NotificationMailProperties mailProperties
     ) {
         this.mailSenderProvider = mailSenderProvider;
         this.objectMapper = objectMapper;
+        this.mailProperties = mailProperties;
     }
 
     @Override
@@ -51,8 +55,11 @@ public class GenericEmailJobHandler implements JobHandler {
             throw new IllegalStateException("JavaMailSender is not configured");
         }
 
+        String fromAddress = mailProperties.requireValidFrom();
+
         var message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+        helper.setFrom(fromAddress);
         helper.setTo(to);
         helper.setSubject(subject != null ? subject : "PlacementDesk Notification");
         helper.setText(body != null ? body : "", false);

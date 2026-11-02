@@ -24,3 +24,7 @@ management:
     web:
       exposure:
         include: health,info
+
+placementdesk:
+  mail:
+    from: ${SPRING_MAIL_FROM:${PLACEMENTDESK_MAIL_FROM:noreply@placementdesk.local}}

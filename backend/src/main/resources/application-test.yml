@@ -26,3 +26,5 @@ placementdesk:
       service-role-key: test-dummy-service-role-key
       bucket: test-resumes
       signed-url-ttl-seconds: 300
+  mail:
+    from: noreply@placementdesk.test
