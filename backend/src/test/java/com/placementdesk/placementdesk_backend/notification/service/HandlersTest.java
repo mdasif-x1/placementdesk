@@ -3,6 +3,7 @@ package com.placementdesk.placementdesk_backend.notification.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
+import com.placementdesk.placementdesk_backend.notification.config.NotificationMailProperties;
 import com.placementdesk.placementdesk_backend.notification.entity.JobQueue;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.DisplayName;
@@ -38,15 +39,16 @@ class HandlersTest {
     private DriveDraftRepository driveRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final NotificationMailProperties mailProperties = new NotificationMailProperties("noreply@placementdesk.test");
 
     @Test
-    @DisplayName("GenericEmailJobHandler should send mail when payload is valid and mailSender is present")
+    @DisplayName("GenericEmailJobHandler should send mail when payload is valid, mailSender is present, and from is configured")
     void genericEmailHandlerShouldSendEmail() throws Exception {
         when(mailSenderProvider.getIfAvailable()).thenReturn(javaMailSender);
         MimeMessage mimeMessage = mock(MimeMessage.class);
         when(javaMailSender.createMimeMessage()).thenReturn(mimeMessage);
 
-        GenericEmailJobHandler emailHandler = new GenericEmailJobHandler(mailSenderProvider, objectMapper);
+        GenericEmailJobHandler emailHandler = new GenericEmailJobHandler(mailSenderProvider, objectMapper, mailProperties);
 
         JobQueue job = new JobQueue("EMAIL", "{\"to\":\"student@example.com\",\"subject\":\"Drive Alert\",\"body\":\"New drive available\"}", Instant.now());
         job.setId(10L);
@@ -57,11 +59,25 @@ class HandlersTest {
     }
 
     @Test
+    @DisplayName("GenericEmailJobHandler should throw IllegalStateException if mail sender 'from' address is unconfigured")
+    void genericEmailHandlerShouldFailWhenFromAddressMissing() {
+        when(mailSenderProvider.getIfAvailable()).thenReturn(javaMailSender);
+        NotificationMailProperties emptyProperties = new NotificationMailProperties("");
+
+        GenericEmailJobHandler emailHandler = new GenericEmailJobHandler(mailSenderProvider, objectMapper, emptyProperties);
+        JobQueue job = new JobQueue("EMAIL", "{\"to\":\"student@example.com\",\"subject\":\"Drive Alert\",\"body\":\"New drive available\"}", Instant.now());
+        job.setId(11L);
+
+        assertThrows(IllegalStateException.class, () -> emailHandler.handle(job));
+        verify(javaMailSender, never()).send(any(MimeMessage.class));
+    }
+
+    @Test
     @DisplayName("GenericEmailJobHandler should throw IllegalStateException if mailSender is unconfigured")
     void genericEmailHandlerShouldFailWhenSenderMissing() {
         when(mailSenderProvider.getIfAvailable()).thenReturn(null);
 
-        GenericEmailJobHandler emailHandler = new GenericEmailJobHandler(mailSenderProvider, objectMapper);
+        GenericEmailJobHandler emailHandler = new GenericEmailJobHandler(mailSenderProvider, objectMapper, mailProperties);
         JobQueue job = new JobQueue("EMAIL", "{\"to\":\"student@example.com\"}", Instant.now());
 
         assertThrows(IllegalStateException.class, () -> emailHandler.handle(job));

@@ -27,6 +27,10 @@ management:
     health:
       show-details: always
 
+placementdesk:
+  mail:
+    from: ${PLACEMENTDESK_MAIL_FROM:noreply@placementdesk.local}
+
 logging:
   level:
     org.springframework.security: DEBUG

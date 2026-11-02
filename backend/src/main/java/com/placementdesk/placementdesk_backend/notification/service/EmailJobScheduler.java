@@ -2,6 +2,7 @@ package com.placementdesk.placementdesk_backend.notification.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.placementdesk.placementdesk_backend.notification.config.NotificationMailProperties;
 import com.placementdesk.placementdesk_backend.notification.entity.EmailJob;
 import com.placementdesk.placementdesk_backend.notification.repository.EmailJobRepository;
 import com.placementdesk.placementdesk_backend.shared.constant.EmailJobStatus;
@@ -30,16 +31,19 @@ public class EmailJobScheduler {
     private final EmailPayloadEncryptionService encryptionService;
     private final ObjectMapper objectMapper;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final NotificationMailProperties mailProperties;
 
     public EmailJobScheduler(
         EmailJobRepository emailJobRepository,
         EmailPayloadEncryptionService encryptionService,
         ObjectMapper objectMapper,
-        ObjectProvider<JavaMailSender> mailSenderProvider) {
+        ObjectProvider<JavaMailSender> mailSenderProvider,
+        NotificationMailProperties mailProperties) {
         this.emailJobRepository = emailJobRepository;
         this.encryptionService = encryptionService;
         this.objectMapper = objectMapper;
         this.mailSenderProvider = mailSenderProvider;
+        this.mailProperties = mailProperties;
     }
 
     @Scheduled(
@@ -77,6 +81,8 @@ public class EmailJobScheduler {
                 );
             }
 
+            String fromAddress = mailProperties.requireValidFrom();
+
             String decryptedPayload =
                 encryptionService.decrypt(
                     job.getEncryptedPayload()
@@ -90,6 +96,7 @@ public class EmailJobScheduler {
             MimeMessageHelper helper =
                 new MimeMessageHelper(message, false, "UTF-8");
 
+            helper.setFrom(fromAddress);
             helper.setTo(payload.get("to").asText());
             helper.setSubject(payload.get("subject").asText());
 
