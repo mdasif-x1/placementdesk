@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { loginUser } from '../../api/authApi';
 import './LoginForm.css';
@@ -54,7 +55,12 @@ export default function LoginForm({ onLoginSuccess }) {
       </div>
 
       <div className="login-form__field">
-        <label htmlFor="password">Password</label>
+        <div className="login-form__label-row">
+          <label htmlFor="password">Password</label>
+          <Link to="/reset-password" className="login-form__forgot-link">
+            Forgot password?
+          </Link>
+        </div>
         <div className="login-form__password-wrapper">
           <input
             id="password"
@@ -91,6 +97,13 @@ export default function LoginForm({ onLoginSuccess }) {
       >
         {submitting ? 'Logging in...' : 'Login'}
       </button>
+
+      <div className="login-form__footer">
+        <span>Don't have an account? </span>
+        <Link to="/register" className="login-form__register-link">
+          Register as a Student
+        </Link>
+      </div>
     </form>
   );
 }

@@ -80,6 +80,18 @@
   border-radius: var(--radius-sm);
 }
 
+.student-dashboard__status-indicator--pending {
+  color: var(--color-warning-text);
+  background: var(--color-warning-light);
+  border-color: var(--color-warning-border);
+}
+
+.student-dashboard__status-indicator--deactivated {
+  color: var(--color-danger-text);
+  background: var(--color-danger-light);
+  border-color: var(--color-danger-border);
+}
+
 .student-dashboard__header-actions {
   display: flex;
   align-items: center;

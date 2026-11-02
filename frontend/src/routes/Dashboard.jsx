@@ -124,10 +124,22 @@ export default function Dashboard({ initialSummary = null }) {
                 Batch {candidateBatch}
               </span>
             )}
-            <span className="student-dashboard__status-indicator">
-              <ShieldCheck size={14} className="text-success" />
-              <span>Verified Account</span>
-            </span>
+            {user?.accountState === 'PENDING_APPROVAL' ? (
+              <span className="student-dashboard__status-indicator student-dashboard__status-indicator--pending">
+                <Clock size={14} className="text-warning" />
+                <span>Pending Approval</span>
+              </span>
+            ) : user?.accountState === 'DEACTIVATED' ? (
+              <span className="student-dashboard__status-indicator student-dashboard__status-indicator--deactivated">
+                <AlertTriangle size={14} className="text-danger" />
+                <span>Account Deactivated</span>
+              </span>
+            ) : (
+              <span className="student-dashboard__status-indicator">
+                <ShieldCheck size={14} className="text-success" />
+                <span>Verified Account</span>
+              </span>
+            )}
           </div>
         </div>
 
@@ -236,6 +248,20 @@ export default function Dashboard({ initialSummary = null }) {
               </div>
               <Link to={academics?.targetUrl || '/academics'} className="student-dashboard__alert-btn">
                 <span>View Academics</span>
+                <ArrowRight size={15} />
+              </Link>
+            </section>
+          ) : user?.accountState === 'PENDING_APPROVAL' ? (
+            <section className="student-dashboard__alert-banner student-dashboard__alert-banner--warning">
+              <div className="student-dashboard__alert-content">
+                <Clock size={22} className="student-dashboard__alert-icon" />
+                <div>
+                  <strong>Account Pending Placement Office Approval</strong>
+                  <p>Your profile and academics are saved. The placement cell is reviewing your account before you can apply to campus recruitment drives.</p>
+                </div>
+              </div>
+              <Link to="/profile" className="student-dashboard__alert-btn">
+                <span>View Profile</span>
                 <ArrowRight size={15} />
               </Link>
             </section>

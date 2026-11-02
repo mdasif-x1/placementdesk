@@ -26,6 +26,11 @@ import ConfirmDialog from '../components/ConfirmDialog/ConfirmDialog';
 import './StudentDrivesPage.css';
 
 const REASON_DETAILS = {
+  ACCOUNT_PENDING_APPROVAL: {
+    message: 'Your student account is pending approval by the Placement Office.',
+    link: '/profile',
+    action: 'Review profile',
+  },
   PROFILE_INCOMPLETE: {
     message: 'Complete and submit your student profile.',
     link: '/profile',

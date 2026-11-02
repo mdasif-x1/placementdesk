@@ -19,6 +19,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoun
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveRoundResultRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
 import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -106,6 +107,12 @@ public class DriveApplicationService {
             .orElseThrow(() ->
                 new IllegalArgumentException("Student account not found")
             );
+
+        if (!AccountState.APPROVED.equals(student.getAccountState())) {
+            throw new IllegalStateException(
+                "Your account is pending placement office approval. You cannot apply to drives yet."
+            );
+        }
 
         DriveEligibilityResponse eligibility =
             driveEligibilityService.evaluate(driveId, studentEmail);

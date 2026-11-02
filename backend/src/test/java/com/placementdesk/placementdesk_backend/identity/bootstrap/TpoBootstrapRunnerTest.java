@@ -4,6 +4,7 @@ import com.placementdesk.placementdesk_backend.identity.entity.Role;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.RoleRepository;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.identity.service.SessionRevocationService;
 import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
 import com.placementdesk.placementdesk_backend.shared.constant.RoleName;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,11 +38,20 @@ class TpoBootstrapRunnerTest {
     @Mock
     private Environment environment;
 
+    @Mock
+    private SessionRevocationService sessionRevocationService;
+
     private TpoBootstrapRunner runner;
 
     @BeforeEach
     void setUp() {
-        runner = new TpoBootstrapRunner(userRepository, roleRepository, passwordEncoder, environment);
+        runner = new TpoBootstrapRunner(
+            userRepository,
+            roleRepository,
+            passwordEncoder,
+            environment,
+            sessionRevocationService
+        );
     }
 
     @Test
@@ -64,10 +74,11 @@ class TpoBootstrapRunnerTest {
             AccountState.APPROVED.equals(user.getAccountState()) &&
             RoleName.TPO.equals(user.getRole().getName())
         ));
+        verify(sessionRevocationService, never()).revokeAllFor(any());
     }
 
     @Test
-    @DisplayName("Should update password hash when approved TPO user already exists")
+    @DisplayName("Should update password hash and revoke active sessions when approved TPO user already exists")
     void testBootstrapUpdatesExistingApprovedTpoPassword() {
         when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn("admin.tpo@college.edu");
         when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD")).thenReturn("NewSecurePassword123!");
@@ -88,6 +99,7 @@ class TpoBootstrapRunnerTest {
 
         assertEquals("new_hash", existingTpo.getPasswordHash());
         verify(userRepository, times(1)).save(existingTpo);
+        verify(sessionRevocationService, times(1)).revokeAllFor("admin.tpo@college.edu");
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraf
 import com.placementdesk.placementdesk_backend.identity.entity.Role;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
 import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
 import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,11 +84,41 @@ class DriveApplicationServiceTest {
         student.setId(STUDENT_USER_ID);
         student.setEmail(STUDENT_EMAIL);
         student.setRole(studentRole);
+        student.setAccountState(AccountState.APPROVED);
 
         drive = new DriveDraft();
         drive.setId(DRIVE_ID);
         drive.setTitle("Software Engineer");
         drive.setStatus("PUBLISHED");
+    }
+
+    @Test
+    void applyShouldThrowIllegalStateExceptionWhenStudentAccountPendingApproval() {
+        student.setAccountState(AccountState.PENDING_APPROVAL);
+        when(userRepository.findByEmail(STUDENT_EMAIL)).thenReturn(Optional.of(student));
+
+        IllegalStateException ex = assertThrows(
+            IllegalStateException.class,
+            () -> service.apply(DRIVE_ID, STUDENT_EMAIL)
+        );
+
+        assertTrue(ex.getMessage().contains("pending placement office approval"));
+        verify(driveEligibilityService, never()).evaluate(any(), any());
+        verify(applicationRepository, never()).save(any());
+    }
+
+    @Test
+    void applyShouldThrowIllegalStateExceptionWhenStudentAccountDeactivated() {
+        student.setAccountState(AccountState.DEACTIVATED);
+        when(userRepository.findByEmail(STUDENT_EMAIL)).thenReturn(Optional.of(student));
+
+        IllegalStateException ex = assertThrows(
+            IllegalStateException.class,
+            () -> service.apply(DRIVE_ID, STUDENT_EMAIL)
+        );
+
+        assertTrue(ex.getMessage().contains("pending placement office approval"));
+        verify(driveEligibilityService, never()).evaluate(any(), any());
     }
 
     @Test

@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+﻿import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
@@ -37,7 +37,7 @@ describe('T51: Accessibility and Keyboard Quality Gate Verification', () => {
 
   it('T51 Forms: LoginForm associates labels with inputs and connects error states via ARIA', async () => {
     const LoginForm = await compileComponent('src/components/LoginForm/LoginForm.jsx', 'LoginForm.jsx');
-    const html = renderToString(React.createElement(LoginForm, { onLoginSuccess: () => {} }));
+    const html = renderToString(React.createElement(MemoryRouter, null, React.createElement(LoginForm, { onLoginSuccess: () => {} })));
 
     assert.ok(html.includes('<label for="email">Email</label>'), 'Email label must match email input id');
     assert.ok(html.includes('id="email"'), 'Email input must have explicit id');
@@ -47,7 +47,7 @@ describe('T51: Accessibility and Keyboard Quality Gate Verification', () => {
 
   it('T51 Forms: RegisterForm provides explicit label matching and aria-invalid on validation errors', async () => {
     const RegisterForm = await compileComponent('src/components/RegisterForm/RegisterForm.jsx', 'RegisterForm.jsx');
-    const html = renderToString(React.createElement(RegisterForm));
+    const html = renderToString(React.createElement(MemoryRouter, null, React.createElement(RegisterForm)));
 
     assert.ok(html.includes('<label for="fullName">Full Name</label>'), 'Full Name label must match id');
     assert.ok(html.includes('id="fullName"'), 'Full Name input must have id');
@@ -61,18 +61,30 @@ describe('T51: Accessibility and Keyboard Quality Gate Verification', () => {
 
   it('T51 Forms: ResetPasswordPage announces errors via role="alert" and success via role="status"', async () => {
     const ResetPasswordPage = await compileComponent('src/routes/ResetPasswordPage.jsx', 'ResetPasswordPage.jsx');
-    const html = renderToString(
+
+    // Request mode (no token): verify email request form accessibility
+    const requestHtml = renderToString(
       React.createElement(
         MemoryRouter,
-        null,
+        { initialEntries: ['/reset-password'] },
         React.createElement(ResetPasswordPage)
       )
     );
+    assert.ok(requestHtml.includes('<label for="email">Email</label>'), 'Email label must have htmlFor in request mode');
+    assert.ok(requestHtml.includes('id="email"'), 'Email input must have id="email"');
 
-    assert.ok(html.includes('<label for="new-password">New password</label>'), 'New password label must have htmlFor');
-    assert.ok(html.includes('id="new-password"'), 'New password input must have id="new-password"');
-    assert.ok(html.includes('<label for="confirm-password">Confirm password</label>'), 'Confirm password label must have htmlFor');
-    assert.ok(html.includes('id="confirm-password"'), 'Confirm password input must have id="confirm-password"');
+    // Confirm mode (token present): verify new/confirm password form accessibility
+    const confirmHtml = renderToString(
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ['/reset-password?token=test-token'] },
+        React.createElement(ResetPasswordPage)
+      )
+    );
+    assert.ok(confirmHtml.includes('<label for="new-password">New password</label>'), 'New password label must have htmlFor');
+    assert.ok(confirmHtml.includes('id="new-password"'), 'New password input must have id="new-password"');
+    assert.ok(confirmHtml.includes('<label for="confirm-password">Confirm password</label>'), 'Confirm password label must have htmlFor');
+    assert.ok(confirmHtml.includes('id="confirm-password"'), 'Confirm password input must have id="confirm-password"');
   });
 
   it('T51 Forms: StudentAcademicPage provides explicit label associations and accessible input ids', async () => {
