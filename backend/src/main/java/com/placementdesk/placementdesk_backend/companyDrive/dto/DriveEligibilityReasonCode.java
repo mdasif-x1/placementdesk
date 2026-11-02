@@ -1,7 +1,8 @@
-
 package com.placementdesk.placementdesk_backend.companyDrive.dto;
 
 public enum DriveEligibilityReasonCode {
+
+    ACCOUNT_PENDING_APPROVAL,
 
     PROFILE_INCOMPLETE,
 

@@ -351,6 +351,7 @@ export default function TpoApplicantsPage() {
             >
               <option value="">All eligibility states</option>
               <option value="ELIGIBLE">Fully eligible (all rules pass)</option>
+              <option value="ACCOUNT_PENDING_APPROVAL">Account pending approval</option>
               <option value="PROFILE_INCOMPLETE">Profile incomplete</option>
               <option value="ACADEMICS_UNVERIFIED">Academics unverified</option>
               <option value="CGPA_LOW">CGPA below requirement</option>

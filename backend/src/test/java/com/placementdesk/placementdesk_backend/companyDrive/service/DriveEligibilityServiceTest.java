@@ -9,6 +9,8 @@ import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveCriteriaSnapshotRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
 import com.placementdesk.placementdesk_backend.identity.entity.User;
+import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
 import com.placementdesk.placementdesk_backend.studentProfile.dto.ProfileResponse;
 import com.placementdesk.placementdesk_backend.studentProfile.service.StudentProfileService;
 import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
@@ -209,6 +211,56 @@ class DriveEligibilityServiceTest {
         assertFalse(result.eligible());
         assertTrue(result.reasonCodes().contains(
             DriveEligibilityReasonCode.BACKLOG_LIMIT.name()
+        ));
+    }
+
+    @Test
+    void pendingAccountShouldBeFlaggedAsAccountPendingApproval() {
+        UserRepository userRepository = org.mockito.Mockito.mock(UserRepository.class);
+        User student = new User();
+        student.setEmail(EMAIL);
+        student.setAccountState(AccountState.PENDING_APPROVAL);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(student));
+
+        DriveEligibilityService serviceWithUserRepo = new DriveEligibilityService(
+            academicVerificationService,
+            studentProfileService,
+            studentResumeService,
+            driveDraftRepository,
+            criteriaSnapshotRepository,
+            userRepository
+        );
+
+        DriveEligibilityResponse result = serviceWithUserRepo.evaluate(1L, EMAIL);
+
+        assertFalse(result.eligible());
+        assertTrue(result.reasonCodes().contains(
+            DriveEligibilityReasonCode.ACCOUNT_PENDING_APPROVAL.name()
+        ));
+    }
+
+    @Test
+    void approvedAccountShouldPassAccountStateCheck() {
+        UserRepository userRepository = org.mockito.Mockito.mock(UserRepository.class);
+        User student = new User();
+        student.setEmail(EMAIL);
+        student.setAccountState(AccountState.APPROVED);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(student));
+
+        DriveEligibilityService serviceWithUserRepo = new DriveEligibilityService(
+            academicVerificationService,
+            studentProfileService,
+            studentResumeService,
+            driveDraftRepository,
+            criteriaSnapshotRepository,
+            userRepository
+        );
+
+        DriveEligibilityResponse result = serviceWithUserRepo.evaluate(1L, EMAIL);
+
+        assertTrue(result.eligible());
+        assertFalse(result.reasonCodes().contains(
+            DriveEligibilityReasonCode.ACCOUNT_PENDING_APPROVAL.name()
         ));
     }
 

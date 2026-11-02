@@ -1,4 +1,3 @@
-
 package com.placementdesk.placementdesk_backend.companyDrive.service;
 
 import com.placementdesk.placementdesk_backend.academicVerification.dto.VerifiedAcademicEligibilityResponse;
@@ -9,9 +8,13 @@ import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveCriteria
 import com.placementdesk.placementdesk_backend.companyDrive.entity.DriveDraft;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveCriteriaSnapshotRepository;
 import com.placementdesk.placementdesk_backend.companyDrive.repository.DriveDraftRepository;
+import com.placementdesk.placementdesk_backend.identity.entity.User;
+import com.placementdesk.placementdesk_backend.identity.repository.UserRepository;
+import com.placementdesk.placementdesk_backend.shared.constant.AccountState;
 import com.placementdesk.placementdesk_backend.studentProfile.dto.ProfileResponse;
 import com.placementdesk.placementdesk_backend.studentProfile.service.StudentProfileService;
 import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,24 @@ public class DriveEligibilityService {
     private final StudentResumeService studentResumeService;
     private final DriveDraftRepository driveDraftRepository;
     private final DriveCriteriaSnapshotRepository criteriaSnapshotRepository;
+    private final UserRepository userRepository;
+
+    @Autowired
+    public DriveEligibilityService(
+        AcademicVerificationService academicVerificationService,
+        StudentProfileService studentProfileService,
+        StudentResumeService studentResumeService,
+        DriveDraftRepository driveDraftRepository,
+        DriveCriteriaSnapshotRepository criteriaSnapshotRepository,
+        UserRepository userRepository
+    ) {
+        this.academicVerificationService = academicVerificationService;
+        this.studentProfileService = studentProfileService;
+        this.studentResumeService = studentResumeService;
+        this.driveDraftRepository = driveDraftRepository;
+        this.criteriaSnapshotRepository = criteriaSnapshotRepository;
+        this.userRepository = userRepository;
+    }
 
     public DriveEligibilityService(
         AcademicVerificationService academicVerificationService,
@@ -37,11 +58,14 @@ public class DriveEligibilityService {
         DriveDraftRepository driveDraftRepository,
         DriveCriteriaSnapshotRepository criteriaSnapshotRepository
     ) {
-        this.academicVerificationService = academicVerificationService;
-        this.studentProfileService = studentProfileService;
-        this.studentResumeService = studentResumeService;
-        this.driveDraftRepository = driveDraftRepository;
-        this.criteriaSnapshotRepository = criteriaSnapshotRepository;
+        this(
+            academicVerificationService,
+            studentProfileService,
+            studentResumeService,
+            driveDraftRepository,
+            criteriaSnapshotRepository,
+            null
+        );
     }
 
     @Transactional(readOnly = true)
@@ -101,6 +125,16 @@ public class DriveEligibilityService {
                 reasons,
                 DriveEligibilityReasonCode.DEADLINE_PASSED
             );
+        }
+
+        if (userRepository != null) {
+            User student = userRepository.findByEmail(studentEmail).orElse(null);
+            if (student != null && !AccountState.APPROVED.equals(student.getAccountState())) {
+                addReason(
+                    reasons,
+                    DriveEligibilityReasonCode.ACCOUNT_PENDING_APPROVAL
+                );
+            }
         }
 
         ProfileResponse profile = null;
