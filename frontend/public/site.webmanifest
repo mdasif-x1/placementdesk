@@ -1,0 +1,26 @@
+{
+  "name": "PlacementDesk — Campus Placement Management Platform",
+  "short_name": "PlacementDesk",
+  "description": "Unified campus recruitment operating system for students, Training & Placement Officers, and recruiting companies.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f19",
+  "theme_color": "#590D2B",
+  "icons": [
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

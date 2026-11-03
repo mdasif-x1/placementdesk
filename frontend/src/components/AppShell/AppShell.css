@@ -533,7 +533,8 @@
     padding: var(--space-3) var(--space-2);
     justify-content: center;
   }
-  .app-shell__brand-info {
+  .app-shell__brand-info,
+  .app-shell__brand .brand-logo__info {
     display: none;
   }
   .app-shell__nav-section-title {
@@ -575,7 +576,8 @@
     padding: var(--space-3) var(--space-3-5);
     justify-content: flex-start;
   }
-  .app-shell__brand-info {
+  .app-shell__brand-info,
+  .app-shell__brand .brand-logo__info {
     display: flex;
   }
   .app-shell__nav-section-title {
