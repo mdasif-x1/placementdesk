@@ -1,15 +1,20 @@
 package com.placementdesk.placementdesk_backend.shared.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.placementdesk.placementdesk_backend.identity.security.CustomUserDetailsService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,18 +25,18 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
 import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHttpSession;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.session.web.http.CookieSerializer;
-import org.springframework.session.web.http.DefaultCookieSerializer;
+import java.util.Map;
 
 @Configuration
 @EnableMethodSecurity
@@ -39,6 +44,7 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${placementdesk.cors.allowed-origins:http://localhost:5173}")
     private String allowedOrigins;
@@ -115,6 +121,33 @@ public class SecurityConfig {
                 )
             )
             .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
+
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((request, response, authException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    Map<String, Object> body = Map.of(
+                        "timestamp", Instant.now().toString(),
+                        "status", HttpStatus.FORBIDDEN.value(),
+                        "error", HttpStatus.FORBIDDEN.getReasonPhrase(),
+                        "message", "You don't have permission to perform this action.",
+                        "path", request.getRequestURI()
+                    );
+                    objectMapper.writeValue(response.getOutputStream(), body);
+                })
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                    Map<String, Object> body = Map.of(
+                        "timestamp", Instant.now().toString(),
+                        "status", HttpStatus.FORBIDDEN.value(),
+                        "error", HttpStatus.FORBIDDEN.getReasonPhrase(),
+                        "message", "You don't have permission to perform this action.",
+                        "path", request.getRequestURI()
+                    );
+                    objectMapper.writeValue(response.getOutputStream(), body);
+                })
+            )
 
             .authenticationProvider(authenticationProvider())
 

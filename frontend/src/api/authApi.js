@@ -35,50 +35,107 @@ export async function safeFetchRead(url, options = {}, { maxRetries = 2, delayMs
         await new Promise((resolve) => setTimeout(resolve, delayMs * Math.pow(2, attempt - 1)));
         continue;
       }
-      throw networkError;
+      throw new Error('Unable to connect to the server. Please check your internet connection and try again.');
     }
   }
 }
 
-async function readResponse(response, fallbackMessage) {
+export async function readResponse(response, fallbackMessage) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const genericPhrases = [
-      'Bad Request',
-      'Conflict',
-      'Forbidden',
-      'Unauthorized',
-      'Internal Server Error',
-      'Not Found',
-      'Method Not Allowed',
-    ];
+    const status = response.status;
+    const genericPhrases = new Set([
+      'bad request',
+      'conflict',
+      'forbidden',
+      'unauthorized',
+      'internal server error',
+      'not found',
+      'method not allowed',
+      'payload too large',
+      'unsupported media type',
+      'unprocessable entity',
+      'access denied',
+      'access is denied',
+      'request failed',
+      'error',
+      'server error',
+      'failed',
+    ]);
 
-    let errorMsg = null;
-
-    if (data.message && typeof data.message === 'string' && !genericPhrases.includes(data.message.trim())) {
-      errorMsg = data.message.trim();
-    } else if (data.error && typeof data.error === 'string' && !genericPhrases.includes(data.error.trim())) {
-      errorMsg = data.error.trim();
-    } else if (data.message && typeof data.message === 'string') {
-      errorMsg = data.message.trim();
-    } else if (data.error && typeof data.error === 'string') {
-      errorMsg = data.error.trim();
+    let candidate = null;
+    if (data.message && typeof data.message === 'string') {
+      const trimmed = data.message.trim();
+      if (!genericPhrases.has(trimmed.toLowerCase())) {
+        candidate = trimmed;
+      }
+    }
+    if (!candidate && data.error && typeof data.error === 'string') {
+      const trimmed = data.error.trim();
+      if (!genericPhrases.has(trimmed.toLowerCase())) {
+        candidate = trimmed;
+      }
     }
 
-    // Sanitize any raw technical leaks (SQL exceptions, class names, stack traces)
+    // Sanitize any raw technical leaks (SQL exceptions, stack traces, class names, hibernate, syntax errors)
     if (
-      typeof errorMsg === 'string' &&
-      (errorMsg.includes('Exception') ||
-        errorMsg.includes('SQL') ||
-        errorMsg.includes('Hibernate') ||
-        errorMsg.includes('org.springframework') ||
-        errorMsg.includes('SyntaxError'))
+      candidate &&
+      (candidate.includes('Exception') ||
+        candidate.includes('SQL') ||
+        candidate.includes('Hibernate') ||
+        candidate.includes('org.springframework') ||
+        candidate.includes('SyntaxError') ||
+        candidate.includes('NullPointer') ||
+        candidate.includes('at com.placementdesk') ||
+        candidate.includes('nested exception is'))
     ) {
-      errorMsg = fallbackMessage || 'An unexpected error occurred. Please try again.';
+      candidate = null;
     }
 
-    throw new Error(errorMsg || fallbackMessage || 'Request failed');
+    let finalMessage = candidate;
+
+    if (!finalMessage) {
+      switch (status) {
+        case 400:
+          finalMessage = fallbackMessage || 'Please check your information and try again.';
+          break;
+        case 401:
+          finalMessage = 'Your session has expired. Please log in again.';
+          break;
+        case 403:
+          finalMessage = "You don't have permission to perform this action.";
+          break;
+        case 404:
+          finalMessage = fallbackMessage || 'The requested information could not be found.';
+          break;
+        case 409:
+          finalMessage = fallbackMessage || 'A conflict occurred with the current state of this item.';
+          break;
+        case 413:
+          finalMessage = 'Your resume exceeds the maximum allowed file size.';
+          break;
+        case 415:
+          finalMessage = 'This file format is not supported. Please upload a PDF file.';
+          break;
+        case 422:
+          finalMessage = fallbackMessage || 'The request could not be processed. Please check your data and try again.';
+          break;
+        case 500:
+        case 502:
+        case 503:
+        case 504:
+          finalMessage = fallbackMessage || 'Something went wrong on our side. Please try again later.';
+          break;
+        default:
+          finalMessage = fallbackMessage || 'An unexpected error occurred. Please try again.';
+      }
+    }
+
+    const err = new Error(finalMessage);
+    err.status = status;
+    err.data = data;
+    throw err;
   }
 
   return data;
@@ -450,7 +507,7 @@ export async function uploadStudentResume(file) {
     body: formData,
   });
 
-  return readResponse(response, 'Unable to upload your resume');
+  return readResponse(response, "We couldn't upload your resume right now. Please try again.");
 }
 
 export async function selectActiveStudentResume(resumeVersionId) {
@@ -1978,4 +2035,16 @@ export async function fetchTpoDashboardSummary() {
   return safeFetchRead(`${API_BASE}/api/tpo/dashboard/summary`, {
     credentials: 'include',
   });
+}
+
+export async function fetchCsrfToken() {
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/csrf`, { credentials: 'include' });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }

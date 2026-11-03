@@ -74,12 +74,12 @@ export default function StudentResumesPage() {
     const form = event.currentTarget;
 
     if (!selectedFile) {
-      setError('Choose a PDF resume first.');
+      setError('Please upload a PDF file.');
       return;
     }
 
     if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
-      setError('Resume must be 5 MB or smaller.');
+      setError('Your resume exceeds the maximum allowed file size.');
       return;
     }
 
@@ -87,7 +87,7 @@ export default function StudentResumesPage() {
       selectedFile.type !== 'application/pdf'
       || !selectedFile.name.toLowerCase().endsWith('.pdf')
     ) {
-      setError('Choose a PDF file.');
+      setError('Please upload a PDF file.');
       return;
     }
 

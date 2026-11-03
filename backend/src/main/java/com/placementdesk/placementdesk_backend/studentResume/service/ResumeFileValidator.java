@@ -17,17 +17,17 @@ public class ResumeFileValidator {
 
     public void validate(MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("Choose a PDF resume to upload");
+            throw new IllegalArgumentException("Please upload a PDF file.");
         }
 
         if (file.getSize() > MAX_FILE_SIZE_BYTES) {
             throw new IllegalArgumentException(
-                "Resume must be 5 MB or smaller"
+                "Your resume exceeds the maximum allowed file size."
             );
         }
 
         if (!PDF_CONTENT_TYPE.equalsIgnoreCase(file.getContentType())) {
-            throw new IllegalArgumentException("Resume must be a PDF file");
+            throw new IllegalArgumentException("Please upload a PDF file.");
         }
 
         String originalFilename = file.getOriginalFilename();
@@ -35,7 +35,7 @@ public class ResumeFileValidator {
         if (originalFilename == null
             || !originalFilename.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
             throw new IllegalArgumentException(
-                "Resume filename must end with .pdf"
+                "Please upload a PDF file."
             );
         }
 
@@ -47,7 +47,7 @@ public class ResumeFileValidator {
 
         if (!hasPdfSignature(startingBytes)) {
             throw new IllegalArgumentException(
-                "The selected file does not contain a valid PDF signature"
+                "Please upload a PDF file."
             );
         }
     }
