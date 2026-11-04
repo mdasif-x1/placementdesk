@@ -36,6 +36,7 @@
 }
 
 .login-form__field input {
+  box-sizing: border-box;
   padding: 10px 14px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
@@ -67,16 +68,26 @@
   display: flex;
   align-items: center;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .login-form__password-wrapper input {
+  position: relative;
+  z-index: 1;
   width: 100%;
+  box-sizing: border-box;
   padding-right: 44px;
+}
+
+/* Suppress browser-native password reveal icons in Edge/Chromium to prevent reflow */
+.login-form__password-wrapper input::-ms-reveal,
+.login-form__password-wrapper input::-ms-clear {
+  display: none;
 }
 
 .login-form__password-toggle {
   position: absolute;
-  right: 6px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -84,6 +95,10 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  min-height: 32px;
+  max-height: 32px;
   padding: 0;
   margin: 0;
   background: transparent;
@@ -91,19 +106,46 @@
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   cursor: pointer;
-  transition: color var(--transition-fast), background-color var(--transition-fast);
+  box-sizing: border-box;
+  box-shadow: none;
+  line-height: 1;
   z-index: 2;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.login-form__password-toggle:hover {
+.login-form__password-toggle:hover:not(:disabled) {
   color: var(--color-text-primary);
   background: var(--color-surface-hover);
+  box-shadow: none;
 }
 
 .login-form__password-toggle:focus-visible {
   outline: none;
   color: var(--color-primary);
   box-shadow: var(--focus-ring);
+}
+
+.login-form__password-toggle:active {
+  transform: translateY(-50%);
+  background: var(--color-surface-muted);
+}
+
+.login-form__password-toggle svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  display: block;
+  pointer-events: none;
+  transition: opacity var(--transition-fast) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-form__password-toggle,
+  .login-form__password-toggle svg {
+    transition: none;
+  }
 }
 
 .login-form__server-error {

@@ -147,6 +147,7 @@ export default function RegisterForm() {
             type="button"
             className="register-form__password-toggle"
             onClick={() => setShowPassword((prev) => !prev)}
+            onMouseDown={(e) => e.preventDefault()}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             title={showPassword ? 'Hide password' : 'Show password'}
             aria-pressed={showPassword}
@@ -222,7 +223,7 @@ export default function RegisterForm() {
         )}
       </div>
 
-      <button type="submit" disabled={submitting}>
+      <button type="submit" className="register-form__submit-btn" disabled={submitting}>
         {submitting ? 'Registering...' : 'Register'}
       </button>
 

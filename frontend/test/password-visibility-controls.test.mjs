@@ -79,4 +79,37 @@ describe('Password Visibility Controls & Toggle Architecture Verification', () =
     assert.ok(html.includes('id="new-password"'), 'Must have new password input');
     assert.ok(html.includes('id="confirm-password"'), 'Must have confirm password input');
   });
+
+  it('LoginForm.css enforces layout stability, box-sizing, and active transform locks', () => {
+    const cssPath = path.resolve(frontendRoot, 'src/components/LoginForm/LoginForm.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+
+    assert.ok(css.includes('.login-form__password-wrapper {'), 'Must define password wrapper');
+    assert.ok(css.includes('box-sizing: border-box;'), 'Must enforce border-box on layout elements');
+    assert.ok(css.includes('padding-right: 44px;'), 'Must reserve right padding for eye button');
+    assert.ok(css.includes('transform: translateY(-50%);'), 'Must center vertically with translateY(-50%)');
+    assert.ok(css.includes('.login-form__password-toggle:active'), 'Must define active state');
+    assert.ok(css.includes('::-ms-reveal'), 'Must suppress Edge native reveal icon');
+    assert.ok(css.includes('pointer-events: none;'), 'SVG must ignore pointer events to avoid click interception');
+    assert.ok(css.includes('prefers-reduced-motion'), 'Must support prefers-reduced-motion');
+  });
+
+  it('RegisterForm.css isolates submit button from password toggle and locks geometry', () => {
+    const cssPath = path.resolve(frontendRoot, 'src/components/RegisterForm/RegisterForm.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+
+    assert.ok(
+      css.includes('.register-form button:not(.register-form__password-toggle)'),
+      'Must exclude toggle button from general button styles to prevent margin/height contamination'
+    );
+    assert.ok(css.includes('.register-form__password-wrapper {'), 'Must define password wrapper');
+    assert.ok(css.includes('box-sizing: border-box;'), 'Must enforce border-box on layout elements');
+    assert.ok(css.includes('padding-right: 44px;'), 'Must reserve right padding for eye button');
+    assert.ok(css.includes('right: 8px;'), 'Must anchor toggle cleanly inside input');
+    assert.ok(css.includes('transform: translateY(-50%);'), 'Must center vertically with translateY(-50%)');
+    assert.ok(css.includes('.register-form__password-toggle:active'), 'Must define active state with transform lock');
+    assert.ok(css.includes('::-ms-reveal'), 'Must suppress Edge native reveal icon');
+    assert.ok(css.includes('pointer-events: none;'), 'SVG must ignore pointer events to avoid click interception');
+    assert.ok(css.includes('prefers-reduced-motion'), 'Must support prefers-reduced-motion');
+  });
 });

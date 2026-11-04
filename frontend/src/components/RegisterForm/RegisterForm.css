@@ -36,6 +36,7 @@
 }
 
 .register-form__field input {
+  box-sizing: border-box;
   padding: 10px 14px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
@@ -78,7 +79,8 @@
   line-height: 1.4;
 }
 
-.register-form button {
+.register-form__submit-btn,
+.register-form button:not(.register-form__password-toggle) {
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
   background: var(--color-primary);
@@ -95,17 +97,20 @@
   justify-content: center;
 }
 
-.register-form button:hover:not(:disabled) {
+.register-form__submit-btn:hover:not(:disabled),
+.register-form button:not(.register-form__password-toggle):hover:not(:disabled) {
   background: var(--color-primary-hover);
   box-shadow: var(--shadow-md);
 }
 
-.register-form button:focus-visible {
+.register-form__submit-btn:focus-visible,
+.register-form button:not(.register-form__password-toggle):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.register-form button:disabled {
+.register-form__submit-btn:disabled,
+.register-form button:not(.register-form__password-toggle):disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -194,16 +199,27 @@
   display: flex;
   align-items: center;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .register-form__password-wrapper input {
+  position: relative;
+  z-index: 1;
   width: 100%;
+  box-sizing: border-box;
   padding-right: 44px;
 }
 
+/* Suppress browser-native password reveal icons in Edge/Chromium to prevent reflow */
+.register-form__password-wrapper input::-ms-reveal,
+.register-form__password-wrapper input::-ms-clear {
+  display: none;
+}
+
+.register-form .register-form__password-toggle,
 .register-form button.register-form__password-toggle {
   position: absolute;
-  right: 6px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -211,7 +227,10 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  min-width: 32px;
+  max-width: 32px;
   min-height: 32px;
+  max-height: 32px;
   padding: 0;
   margin: 0;
   background: transparent;
@@ -219,18 +238,47 @@
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   cursor: pointer;
+  box-sizing: border-box;
   box-shadow: none;
-  transition: color var(--transition-fast), background-color var(--transition-fast);
+  line-height: 1;
   z-index: 2;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
+.register-form .register-form__password-toggle:hover:not(:disabled),
 .register-form button.register-form__password-toggle:hover:not(:disabled) {
   color: var(--color-text-primary);
   background: var(--color-surface-hover);
   box-shadow: none;
 }
 
+.register-form .register-form__password-toggle:focus-visible,
 .register-form button.register-form__password-toggle:focus-visible {
   outline: none;
+  color: var(--color-primary);
   box-shadow: var(--focus-ring);
+}
+
+.register-form .register-form__password-toggle:active,
+.register-form button.register-form__password-toggle:active {
+  transform: translateY(-50%);
+  background: var(--color-surface-muted);
+}
+
+.register-form__password-toggle svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  display: block;
+  pointer-events: none;
+  transition: opacity var(--transition-fast) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-form__password-toggle,
+  .register-form__password-toggle svg {
+    transition: none;
+  }
 }

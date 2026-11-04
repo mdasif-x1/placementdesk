@@ -77,6 +77,7 @@ export default function LoginForm({ onLoginSuccess }) {
             type="button"
             className="login-form__password-toggle"
             onClick={() => setShowPassword((prev) => !prev)}
+            onMouseDown={(e) => e.preventDefault()}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             title={showPassword ? 'Hide password' : 'Show password'}
             aria-pressed={showPassword}
