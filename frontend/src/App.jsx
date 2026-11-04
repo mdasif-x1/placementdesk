@@ -49,6 +49,11 @@ function LoginPage() {
   return <LoginForm onLoginSuccess={handleLoginSuccess} />;
 }
 
+function TpoDashboardRoute() {
+  const { user } = useAuth();
+  return <TpoDashboardPage currentUser={user} />;
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -152,7 +157,7 @@ function App() {
                 path="/tpo/dashboard"
                 element={
                   <ProtectedRoute allowedRole="TPO">
-                    <TpoDashboardPage />
+                    <TpoDashboardRoute />
                   </ProtectedRoute>
                 }
               />

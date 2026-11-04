@@ -182,7 +182,7 @@ export default function StudentAcademicCorrectionPage() {
         <div>
           <h1>Academic Corrections</h1>
           <p>
-            Submit verified score updates with justification for placement office review and audit.
+            Submit score correction requests for placement office verification.
           </p>
         </div>
       </header>

@@ -158,7 +158,7 @@ export default function StudentResumesPage() {
         <div>
           <h1>My Resumes</h1>
           <p>
-            Upload and manage resume versions, and designate your active document for upcoming drive applications.
+            Upload and manage resume documents for drive applications.
           </p>
         </div>
       </header>

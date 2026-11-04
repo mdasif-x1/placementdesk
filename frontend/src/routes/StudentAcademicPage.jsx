@@ -139,7 +139,7 @@ export default function StudentAcademicPage() {
         <div>
           <h1>Academic Record</h1>
           <p>
-            Review your verified marks, enrollment details, and qualification records for campus placement.
+            Verified marks, enrollment details, and qualification records.
           </p>
         </div>
 

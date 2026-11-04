@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -195,5 +196,34 @@ class TpoBootstrapRunnerTest {
         verify(userRepository, times(1)).save(argThat(user ->
             "admin.tpo@college.edu".equals(user.getEmail())
         ));
+    }
+
+    @Test
+    @DisplayName("Should close application context upon completion when context is provided")
+    void testBootstrapClosesApplicationContext() {
+        ConfigurableApplicationContext mockContext = mock(ConfigurableApplicationContext.class);
+        when(mockContext.isActive()).thenReturn(true);
+
+        TpoBootstrapRunner runnerWithContext = new TpoBootstrapRunner(
+            userRepository,
+            roleRepository,
+            passwordEncoder,
+            environment,
+            sessionRevocationService,
+            mockContext
+        );
+
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_EMAIL")).thenReturn("admin.tpo@college.edu");
+        when(environment.getProperty("PLACEMENTDESK_BOOTSTRAP_TPO_PASSWORD")).thenReturn("StrongSecurePassword123!");
+        when(userRepository.findByEmail("admin.tpo@college.edu")).thenReturn(Optional.empty());
+
+        Role tpoRole = new Role();
+        tpoRole.setName(RoleName.TPO);
+        when(roleRepository.findByName(RoleName.TPO)).thenReturn(Optional.of(tpoRole));
+        when(passwordEncoder.encode("StrongSecurePassword123!")).thenReturn("encoded_hash");
+
+        runnerWithContext.run(new DefaultApplicationArguments());
+
+        verify(mockContext, times(1)).close();
     }
 }

@@ -169,10 +169,9 @@ export default function TpoStudentAdminPage() {
     <section className="student-admin">
       <div className="student-admin__header">
         <div>
-          <p className="student-admin__eyebrow">TPO administration</p>
-          <h1>Student accounts</h1>
+          <h1>Student Accounts</h1>
           <p className="student-admin__description">
-            Review student access and record every account-state decision.
+            Review student registrations and manage account activation states.
           </p>
         </div>
 

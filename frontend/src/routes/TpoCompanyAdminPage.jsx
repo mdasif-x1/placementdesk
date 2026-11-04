@@ -116,9 +116,8 @@ export default function TpoCompanyAdminPage() {
     <main className="tpo-company-page">
       <header className="tpo-company-page__header">
         <div>
-          <p className="tpo-company-page__eyebrow">TPO administration</p>
           <h1>Companies</h1>
-          <p>Manage the companies used in placement drive drafts.</p>
+          <p>Manage recruiting organizations and company profiles.</p>
         </div>
 
         <button

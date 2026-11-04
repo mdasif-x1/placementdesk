@@ -251,7 +251,7 @@ export default function StudentOffersPage() {
         <div>
           <h1 className="student-offers-title">My Placement Offers</h1>
           <p className="student-offers-subtitle">
-            Review formal job offers issued to you, inspect compensation terms, and submit your response before the deadline.
+            Review formal job offers issued to you and submit your responses.
           </p>
         </div>
         <button

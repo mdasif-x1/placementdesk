@@ -254,7 +254,7 @@ export default function StudentDrivesPage() {
         <div>
           <h1>Available Drives</h1>
           <p>
-            Explore active recruitment drives and verify your eligibility against published company criteria.
+            Active recruitment drives and eligibility criteria.
           </p>
         </div>
 
