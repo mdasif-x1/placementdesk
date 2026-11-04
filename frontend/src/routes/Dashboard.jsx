@@ -105,7 +105,7 @@ export default function Dashboard({ initialSummary = null }) {
         <div className="student-dashboard__identity-block">
           <h1>Candidate Dashboard</h1>
           <p className="student-dashboard__subtitle">
-            Welcome back, {candidateName}. Track your placement readiness, active drives, upcoming interviews, and job offers.
+            Welcome back, {candidateName}.
           </p>
 
           <div className="student-dashboard__meta-bar">
@@ -220,16 +220,16 @@ export default function Dashboard({ initialSummary = null }) {
               </Link>
             </section>
           ) : !profile?.isComplete ? (
-            <section className="student-dashboard__alert-banner student-dashboard__alert-banner--warning">
+            <section className="student-dashboard__alert-banner student-dashboard__alert-banner--profile">
               <div className="student-dashboard__alert-content">
                 <AlertCircle size={22} className="student-dashboard__alert-icon" />
                 <div>
-                  <strong>Profile Incomplete — Placement Registration Incomplete</strong>
-                  <p>{profile?.nextAction}. Complete all required profile items to be eligible for campus drives.</p>
+                  <strong>Profile incomplete</strong>
+                  <p>Complete your profile to apply for drives.</p>
                 </div>
               </div>
               <Link to="/profile" className="student-dashboard__alert-btn">
-                <span>Complete Profile</span>
+                <span>Complete profile</span>
                 <ArrowRight size={15} />
               </Link>
             </section>

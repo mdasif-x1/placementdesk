@@ -476,3 +476,70 @@ button:active:not(:disabled) {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+
+/* ==========================================================================
+   Global Interactive & Form Utility Tokens
+   ========================================================================== */
+
+/* Universal Eye/Eye-Off Password Visibility Container */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.password-visibility-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  box-shadow: none;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+  z-index: 2;
+}
+
+.password-visibility-toggle:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+}
+
+.password-visibility-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Page Subtitles & Concise Context */
+.page-header-subtext {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+/* Global Mobile Breakpoints (320px - 430px) */
+@media (max-width: 480px) {
+  h1 {
+    font-size: 1.375rem;
+    line-height: 1.25;
+  }
+}

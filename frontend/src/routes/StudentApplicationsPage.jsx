@@ -237,7 +237,7 @@ export default function StudentApplicationsPage() {
         <div>
           <h1>My Applications</h1>
           <p>
-            Track submission status, review evaluation round outcomes, and manage active drive applications.
+            Track drive applications and evaluation round outcomes.
           </p>
         </div>
 

@@ -5,9 +5,44 @@ import App from './App.jsx'
 // T53 / T56: Auto-attach CSRF token and include credentials for PlacementDesk API requests
 if (typeof window !== 'undefined' && window.fetch) {
   const originalFetch = window.fetch;
+  let cachedCsrfToken = null;
+  let csrfInFlightPromise = null;
+
   const getXsrfCookie = () => {
     const match = document.cookie.match(/(^|;)\s*XSRF-TOKEN\s*=\s*([^;]+)/);
     return match ? decodeURIComponent(match[2]) : null;
+  };
+
+  const getApiBase = () => {
+    return (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+  };
+
+  const fetchCsrfTokenFromServer = async () => {
+    if (cachedCsrfToken) return cachedCsrfToken;
+    if (csrfInFlightPromise) return csrfInFlightPromise;
+
+    csrfInFlightPromise = (async () => {
+      try {
+        const apiBase = getApiBase();
+        const res = await originalFetch(`${apiBase}/api/auth/csrf`, {
+          credentials: 'include',
+        });
+        if (res.ok) {
+          const body = await res.json().catch(() => ({}));
+          if (body && body.token) {
+            cachedCsrfToken = body.token;
+            return cachedCsrfToken;
+          }
+        }
+      } catch {
+        // Fall back gracefully
+      } finally {
+        csrfInFlightPromise = null;
+      }
+      return null;
+    })();
+
+    return csrfInFlightPromise;
   };
 
   const isApiRequest = (url) => {
@@ -16,7 +51,7 @@ if (typeof window !== 'undefined' && window.fetch) {
     if (urlString.startsWith('/api/') || urlString === '/api') {
       return true;
     }
-    const apiBase = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '');
+    const apiBase = getApiBase();
     if (apiBase && urlString.startsWith(apiBase)) {
       return true;
     }
@@ -33,8 +68,14 @@ if (typeof window !== 'undefined' && window.fetch) {
       }
 
       const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
-      if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
-        const token = getXsrfCookie();
+      const isMutation = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method);
+      const isCsrfEndpoint = typeof url === 'string' && url.includes('/api/auth/csrf');
+
+      if (isMutation && !isCsrfEndpoint) {
+        let token = getXsrfCookie();
+        if (!token) {
+          token = cachedCsrfToken || await fetchCsrfTokenFromServer();
+        }
         if (token) {
           const headers = new Headers(init.headers || (input instanceof Request ? input.headers : {}));
           if (!headers.has('X-XSRF-TOKEN')) {
@@ -42,6 +83,19 @@ if (typeof window !== 'undefined' && window.fetch) {
           }
           init.headers = headers;
         }
+      }
+
+      try {
+        const response = await originalFetch(input, init);
+        if (response.status === 403 && isMutation) {
+          cachedCsrfToken = null;
+        }
+        return response;
+      } catch (networkError) {
+        // Standardize network failure error for user-facing display
+        const friendlyError = new Error('Unable to connect to the server. Please check your internet connection and try again.');
+        friendlyError.cause = networkError;
+        throw friendlyError;
       }
     }
 

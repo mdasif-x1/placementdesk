@@ -7,6 +7,7 @@ import com.placementdesk.placementdesk_backend.studentProfile.repository.Student
 import com.placementdesk.placementdesk_backend.studentResume.dto.StudentResumeResponse;
 import com.placementdesk.placementdesk_backend.studentResume.entity.StudentResumeSelection;
 import com.placementdesk.placementdesk_backend.studentResume.entity.StudentResumeVersion;
+import com.placementdesk.placementdesk_backend.studentResume.exception.ResumeUploadException;
 import com.placementdesk.placementdesk_backend.studentResume.repository.StudentResumeSelectionRepository;
 import com.placementdesk.placementdesk_backend.studentResume.repository.StudentResumeVersionRepository;
 import org.springframework.data.domain.Page;
@@ -78,7 +79,14 @@ public class StudentResumeService {
         String checksum = calculateSha256(file.getBytes());
 
         // A unique key plus x-upsert=false prevents overwriting old files.
-        storageClient.uploadPdf(storageKey, file.getBytes());
+        try {
+            storageClient.uploadPdf(storageKey, file.getBytes());
+        } catch (Exception e) {
+            throw new ResumeUploadException(
+                "We couldn't upload your resume right now. Please try again.",
+                e
+            );
+        }
 
         StudentResumeResponse savedResponse =
             transactionTemplate.execute(status -> {

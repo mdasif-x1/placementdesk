@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { requestPasswordReset, confirmPasswordReset } from '../api/authApi';
 import './ResetPasswordPage.css';
@@ -20,6 +21,8 @@ export default function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [confirmMessage, setConfirmMessage] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const [confirmSubmitting, setConfirmSubmitting] = useState(false);
 
@@ -175,32 +178,68 @@ export default function ResetPasswordPage() {
         )}
 
         <label htmlFor="new-password">New password</label>
-        <input
-          id="new-password"
-          type="password"
-          value={newPassword}
-          onChange={(event) => setNewPassword(event.target.value)}
-          minLength={8}
-          maxLength={72}
-          aria-invalid={Boolean(confirmError)}
-          aria-describedby={confirmError ? 'reset-password-error' : undefined}
-          required
-          disabled={Boolean(confirmMessage) || confirmSubmitting}
-        />
+        <div className="reset-password-form__password-wrapper">
+          <input
+            id="new-password"
+            type={showNewPassword ? 'text' : 'password'}
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            minLength={8}
+            maxLength={72}
+            aria-invalid={Boolean(confirmError)}
+            aria-describedby={confirmError ? 'reset-password-error' : undefined}
+            autoComplete="new-password"
+            required
+            disabled={Boolean(confirmMessage) || confirmSubmitting}
+          />
+          <button
+            type="button"
+            className="reset-password-form__password-toggle"
+            onClick={() => setShowNewPassword((prev) => !prev)}
+            aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+            title={showNewPassword ? 'Hide password' : 'Show password'}
+            aria-pressed={showNewPassword}
+            disabled={Boolean(confirmMessage) || confirmSubmitting}
+          >
+            {showNewPassword ? (
+              <EyeOff size={17} aria-hidden="true" />
+            ) : (
+              <Eye size={17} aria-hidden="true" />
+            )}
+          </button>
+        </div>
 
         <label htmlFor="confirm-password">Confirm password</label>
-        <input
-          id="confirm-password"
-          type="password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          minLength={8}
-          maxLength={72}
-          aria-invalid={Boolean(confirmError)}
-          aria-describedby={confirmError ? 'reset-password-error' : undefined}
-          required
-          disabled={Boolean(confirmMessage) || confirmSubmitting}
-        />
+        <div className="reset-password-form__password-wrapper">
+          <input
+            id="confirm-password"
+            type={showConfirmPassword ? 'text' : 'password'}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            minLength={8}
+            maxLength={72}
+            aria-invalid={Boolean(confirmError)}
+            aria-describedby={confirmError ? 'reset-password-error' : undefined}
+            autoComplete="new-password"
+            required
+            disabled={Boolean(confirmMessage) || confirmSubmitting}
+          />
+          <button
+            type="button"
+            className="reset-password-form__password-toggle"
+            onClick={() => setShowConfirmPassword((prev) => !prev)}
+            aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+            title={showConfirmPassword ? 'Hide password' : 'Show password'}
+            aria-pressed={showConfirmPassword}
+            disabled={Boolean(confirmMessage) || confirmSubmitting}
+          >
+            {showConfirmPassword ? (
+              <EyeOff size={17} aria-hidden="true" />
+            ) : (
+              <Eye size={17} aria-hidden="true" />
+            )}
+          </button>
+        </div>
 
         <button
           type="submit"

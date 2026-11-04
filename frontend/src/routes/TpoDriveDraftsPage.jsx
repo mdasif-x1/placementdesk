@@ -482,7 +482,6 @@ export default function TpoDriveDraftsPage() {
     <main className="tpo-drive-page">
       <header className="tpo-drive-page__header">
         <div>
-          <p className="tpo-drive-page__eyebrow">TPO administration</p>
           <h1>Placement drive management</h1>
           <p>Create drafts and manage published placement drives.</p>
         </div>

@@ -301,9 +301,7 @@ export default function StudentSchedulePage() {
       <header className="student-schedule-header">
         <div>
           <h1>My Interview Schedules</h1>
-          <p>
-            Published interview slots and venue details for your drive applications (Asia/Kolkata campus time)
-          </p>
+          <p className="student-schedule-subtitle">Asia/Kolkata campus time</p>
         </div>
         <div className="student-schedule-header-actions">
           <div

@@ -23,6 +23,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useUnsavedChanges } from '../../context/UnsavedChangesContext';
 import { fetchUnreadNotificationCount } from '../../api/authApi';
 import NotificationCenter from '../NotificationCenter/NotificationCenter';
+import BrandLogo from '../Brand/BrandLogo';
 import ThemeSwitcher from '../ThemeSwitcher/ThemeSwitcher';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import './AppShell.css';
@@ -256,15 +257,7 @@ export default function AppShell({ children }) {
     return (
       <div className="app-shell app-shell--public">
         <header className="app-shell__public-header">
-          <div className="app-shell__brand-group">
-            <div className="app-shell__brand-badge">
-              <GraduationCap size={18} strokeWidth={2.2} />
-            </div>
-            <div className="app-shell__brand-info">
-              <span className="app-shell__brand-title">PlacementDesk</span>
-              <span className="app-shell__brand-tag">Campus Management</span>
-            </div>
-          </div>
+          <BrandLogo variant="full" size="md" roleTag="Placement & Career Platform" />
           <ThemeSwitcher />
         </header>
         <main className="app-shell__content app-shell__content--public">{children}</main>
@@ -278,13 +271,7 @@ export default function AppShell({ children }) {
     <div className="app-shell">
       <aside className="app-shell__sidebar">
         <div className="app-shell__brand">
-          <div className="app-shell__brand-badge">
-            <GraduationCap size={18} strokeWidth={2.2} />
-          </div>
-          <div className="app-shell__brand-info">
-            <span className="app-shell__brand-title">PlacementDesk</span>
-            <span className="app-shell__brand-tag">{roleLabel}</span>
-          </div>
+          <BrandLogo variant="full" size="md" roleTag={roleLabel} />
         </div>
 
         <nav className="app-shell__nav" aria-label="Main Navigation">
@@ -346,10 +333,7 @@ export default function AppShell({ children }) {
         </button>
 
         <div className="app-shell__brand app-shell__brand--mobile">
-          <div className="app-shell__brand-badge">
-            <GraduationCap size={16} strokeWidth={2.2} />
-          </div>
-          <span className="app-shell__brand-title">PlacementDesk</span>
+          <BrandLogo variant="full" size="sm" />
         </div>
 
         <div className="app-shell__topbar-actions">

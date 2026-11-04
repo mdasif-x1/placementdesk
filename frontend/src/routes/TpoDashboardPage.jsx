@@ -14,7 +14,8 @@ import {
 import { fetchTpoDashboardSummary } from '../api/authApi';
 import './TpoDashboardPage.css';
 
-export default function TpoDashboardPage({ initialSummary = null }) {
+export default function TpoDashboardPage({ initialSummary = null, currentUser = null }) {
+  const tpoName = currentUser?.fullName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Administrator');
   const [summary, setSummary] = useState(initialSummary);
   const [loading, setLoading] = useState(!initialSummary);
   const [error, setError] = useState('');
@@ -56,10 +57,9 @@ export default function TpoDashboardPage({ initialSummary = null }) {
     <div className="tpo-dashboard" data-testid="tpo-dashboard">
       <header className="tpo-dashboard__header">
         <div>
-          <p className="tpo-dashboard__eyebrow">PLACEMENT CELL ADMINISTRATION</p>
           <h1>Operations & Risk Queues</h1>
           <p className="tpo-dashboard__subtitle">
-            Real-time operational dashboard for student verification, drive milestones, scheduling reliability, and placement outcomes.
+            Welcome back, {tpoName}.
           </p>
         </div>
         <div className="tpo-dashboard__header-actions">

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" width="240" height="48" fill="none">
+  <defs>
+    <linearGradient id="pdFullBg" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#350A20"/>
+      <stop offset="55%" stop-color="#590D2B"/>
+      <stop offset="100%" stop-color="#812C4B"/>
+    </linearGradient>
+    <linearGradient id="pdFullCap" x1="24" y1="9" x2="24" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fcedf2"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .pd-text-main { fill: #0f172a; font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; }
+    .pd-text-wine { fill: #590D2B; font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; }
+    .pd-text-sub { fill: #64748b; font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+    @media (prefers-color-scheme: dark) {
+      .pd-text-main { fill: #f8fafc; }
+      .pd-text-wine { fill: #c85f81; }
+      .pd-text-sub { fill: #94a3b8; }
+    }
+  </style>
+
+  <!-- Emblem Badge -->
+  <g transform="translate(2, 4)">
+    <rect x="0" y="0" width="40" height="40" rx="10" fill="url(#pdFullBg)"/>
+    <rect x="0.5" y="0.5" width="39" height="39" rx="9.5" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+    
+    <!-- Academic Cap Diamond -->
+    <path d="M20 7.5 L33 14 L20 20.5 L7 14 Z" fill="url(#pdFullCap)"/>
+    <!-- Cap Under-Rim Ribbon -->
+    <path d="M12.5 16.5 L20 20.8 L27.5 16.5" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <!-- Foundation Pillar -->
+    <rect x="8.5" y="18.5" width="4.5" height="14.5" rx="1.5" fill="#ffffff"/>
+    <!-- Career Stairs -->
+    <rect x="15" y="26" width="3.5" height="7" rx="1" fill="#ffffff"/>
+    <rect x="20.5" y="22" width="3.5" height="11" rx="1" fill="#ffffff"/>
+    <rect x="26" y="17.5" width="4.5" height="15.5" rx="1.5" fill="#ffffff"/>
+    <!-- Tassel -->
+    <path d="M7 14.5 V22.5" stroke="#e8a2b6" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="7" cy="23.5" r="1.2" fill="#ffffff"/>
+  </g>
+
+  <!-- Brand Typography -->
+  <text x="54" y="27" class="pd-text-main">Placement<tspan class="pd-text-wine">Desk</tspan></text>
+  <text x="54" y="40" class="pd-text-sub">Campus Placement Platform</text>
+</svg>
