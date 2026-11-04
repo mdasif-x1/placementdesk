@@ -531,6 +531,54 @@ export async function fetchStudentResumeDownloadUrl(resumeVersionId) {
   return readResponse(response, 'Unable to create a resume download link');
 }
 
+export async function downloadStudentResume(resumeVersionId, suggestedFileName) {
+  const result = await fetchStudentResumeDownloadUrl(resumeVersionId);
+  const downloadUrl = result?.downloadUrl;
+  if (!downloadUrl) {
+    throw new Error('Unable to create a resume download link');
+  }
+
+  const fileName = suggestedFileName || 'resume.pdf';
+
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { downloadUrl, fileName };
+  }
+
+  // 1. Primary method: Fetch as blob to guarantee same-origin download with exact filename
+  try {
+    const fileResponse = await fetch(downloadUrl);
+    if (fileResponse.ok) {
+      const blob = await fileResponse.blob();
+      const objectUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { window?.URL?.revokeObjectURL(objectUrl); } catch {} }, 1000);
+      return { downloadUrl, fileName };
+    }
+  } catch {
+    // Cross-origin fetch blocked or failed; fall through to direct anchor trigger
+  }
+
+  // 2. Fallback method: Direct anchor trigger with download query parameter
+  let targetUrl = downloadUrl;
+  if (fileName && !targetUrl.includes('download=')) {
+    const separator = targetUrl.includes('?') ? '&' : '?';
+    targetUrl = `${targetUrl}${separator}download=${encodeURIComponent(fileName)}`;
+  }
+  const a = document.createElement('a');
+  a.href = targetUrl;
+  a.download = fileName;
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return { downloadUrl, fileName };
+}
+
 export async function fetchTpoCompanies({
   page = 0,
   size = 100,

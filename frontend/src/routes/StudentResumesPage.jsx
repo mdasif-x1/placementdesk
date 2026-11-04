@@ -13,6 +13,7 @@ import {
 import {
   fetchStudentResumes,
   fetchStudentResumeDownloadUrl,
+  downloadStudentResume,
   selectActiveStudentResume,
   uploadStudentResume,
 } from '../api/authApi';
@@ -126,26 +127,22 @@ export default function StudentResumesPage() {
     }
   }
 
-  async function handleDownload(resumeVersionId) {
-    const downloadTab = window.open('about:blank', '_blank');
+  async function handleDownload(resumeVersionId, suggestedFileName) {
+    if (processingId === resumeVersionId) return;
 
-    if (!downloadTab) {
-      setError('Allow pop-ups to open the secure resume download.');
-      return;
-    }
-
-    downloadTab.opener = null;
     setProcessingId(resumeVersionId);
     setError('');
     setNotice('');
 
     try {
-      const result =
-        await fetchStudentResumeDownloadUrl(resumeVersionId);
-      downloadTab.location.href = result.downloadUrl;
+      const fileName =
+        suggestedFileName ||
+        pageData?.content?.find((r) => r.id === resumeVersionId)?.originalFileName ||
+        'resume.pdf';
+
+      await downloadStudentResume(resumeVersionId, fileName);
     } catch (downloadError) {
-      downloadTab.close();
-      setError(downloadError.message);
+      setError(downloadError.message || 'Unable to download resume.');
     } finally {
       setProcessingId(null);
     }
@@ -298,7 +295,7 @@ export default function StudentResumesPage() {
                       type="button"
                       className="student-resumes__secondary-button"
                       disabled={processingId === resume.id}
-                      onClick={() => handleDownload(resume.id)}
+                      onClick={() => handleDownload(resume.id, resume.originalFileName)}
                     >
                       <Download size={14} aria-hidden="true" />
                       <span>
