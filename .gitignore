@@ -49,3 +49,14 @@ backend/.env
 
 # Scratch scripts and temporary test files
 scratch/
+
+# Internal Developmental Documentation (Local Only)
+docs/current-state.md
+docs/day-5-complete-audit-report.md
+docs/implementation-audit.md
+docs/implementation-ledger.md
+docs/resume-storage-reconciliation.md
+docs/session-handoff.md
+
+# Local Operator Procedures
+docs/manual-operations.md

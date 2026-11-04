@@ -1,9 +1,9 @@
-# PlacementDesk Security Review & Authorization Boundary Audit (Day 27 — T53)
+# PlacementDesk — Security Review & Authorization Boundary Architecture
 
 **Document Version:** 1.0  
 **Audit Date:** 2026-10-30  
-**Scope:** T53 Security Review — Authorization Boundaries, Insecure Direct Object Reference (IDOR) Mitigation, CSRF Enforcement, Private File Protections, and Secret Hygiene.  
-**Test Suite Reference:** `backend/src/test/java/com/placementdesk/placementdesk_backend/security/SecurityAuthorizationMatrixTest.java` (30 test cases, 100% passing).
+**Scope:** Security Architecture Review — Authorization Boundaries, Insecure Direct Object Reference (IDOR) Mitigation, CSRF Enforcement, Private File Protections, and Secret Hygiene.
+**Test Suite Reference:** `backend/src/test/java/com/placementdesk/placementdesk_backend/security/SecurityAuthorizationMatrixTest.java` (31 test cases, 100% passing).
 
 ---
 
@@ -26,6 +26,8 @@ PlacementDesk defines three primary authorization tiers:
 - **`ANONYMOUS` (Public):** Unauthenticated users.
 - **`ROLE_STUDENT`:** Authenticated students whose accounts have been approved by the placement desk.
 - **`ROLE_TPO`:** Authenticated Training and Placement Officers (Administrators).
+
+The table below catalogs **47 core representative endpoint operations** spanning the application's 17 functional modules. It establishes the authoritative authorization policy, required caller context, and expected rejection status codes. While the backend codebase contains approximately 180 route mapping annotations across specialized controllers and sub-resources, this 47-row matrix represents the core executive authorization contract. The 180 controller mappings are an architectural inventory of endpoints—governed by global security filter chain rules, method-level annotations, and service-level tenant-filtering predicates—rather than proof that all 180 individual routes have been subjected to standalone security integration tests (see Section 7 for the verified test inventory vs architectural coverage breakdown).
 
 | Module | Method | Endpoint Path | Allowed Roles | Ownership / Context Precondition | Unauthorized Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -188,13 +190,49 @@ An audit of repository files, configuration files, and environment templates ver
 
 ---
 
-## 7. Verification Test Suite
+## 7. Verification Test Suite & Authorization Coverage
 
-The test suite `com.placementdesk.placementdesk_backend.security.SecurityAuthorizationMatrixTest` validates all authorization boundaries:
-- **IDOR Protection Tests:** 5 tests verifying cross-student isolation on profiles, resumes, applications, schedules, and offers.
-- **Role Boundary Tests:** 7 tests verifying that Students cannot trigger TPO drive creation, round creation, result publishing, CSV imports, schedule publishing, or offer issuance.
-- **Anonymous Perimeter Tests:** 4 tests verifying that unauthenticated requests to protected endpoints return `401 Unauthorized`.
-- **CSRF Defense Tests:** 4 tests verifying that mutating endpoints reject requests lacking CSRF tokens, accept requests with valid CSRF tokens, and allow safe GET requests.
-- **Private File Protection Tests:** 3 tests verifying ownership enforcement on resume downloads and calendar feeds.
+The integration test suite `com.placementdesk.placementdesk_backend.security.SecurityAuthorizationMatrixTest` validates key perimeter, role, CSRF, and data-isolation boundaries using **31 unique `@Test` methods** organized into 5 nested test classes:
 
-**Summary:** 30 security tests run, 0 failures, 0 errors. All security gates are active and enforced.
+1. **Cross-Student IDOR Prevention (`IdorProtectionTests` — 11 unique tests):**
+   - 6 negative/rejection tests preventing cross-student inspection or tampering on student profiles via admin endpoints, resumes, application timelines, application withdrawals, interview schedules, and placement offers.
+   - 5 positive ownership verification tests confirming that students can access their own verified profile, download their own resume with signed URLs, inspect their own application timeline, and access own placement records.
+
+2. **Role Boundary Enforcement (`RoleBoundaryTests` — 7 unique tests):**
+   - 5 tests verifying that Students cannot execute TPO-exclusive administrative actions (company creation, drive publishing, offer issuance, academic verification approvals, or student account approvals).
+   - 2 tests verifying that TPOs cannot impersonate students in student-exclusive actions (profile submission or student offer responses).
+
+3. **Anonymous Access Perimeter & Public Whitelist (`AnonymousAccessTests` — 7 unique tests):**
+   - 4 tests verifying that unauthenticated requests to protected student dashboards, TPO dashboards, student profiles, and company registries return `401 Unauthorized` / `403 Forbidden`.
+   - 3 tests verifying that public endpoints remain accessible without session cookies: `/api/auth/csrf` (CSRF bootstrap), `/actuator/health` (liveness/readiness), and `/actuator/info` (operational release metadata).
+
+4. **CSRF Defense Verification (`CsrfProtectionTests` — 3 unique tests):**
+   - Verifying that state-mutating requests (`POST`) lacking CSRF tokens are rejected with `403 Forbidden`.
+   - Verifying that state-mutating requests with valid `X-XSRF-TOKEN` headers are accepted and processed.
+   - Verifying that safe, idempotent read-only requests (`GET`) proceed without requiring a CSRF token.
+
+5. **Private File & Export Protection (`PrivateFileDownloadTests` — 3 unique tests):**
+   - Verifying that single interview iCalendar (`.ics`) exports require matching student allocation ownership.
+   - Verifying that aggregated all-interviews calendar feeds return personalized schedules for the authenticated student.
+   - Verifying that TPO CSV applicant exports (`/api/tpo/drives/{id}/applicants/export`) are strictly forbidden for students.
+
+**Test Summary:** Exactly 31 unique integration test methods executed ($11 + 7 + 7 + 3 + 3 = 31$), 0 failures, 0 errors.
+
+### Authorization Coverage & Verification Methodology
+
+To maintain complete documentation integrity, the project's security assurances and verification boundaries are structured into distinct tiers:
+
+1. **Directly Integration-Tested Authorization Behavior (31 Unique Test Methods):**
+   - The test suite `SecurityAuthorizationMatrixTest` contains 31 automated integration tests that directly execute HTTP requests via `MockMvc` against the Spring Security filter chain and mock services. These assert exact HTTP status codes (`200`, `401`, `403`, `404`), CSRF token rejection/acceptance headers, and anti-IDOR data-boundary exceptions.
+2. **Representative Authorization Contracts Documented in Matrix (47 Core Operations):**
+   - The 47-row matrix in Section 2 serves as an architectural specification defining the executive access-control contract, caller roles, and expected failure semantics across all 17 functional modules.
+3. **Source-Level Security Mechanisms Identified in Code:**
+   - Across the backend codebase (which contains approximately 180 mapping annotations on `@RestController` classes), authorization is enforced through three layered defense mechanisms:
+     - Global URL matchers and HTTP filter chain rules in `SecurityConfig.java` enforcing perimeter authentication and role separation.
+     - Method-level `@PreAuthorize` and `@Secured` annotations on sensitive administrative and student handlers.
+     - Domain service-layer ownership filters (e.g., `findBy...AndUser_Email` or explicit tenant verification) preventing cross-account access.
+4. **Routes Not Individually Verified by Current Test Inventory:**
+   - Routes outside the 31 integration test cases rely on shared perimeter filter rules and service-layer ownership patterns rather than bespoke individual test methods. Citing ~180 controller mappings reflects a structural inventory of mapped routes in source code, not proof that all 180 endpoints have been individually verified by automated security test fixtures.
+5. **External Provider Controls & Required Deployment Assumptions:**
+   - Application-side access controls (such as user session verification, ownership validation, and time-limited signed URL generation for resumes) are implemented and enforced in Java application code.
+   - In contrast, provider-side private bucket permissions (e.g. Supabase storage bucket privacy and IAM policies) and TLS/SSL termination (e.g. Render/Cloudflare edge proxies) are **required deployment assumptions and external infrastructure controls**. They are not verified by backend test suites and must be independently verified by operations personnel during environment provisioning and deployment verification.

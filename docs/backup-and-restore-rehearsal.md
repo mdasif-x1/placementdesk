@@ -1,4 +1,4 @@
-# PlacementDesk: Backup and Restore Rehearsal Runbook (T57)
+# PlacementDesk: Database Backup, Restore Rehearsal & Job Suppression Runbook
 
 ## 1. Executive Summary and Disaster Recovery Objectives
 
@@ -41,11 +41,11 @@ mysqldump \
 To execute a local or operational backup:
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/backup-db.ps1 `
-  -ContainerName "placementdesk-mysql" `
-  -DbUser "placementdesk" `
-  -DbPassword "placementdesk_local" `
+  -ContainerName "<mysql-container-name>" `
+  -DbUser "<db-user>" `
+  -DbPassword "<db-password>" `
   -DbName "placementdesk" `
-  -OutputDir "scratch/backups"
+  -OutputDir "<backup-output-directory>"
 ```
 
 ### 2.3 Artifacts Produced
@@ -64,16 +64,24 @@ Restoring into a fresh database validates that the dump is uncorrupted, migratio
 The restore script (`scripts/restore-db.ps1`) enforces multi-layer safety guards **prior to executing any DDL statement**:
 1. **Identifier Format Guard**: Target database name must strictly match `^[a-zA-Z0-9_]+$`.
 2. **System Schema Protection**: Blocks restoring into protected system schemas (`mysql`, `information_schema`, `performance_schema`, `sys`).
-3. **Primary Database Overwrite Refusal**: Permanently blocks targeting active primary databases (`placementdesk`, `placementdesk_prod`, `placementdesk_production`, `placementdesk_live`) to eliminate any risk of live data destruction. Overwriting protected databases is refused unconditionally with no command-line override. Rehearsals and recoveries must always target an isolated schema (default: `placementdesk_rehearsal`).
+3. **Configured Database Overwrite Refusal**: Permanently blocks targeting specific known primary and production database names (`placementdesk`, `placementdesk_prod`, `placementdesk_production`, `placementdesk_live`) using case-insensitive matching (`.ToLower()`). Overwriting these protected names is refused unconditionally with no command-line override switch.
 4. **Deterministic Exit Codes**: Checks native process execution and terminates immediately if `mysql` import or post-suppression exits non-zero.
+
+> [!WARNING]
+> **Safety Scope & Operational Responsibility:**
+> While `scripts/restore-db.ps1` prevents accidental drops against the four hardcoded primary database names, it does **not** protect against custom unlisted production database aliases, alternate RDS/Cloud endpoints, or environment connection misconfigurations. Furthermore, executing against `placementdesk_rehearsal` executes `DROP DATABASE IF EXISTS placementdesk_rehearsal`. Operators must always independently verify:
+> 1. Target database identifier and host connection.
+> 2. Backup file and cryptographic manifest checksum (`.manifest.json`).
+> 3. Intended restore environment (local container vs cloud instance).
+> 4. Backup manifest entity row counts prior to resuming traffic.
 
 ### 3.2 Step-by-Step Restore Command (`scripts/restore-db.ps1`)
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/restore-db.ps1 `
-  -BackupFilePath "scratch/backups/placementdesk_backup_20261030_163338.sql" `
-  -ManifestFilePath "scratch/backups/placementdesk_manifest_20261030_163338.json" `
+  -BackupFilePath "<backup-output-directory>/placementdesk_backup_<timestamp>.sql" `
+  -ManifestFilePath "<backup-output-directory>/placementdesk_manifest_<timestamp>.json" `
   -TargetDbName "placementdesk_rehearsal" `
-  -ContainerName "placementdesk-mysql" `
+  -ContainerName "<mysql-container-name>" `
   -RunSuppression $true
 ```
 
@@ -143,7 +151,7 @@ To audit storage alignment after restore:
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/reconcile-storage.ps1 `
   -DbName "placementdesk_rehearsal" `
-  -ReportPath "scratch/storage-reconciliation-report.json"
+  -ReportPath "<report-output-directory>/storage-reconciliation-report.json"
 ```
 
 ### 5.2 Status Classification Clarity

@@ -2,7 +2,7 @@
 
 **Status:** Approved Operational Runbook
 **Target Environment:** Hosted Release Candidate (Render Backend, Vercel Frontend, MySQL 8.4 Managed Cloud Database)
-**Authoritative Source:** `docs/PlacementDesk-30-Day-Implementation-Handbook.md` (Day 29 / T58)
+**Authoritative Source:** PlacementDesk Architecture & Safe Change Specifications
 **Last Updated:** October 30, 2026
 
 ---
@@ -63,7 +63,7 @@ Every production change—whether a bug fix, schema addition, operational tweak,
 3. Determine if the change requires database schema alterations, runtime environment variable additions, or client-side updates.
 
 ### Phase 2: Feature Branching & Development
-1. Branch from the latest validated release branch (e.g., `main` or `feature/profile-polish-and-drive-drafts`):
+1. Branch from the latest validated release branch (`main`):
    ```powershell
    git checkout -b feature/<slug>
    ```
@@ -82,7 +82,7 @@ Every production change—whether a bug fix, schema addition, operational tweak,
 2. Author an additive, non-blocking Flyway SQL migration following MySQL 8.4 safety standards (detailed in Section 3).
 3. Test migration locally against clean or seeded Docker containers:
    ```powershell
-   docker exec placementdesk-mysql mysql -uplacementdesk -pplacementdesk_local placementdesk < backend/src/main/resources/db/migration/V{N}__{name}.sql
+   docker exec <mysql-container-name> mysql -u<db-user> -p<db-password> placementdesk < backend/src/main/resources/db/migration/V{N}__{name}.sql
    ```
 
 ### Phase 4: Pre-Deployment Test Matrix
@@ -176,23 +176,38 @@ PlacementDesk runs on MySQL 8.4 with InnoDB. Take advantage of MySQL's online DD
   - Heavy DDL should be executed during low-traffic maintenance windows.
 
 ### 3.5 Handling Failed Migrations in Production
-If a Flyway migration fails mid-execution:
-1. **Never edit an already-applied migration file in Git.** Flyway stores a SHA-256 checksum in `flyway_schema_history`. Modifying the file breaks checksum validation on every subsequent deployment.
-2. MySQL DDL is **non-transactional** (implicit commit). If a multi-statement migration fails on statement 3, statements 1 and 2 remain applied.
-3. Inspect `flyway_schema_history` where `success = 0`:
-   ```sql
-   SELECT installed_rank, version, description, execution_time, success
-   FROM flyway_schema_history
-   ORDER BY installed_rank DESC LIMIT 3;
-   ```
-4. Resolve manually in MySQL:
-   - Identify which DDL statements completed.
-   - Manually revert or complete the failed DDL step.
-   - Delete the failed record from `flyway_schema_history`:
-     ```sql
-     DELETE FROM flyway_schema_history WHERE version = 'XX' AND success = 0;
-     ```
-   - Re-deploy corrected application code.
+
+If a Flyway migration fails mid-execution during a deployment, follow this disciplined, step-by-step recovery runbook:
+
+1. **Halt Deployment & Isolate Traffic:**
+   - Stop further automated deployment attempts or container restarts immediately. Do not push new commits or re-run the build pipeline until the failure is diagnosed.
+2. **Inspect Flyway Migration History:**
+   - Query lyway_schema_history to inspect the failing migration rank, version, execution time, and status:
+     `sql
+     SELECT installed_rank, version, description, execution_time, success
+     FROM flyway_schema_history
+     ORDER BY installed_rank DESC LIMIT 3;
+     `
+   - *Note:* The lyway_schema_history table records migration execution metadata only. It does not reflect the physical database schema or verify whether partial DDL was applied to physical tables.
+3. **Inspect Actual MySQL Physical Schema State:**
+   - Query information_schema (tables, columns, indexes, constraints) or execute SHOW CREATE TABLE <table_name> to verify the exact physical database structure and determine which objects were created or modified before the migration failed.
+4. **Analyze Non-Transactional Partial DDL Commit:**
+   - In MySQL 8.4, DDL statements cause an **implicit commit** and are non-transactional. If a migration script contains multiple DDL statements (e.g., creating Table A, adding Column B, adding Index C) and statement 3 fails, statements 1 and 2 **remain committed**. The physical schema is left in a hybrid state that cannot be rolled back automatically by Flyway or the database engine.
+5. **Capture & Verify Point-in-Time Database Backup:**
+   - Before executing any repair command, manual schema adjustment, or metadata deletion, capture an immediate point-in-time database snapshot using scripts/backup-db.ps1 and verify that the backup artifact is complete and valid. Never attempt schema recovery without a verified backup.
+6. **Select the Appropriate Recovery Strategy:**
+   - **Path A (Preferred — Additive Forward-Fix):**
+     If the partially applied DDL is harmless, non-blocking, and backward-compatible (e.g., Table A was created, but Index C failed due to naming or syntax), leave the partial physical schema in place. Author a new additive forward-fix migration script (V{N+1}__...sql) that applies the missing objects or fixes, allowing Flyway to migrate forward cleanly.
+   - **Path B (Manual Physical Schema Alignment + Controlled Metadata Repair):**
+     If the failed migration left the database in an inconsistent or invalid state that requires remediation:
+     - An operator or DBA must manually reconcile and align the physical MySQL schema to the intended baseline state (e.g., dropping partially created structures or reverting altered columns).
+     - **CRITICAL NOTE ON lyway repair:** Running lyway repair **only updates Flyway's internal metadata history, removes failed migration records, and realigns checksums. It does NOT repair, roll back, or touch physical database tables, columns, or indexes.** Physical schema alignment must always be performed and verified independently by an operator.
+     - **CRITICAL NOTE ON DELETE FROM flyway_schema_history:** Manually deleting records from lyway_schema_history (e.g., DELETE FROM flyway_schema_history WHERE version = 'XX' AND success = 0;) is an **exceptional, high-risk operational intervention**. It **only resets Flyway's internal tracking record** and does **not** undo or roll back any physical schema modifications that were implicitly committed. It must never be executed without prior verified physical schema reconciliation and backup verification.
+7. **Verify Schema & Migration Consistency Before Resuming:**
+   - Verify that lyway_schema_history reflects a clean, consistent state (success = 1 for all active ranks).
+   - Verify that physical schema objects in MySQL match the expected Flyway migration state.
+   - Boot the application in a staging or rehearsal environment targeting a clone of the repaired database.
+   - Resume standard phased deployment only after health readiness probes return UP.
 
 ---
 
@@ -325,7 +340,7 @@ curl -i -X GET "https://placementdesk.vercel.app/student"
 
 ### 6.2 Manual End-to-End Sanity Checks (Browser)
 1. **Authentication Flow:**
-   - Log in as `tpo1@college.edu` / `Admin@123`.
+   - Log in as `tpo1@college.edu` / `<demo-tpo-password>`.
    - Confirm successful login, redirect to `/tpo`, and receipt of `SESSION` cookie with `SameSite=None; Secure`.
 2. **Mutating Action (CSRF Check):**
    - Perform an action (e.g., filter drives, view participant list, or trigger queue refresh).

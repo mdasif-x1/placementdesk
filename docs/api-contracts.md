@@ -1,7 +1,7 @@
 # PlacementDesk — API Contracts (Days 1–10)
 
 **Specification:** PlacementDesk Single-College Placement Monolith<br/>
-**Authoritative Reference:** `docs/PlacementDesk-30-Day-Implementation-Handbook.md`<br/>
+**Authoritative Reference:** PlacementDesk Architecture & Domain Specifications<br/>
 **Current State:** Verified through Day 10<br/>
 
 ---

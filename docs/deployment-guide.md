@@ -67,7 +67,7 @@ The backend contains a multi-stage Dockerfile located at `backend/Dockerfile`:
 1. **Create Web Service**:
    - In Render Dashboard, click **New +** -> **Web Service**.
    - Connect the GitHub repository (`mdasif-x1/placementdesk`).
-   - Branch: `feature/profile-polish-and-drive-drafts` (or `main` upon promotion).
+   - Branch: `main`.
    - Root Directory: `backend`.
    - Runtime: `Docker`.
    - Dockerfile Path: `./Dockerfile`.
