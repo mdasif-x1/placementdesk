@@ -85,7 +85,8 @@
   display: none;
 }
 
-.login-form__password-toggle {
+.login-form .login-form__password-toggle,
+.login-form button.login-form__password-toggle {
   position: absolute;
   right: 8px;
   top: 50%;
@@ -115,19 +116,22 @@
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.login-form__password-toggle:hover:not(:disabled) {
+.login-form .login-form__password-toggle:hover:not(:disabled),
+.login-form button.login-form__password-toggle:hover:not(:disabled) {
   color: var(--color-text-primary);
   background: var(--color-surface-hover);
   box-shadow: none;
 }
 
-.login-form__password-toggle:focus-visible {
+.login-form .login-form__password-toggle:focus-visible,
+.login-form button.login-form__password-toggle:focus-visible {
   outline: none;
   color: var(--color-primary);
   box-shadow: var(--focus-ring);
 }
 
-.login-form__password-toggle:active {
+.login-form .login-form__password-toggle:active,
+.login-form button.login-form__password-toggle:active {
   transform: translateY(-50%);
   background: var(--color-surface-muted);
 }
