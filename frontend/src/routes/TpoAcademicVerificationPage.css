@@ -35,10 +35,10 @@
 
 .academic-review__eyebrow {
   margin: 0 0 var(--space-1);
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -48,23 +48,33 @@
 .academic-review__dialog-footer button {
   min-height: 40px;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
-.academic-review__refresh:hover,
-.academic-review__pagination button:hover,
-.academic-review__dialog-footer button:hover {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+.academic-review__refresh:hover:not(:disabled),
+.academic-review__button:hover:not(:disabled),
+.academic-review__pagination button:hover:not(:disabled),
+.academic-review__dialog-footer button:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.academic-review__refresh:active:not(:disabled),
+.academic-review__button:active:not(:disabled),
+.academic-review__pagination button:active:not(:disabled),
+.academic-review__dialog-footer button:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .academic-review__refresh:disabled,
@@ -72,7 +82,9 @@
 .academic-review__pagination button:disabled,
 .academic-review__dialog-footer button:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.55;
+  transform: none;
+  box-shadow: none;
 }
 
 .academic-review__refresh:focus-visible,
@@ -134,11 +146,15 @@
 .academic-review__card {
   min-width: 0;
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   transition: all var(--transition-fast);
+}
+
+[data-theme='dark'] .academic-review__card {
+  border-width: 1px;
 }
 
 .academic-review__card:hover {
@@ -275,7 +291,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4px);
 }
 

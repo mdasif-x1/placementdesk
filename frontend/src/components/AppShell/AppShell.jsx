@@ -258,7 +258,6 @@ export default function AppShell({ children }) {
       <div className="app-shell app-shell--public">
         <header className="app-shell__public-header">
           <BrandLogo variant="full" size="md" roleTag="Placement & Career Platform" />
-          <ThemeSwitcher />
         </header>
         <main className="app-shell__content app-shell__content--public">{children}</main>
       </div>

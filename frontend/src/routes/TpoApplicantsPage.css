@@ -36,11 +36,12 @@
 }
 
 .tpo-applicants__header h1 {
-  margin: var(--space-1) 0 var(--space-2);
-  font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+  margin: 0;
+  font-size: var(--font-size-2xl);
   font-weight: 700;
   color: var(--color-foreground);
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .tpo-applicants__count-badge {
@@ -77,37 +78,36 @@
   gap: var(--space-2);
   padding: 0 var(--space-4);
   min-height: 40px;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-weight: 600;
   font-size: var(--font-size-sm);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
-.tpo-applicants__secondary-btn {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-foreground);
-}
-
-.tpo-applicants__secondary-btn:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-muted);
-}
-
-.tpo-applicants__export-btn {
-  background: var(--color-success);
-  border: 1px solid var(--color-success);
-  color: #fff;
-}
-
+.tpo-applicants__secondary-btn:hover:not(:disabled),
 .tpo-applicants__export-btn:hover:not(:disabled) {
-  opacity: 0.92;
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
 }
 
+.tpo-applicants__secondary-btn:active:not(:disabled),
+.tpo-applicants__export-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
+}
+
+.tpo-applicants__secondary-btn:disabled,
 .tpo-applicants__export-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .tpo-applicants__alert {
@@ -141,7 +141,7 @@
 /* Toolbar */
 .tpo-applicants__toolbar {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   margin-bottom: var(--space-5);
@@ -155,8 +155,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
+  background: var(--color-input-bg);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
 }
@@ -172,20 +172,28 @@
 }
 
 .tpo-applicants__search-form button {
-  padding: 0 var(--space-3);
-  min-height: 34px;
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-sm);
+  padding: 0 var(--space-4);
+  min-height: 36px;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-weight: 600;
   font-size: var(--font-size-xs);
   cursor: pointer;
-  transition: background var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .tpo-applicants__search-form button:hover {
-  background: var(--color-primary-hover);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.tpo-applicants__search-form button:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .tpo-applicants__filters {
@@ -206,9 +214,9 @@
 
 .tpo-applicants__filters select {
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   font-family: inherit;
   font-size: var(--font-size-sm);
   color: var(--color-foreground);
@@ -237,7 +245,7 @@
 /* Table */
 .tpo-applicants__table-container {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow-x: auto;
   box-shadow: var(--shadow-sm);
@@ -332,20 +340,27 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  padding: 4px 12px;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  color: var(--color-foreground);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .tpo-applicants__timeline-btn:hover {
-  background: var(--color-surface-hover);
-  border-color: var(--color-muted);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.tpo-applicants__timeline-btn:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 /* Badges */
@@ -403,7 +418,7 @@
 
 .tpo-applicants__card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   box-shadow: var(--shadow-sm);
@@ -494,7 +509,7 @@
 .tpo-applicants__modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;

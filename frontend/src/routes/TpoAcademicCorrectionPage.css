@@ -32,10 +32,10 @@
 
 .tpo-correction__eyebrow {
   margin: 0 0 var(--space-1);
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -48,10 +48,14 @@
   min-width: 0;
   padding: var(--space-6);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   transition: all var(--transition-fast);
+}
+
+[data-theme='dark'] .tpo-correction__card {
+  border-width: 1px;
 }
 
 .tpo-correction__card:hover {
@@ -206,42 +210,37 @@
 .tpo-correction__pagination button {
   min-height: 40px;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
-.tpo-correction__approve {
-  background: var(--color-success);
-  border-color: var(--color-success-hover);
-  color: #fff;
+.tpo-correction__actions button:hover:not(:disabled),
+.tpo-correction__pagination button:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
 }
 
-.tpo-correction__approve:hover:not(:disabled) {
-  background: var(--color-success-hover);
-  box-shadow: var(--shadow-sm);
-}
-
-.tpo-correction__reject {
-  background: var(--color-danger-light);
-  border-color: var(--color-danger-border);
-  color: var(--color-danger-text);
-}
-
-.tpo-correction__reject:hover:not(:disabled) {
-  background: var(--color-danger-light);
-  filter: brightness(0.95);
+.tpo-correction__actions button:active:not(:disabled),
+.tpo-correction__pagination button:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .tpo-correction__actions button:disabled,
 .tpo-correction__pagination button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .tpo-correction__message {

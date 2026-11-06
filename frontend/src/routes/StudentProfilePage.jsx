@@ -10,7 +10,6 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
-  Sparkles,
   ExternalLink,
   Code2,
   Link2,
@@ -951,7 +950,7 @@ export default function StudentProfilePage() {
 
               {isDirty && !error && !notice && (
                 <div className="profile-feedback-box profile-feedback-box--dirty">
-                  <Sparkles size={14} aria-hidden="true" />
+                  <AlertCircle size={14} aria-hidden="true" />
                   <span>Unsaved changes in profile</span>
                 </div>
               )}

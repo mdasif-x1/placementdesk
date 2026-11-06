@@ -57,6 +57,7 @@ export default function TpoDashboardPage({ initialSummary = null, currentUser = 
     <div className="tpo-dashboard" data-testid="tpo-dashboard">
       <header className="tpo-dashboard__header">
         <div>
+          <span className="tpo-dashboard__eyebrow">Placement Operations</span>
           <h1>Operations & Risk Queues</h1>
           <p className="tpo-dashboard__subtitle">
             Welcome back, {tpoName}.

@@ -284,68 +284,68 @@
 }
 
 .student-dashboard__alert-banner--offer {
-  background: var(--color-danger-light);
-  border: 1px solid var(--color-danger-border);
-  color: var(--color-danger-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  color: var(--color-text-primary);
 }
 .student-dashboard__alert-banner--offer .student-dashboard__alert-btn {
-  background: var(--color-danger);
-  color: #fff;
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
 }
 .student-dashboard__alert-banner--offer .student-dashboard__alert-btn:hover {
-  background: var(--color-danger-hover);
+  background: var(--btn-pill-hover-bg);
 }
 
 .student-dashboard__alert-banner--profile {
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
   color: var(--color-text-primary);
 }
 .student-dashboard__alert-banner--profile .student-dashboard__alert-btn {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
 }
 .student-dashboard__alert-banner--profile .student-dashboard__alert-btn:hover {
-  background: var(--color-primary-hover);
+  background: var(--btn-pill-hover-bg);
 }
 
 .student-dashboard__alert-banner--warning {
-  background: var(--color-warning-light);
-  border: 1px solid var(--color-warning-border);
-  color: var(--color-warning-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  color: var(--color-text-primary);
 }
 .student-dashboard__alert-banner--warning .student-dashboard__alert-btn {
-  background: var(--color-warning);
-  color: #fff;
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
 }
 .student-dashboard__alert-banner--warning .student-dashboard__alert-btn:hover {
-  background: var(--color-warning-hover);
+  background: var(--btn-pill-hover-bg);
 }
 
 .student-dashboard__alert-banner--info {
-  background: var(--color-info-light);
-  border: 1px solid var(--color-info-border);
-  color: var(--color-info-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  color: var(--color-text-primary);
 }
 .student-dashboard__alert-banner--info .student-dashboard__alert-btn {
-  background: var(--color-info);
-  color: #fff;
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
 }
 .student-dashboard__alert-banner--info .student-dashboard__alert-btn:hover {
-  background: var(--color-info-hover);
+  background: var(--btn-pill-hover-bg);
 }
 
 .student-dashboard__alert-banner--success {
-  background: var(--color-success-light);
-  border: 1px solid var(--color-success-border);
-  color: var(--color-success-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  color: var(--color-text-primary);
 }
 .student-dashboard__alert-banner--success .student-dashboard__alert-btn {
-  background: var(--color-success);
-  color: #fff;
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
 }
 .student-dashboard__alert-banner--success .student-dashboard__alert-btn:hover {
-  background: var(--color-success-hover);
+  background: var(--btn-pill-hover-bg);
 }
 
 /* 5. Metrics Overview Strip */
@@ -354,10 +354,10 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4) var(--space-5);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .student-dashboard__metric-cell {
@@ -422,20 +422,24 @@
 /* 7. Card Common Styles */
 .student-dashboard__card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
   min-width: 0;
 }
 
+[data-theme='dark'] .student-dashboard__card {
+  border-width: 1px;
+}
+
 .student-dashboard__card:hover {
   border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .student-dashboard__card-top {
@@ -540,7 +544,7 @@
 
 .student-dashboard__card-footer {
   margin-top: auto;
-  padding-top: var(--space-2);
+  padding-top: var(--space-4);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -549,17 +553,42 @@
 .student-dashboard__action-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
-  font-size: var(--font-size-xs);
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 8px 18px;
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  color: var(--color-primary);
+  line-height: 1.25;
   text-decoration: none;
-  transition: all var(--transition-fast);
+  min-height: 38px;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .student-dashboard__action-link:hover {
-  color: var(--color-primary-hover);
-  text-decoration: underline;
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow);
+  background: var(--btn-pill-hover-bg);
+  text-decoration: none;
+  color: var(--btn-pill-color);
+}
+
+.student-dashboard__action-link:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow);
+}
+
+.student-dashboard__action-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* 8. Drive Spotlight & Applications List */

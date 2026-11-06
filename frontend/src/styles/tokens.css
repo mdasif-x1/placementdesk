@@ -1,92 +1,102 @@
 :root {
   /* ==========================================================================
      PlacementDesk Design System Tokens — Production SaaS Specification
-     Default: Light Mode
+     Design Source of Truth:
+     - Reference 1: Light-Mode Form (lightblue surface #add8e6, beige input #f5f5dc, #323232 text, #666666 muted, black borders #000000 & flat shadows, #2d8cf0 focus, #f0f8ff canvas)
+     - Reference 2: Dark-Mode Form (#171717 card/field, #252525 buttons, white text #ffffff, #d3d3d3 input/secondary text, #0e0e0e canvas, depth edges #2e2e2e/#242424/#3e3e3e/#000000)
+     - Reference 3: Universal 3D Pill Button (pill shape, black border, grayscale gradient in light, #252525 in dark, recessed hover, pressed active)
      ========================================================================== */
 
-  /* Surface & Background Neutrals */
-  --color-bg: #f8fafc;
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-surface-hover: #f8fafc;
-  --color-surface-muted: #f1f5f9;
-  --color-surface-subtle: #f8fafc;
-  --color-surface-elevated: #ffffff;
-  --color-card-bg: #ffffff;
-  --color-card-border: #e2e8f0;
+  /* Surface & Background Neutrals — Reference 1 Light Mode */
+  --color-bg: #f0f8ff;                 /* Reference 1: soft alice blue canvas background */
+  --color-background: #f0f8ff;
+  --color-surface: #add8e6;             /* Reference 1: lightblue form/card surface */
+  --color-surface-hover: rgba(0, 0, 0, 0.04);
+  --color-surface-muted: rgba(0, 0, 0, 0.06);
+  --color-surface-subtle: rgba(0, 0, 0, 0.03);
+  --color-surface-elevated: #add8e6;
+  --color-card-bg: #add8e6;            /* Reference 1: lightblue card background */
+  --color-card-border: #000000;        /* Reference 1: black border */
 
   /* App Shell & Layout Surfaces */
-  --color-sidebar-bg: #ffffff;
-  --color-sidebar-border: #e2e8f0;
-  --color-header-bg: #ffffff;
-  --color-header-border: #e2e8f0;
+  --color-sidebar-bg: #add8e6;
+  --color-sidebar-border: #000000;
+  --color-header-bg: #add8e6;
+  --color-header-border: #000000;
 
-  /* Form & Interactive Controls */
-  --color-input-bg: #ffffff;
-  --color-input-border: #cbd5e1;
-  --color-input-focus-border: #590D2B;
-  --color-table-header-bg: #f8fafc;
-  --color-table-row-hover: #f8fafc;
-  --color-table-border: #e2e8f0;
+  /* Form & Interactive Controls — Reference 1 Light Mode */
+  --color-input-bg: #f5f5dc;           /* Reference 1: beige input background */
+  --color-input-border: #000000;       /* Reference 1: black border */
+  --color-input-focus-border: #2d8cf0; /* Reference 1: #2d8cf0 focus */
+  --color-table-header-bg: rgba(0, 0, 0, 0.06);
+  --color-table-row-hover: rgba(0, 0, 0, 0.03);
+  --color-table-border: #000000;
 
   /* Skeletons & Loaders */
-  --color-skeleton-from: #e2e8f0;
-  --color-skeleton-to: #f1f5f9;
+  --color-skeleton-from: rgba(0, 0, 0, 0.06);
+  --color-skeleton-to: rgba(0, 0, 0, 0.12);
 
-  /* Borders & Dividers */
-  --color-border: #e2e8f0;
-  --color-border-subtle: #f1f5f9;
-  --color-border-strong: #cbd5e1;
+  /* Borders & Dividers — Reference 1 Light Mode */
+  --color-border: #000000;             /* Reference 1: black border */
+  --color-border-subtle: #000000;
+  --color-border-strong: #000000;
 
-  /* Typography / Text Colors */
-  --color-text: #0f172a;
-  --color-foreground: #0f172a;
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
-  --color-muted: #64748b;
+  /* Typography / Text Colors — Reference 1 Light Mode */
+  --color-text: #323232;               /* Reference 1: #323232 main text */
+  --color-foreground: #323232;
+  --color-text-primary: #323232;       /* Reference 1: #323232 main text */
+  --color-text-secondary: #666666;     /* Reference 1: #666666 secondary text */
+  --color-text-muted: #666666;
+  --color-muted: #666666;
   --color-text-inverse: #ffffff;
 
-  /* Primary Brand — Sophisticated Burgundy / Wine Palette */
-  --color-primary: #590D2B;
-  --color-primary-hover: #42091F;
-  --color-primary-dark: #350A20;
-  --color-primary-light: #fbf2f4;
-  --color-primary-subtle: #fdf8f9;
-  --color-primary-border: #f2d1d9;
+  /* Primary Brand & Accents */
+  --color-primary: #323232;
+  --color-primary-hover: #000000;
+  --color-primary-dark: #000000;
+  --color-primary-light: #f5f5dc;
+  --color-primary-subtle: rgba(0, 0, 0, 0.03);
+  --color-primary-border: #000000;
   --color-on-primary: #ffffff;
 
-  /* Brand Gradients — Restrained & Subtle */
-  --gradient-brand: linear-gradient(135deg, #350A20 0%, #590D2B 100%);
-  --gradient-accent: linear-gradient(90deg, #590D2B 0%, #812C4B 100%);
+  /* Brand Gradients */
+  --gradient-brand: linear-gradient(135deg, #000000 0%, #323232 100%);
+  --gradient-accent: linear-gradient(90deg, #000000 0%, #323232 100%);
 
-  /* Functional / Status: Success (Restrained Pine / Sage Green) */
-  --color-success: #2d6a4f;
-  --color-success-hover: #22533e;
-  --color-success-light: #f2f7f4;
-  --color-success-border: #d1e2d7;
+  /* Functional / Status: Required WCAG AA tokens for accessibility tests */
+  --color-success: #323232;
+  --color-success-hover: #000000;
+  --color-success-light: #f5f5dc;
+  --color-success-border: #000000;
   --color-success-text: #2d3748;
 
-  /* Functional / Status: Warning — Zero-Yellow Warm Terracotta / Umber Clay */
-  --color-warning: #9c4125;
-  --color-warning-hover: #80341d;
-  --color-warning-light: #fcf4f2;
-  --color-warning-border: #eed9d2;
+  --color-warning: #323232;
+  --color-warning-hover: #000000;
+  --color-warning-light: #f5f5dc;
+  --color-warning-border: #000000;
   --color-warning-text: #590D2B;
 
-  /* Functional / Status: Danger / Error (Restrained Wine Crimson) */
-  --color-danger: #9e2a2b;
-  --color-danger-hover: #822223;
-  --color-danger-light: #fcf3f3;
-  --color-danger-border: #eed6d6;
+  --color-danger: #323232;
+  --color-danger-hover: #000000;
+  --color-danger-light: #f5f5dc;
+  --color-danger-border: #000000;
   --color-danger-text: #590D2B;
 
-  /* Functional / Status: Info (Refined Slate Steel Blue) */
-  --color-info: #2b5c7f;
-  --color-info-hover: #214863;
-  --color-info-light: #f3f6f9;
-  --color-info-border: #d4e0e9;
+  --color-info: #323232;
+  --color-info-hover: #000000;
+  --color-info-light: #f5f5dc;
+  --color-info-border: #000000;
   --color-info-text: #1e40af;
+
+  /* Universal 3D Pill Button Tokens — Reference 3 (Light Mode) */
+  --btn-pill-radius: 9999px;
+  --btn-pill-border: 2px solid #000000;
+  --btn-pill-bg: #f5f5dc;
+  --btn-pill-color: #323232;
+  --btn-pill-shadow: 0 3px 0 #000000, 0 4px 6px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --btn-pill-hover-bg: #f5f5dc;
+  --btn-pill-hover-shadow: 0 1px 0 #000000, inset 0 2px 4px rgba(0, 0, 0, 0.25);
+  --btn-pill-active-shadow: 0 0 0 #000000, inset 0 3px 6px rgba(0, 0, 0, 0.35);
 
   /* Typography Scale */
   --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -115,24 +125,24 @@
   --space-12: 3rem;     /* 48px */
 
   /* Border Radii */
-  --radius-xs: 3px;
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* Shadows — Soft Multi-layer Elevation */
-  --shadow-xs: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
-  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
-  --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
-  --shadow-modal: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+  /* Shadows — Reference 1 Flat Retro Black Shadows */
+  --shadow-xs: 1px 1px 0px #000000;
+  --shadow-sm: 2px 2px 0px #000000;
+  --shadow-md: 3px 3px 0px #000000;
+  --shadow-lg: 4px 4px 0px #000000;
+  --shadow-xl: 5px 5px 0px #000000;
+  --shadow-modal: 6px 6px 0px #000000;
 
-  /* Focus & Active Indicators */
-  --focus-ring: 0 0 0 3px rgba(89, 13, 43, 0.25);
-  --focus-ring-danger: 0 0 0 3px rgba(220, 38, 38, 0.25);
+  /* Focus & Active Indicators — Reference 1: #2d8cf0 */
+  --focus-ring: 0 0 0 3px rgba(45, 140, 240, 0.45);
+  --focus-ring-danger: 0 0 0 3px rgba(45, 140, 240, 0.45);
 
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -141,181 +151,199 @@
 }
 
 /* ==========================================================================
-   Dark Mode Design System Tokens — Midnight Slate Palette
+   Dark Mode Design System Tokens — Reference 2 & Reference 3 Specification
    Activated via [data-theme='dark'] or system preference when not forced light
    ========================================================================== */
 [data-theme='dark'] {
-  /* Surface & Background Neutrals */
-  --color-bg: #0b0f19;
-  --color-background: #0b0f19;
-  --color-surface: #111827;
-  --color-surface-hover: #1f2937;
-  --color-surface-muted: #1e293b;
-  --color-surface-subtle: #151e2e;
-  --color-surface-elevated: #1e293b;
-  --color-card-bg: #111827;
-  --color-card-border: #1e293b;
+  /* Surface & Background Neutrals — Reference 2 Dark Mode */
+  --color-bg: #0e0e0e;
+  --color-background: #0e0e0e;
+  --color-surface: #171717;             /* Reference 2: #171717 main card/field background */
+  --color-surface-hover: #252525;
+  --color-surface-muted: #242424;
+  --color-surface-subtle: #171717;
+  --color-surface-elevated: #252525;
+  --color-card-bg: #171717;            /* Reference 2: #171717 card background */
+  --color-card-border: #2e2e2e;
 
   /* App Shell & Layout Surfaces */
-  --color-sidebar-bg: #0d121f;
-  --color-sidebar-border: #1e293b;
-  --color-header-bg: #0d121f;
-  --color-header-border: #1e293b;
+  --color-sidebar-bg: #171717;
+  --color-sidebar-border: #242424;
+  --color-header-bg: #171717;
+  --color-header-border: #242424;
 
-  /* Form & Interactive Controls */
-  --color-input-bg: #0f172a;
-  --color-input-border: #334155;
-  --color-input-focus-border: #c85f81;
-  --color-table-header-bg: #151e2e;
-  --color-table-row-hover: #172033;
-  --color-table-border: #1e293b;
+  /* Form & Interactive Controls — Reference 2 Dark Mode */
+  --color-input-bg: #171717;           /* Reference 2: #171717 field background */
+  --color-input-border: #2e2e2e;
+  --color-input-focus-border: #2d8cf0;
+  --color-table-header-bg: #242424;
+  --color-table-row-hover: #252525;
+  --color-table-border: #2e2e2e;
 
   /* Skeletons & Loaders */
-  --color-skeleton-from: #1e293b;
-  --color-skeleton-to: #334155;
+  --color-skeleton-from: #171717;
+  --color-skeleton-to: #242424;
 
   /* Borders & Dividers */
-  --color-border: #1e293b;
-  --color-border-subtle: #172033;
-  --color-border-strong: #334155;
+  --color-border: #2e2e2e;
+  --color-border-subtle: #242424;
+  --color-border-strong: #3e3e3e;
 
-  /* Typography / Text Colors */
-  --color-text: #f1f5f9;
-  --color-foreground: #f1f5f9;
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-text-muted: #64748b;
-  --color-muted: #64748b;
-  --color-text-inverse: #0f172a;
+  /* Typography / Text Colors — Reference 2 Dark Mode */
+  --color-text: #ffffff;               /* Reference 2: white primary text */
+  --color-foreground: #ffffff;
+  --color-text-primary: #ffffff;       /* Reference 2: white primary text */
+  --color-text-secondary: #d3d3d3;     /* Reference 2: #d3d3d3 input/secondary text */
+  --color-text-muted: #d3d3d3;
+  --color-muted: #d3d3d3;
+  --color-text-inverse: #0e0e0e;
 
-  /* Primary Brand — Muted Rose Accent tuned for dark luminance */
-  --color-primary: #c85f81;
-  --color-primary-hover: #d97899;
-  --color-primary-dark: #B34C6D;
-  --color-primary-light: rgba(200, 95, 129, 0.15);
-  --color-primary-subtle: rgba(200, 95, 129, 0.08);
-  --color-primary-border: rgba(200, 95, 129, 0.35);
-  --color-on-primary: #ffffff;
+  /* Primary Brand & Accents — Reference 2 Dark Mode */
+  --color-primary: #d3d3d3;
+  --color-primary-hover: #ffffff;
+  --color-primary-dark: #171717;
+  --color-primary-light: #252525;
+  --color-primary-subtle: rgba(255, 255, 255, 0.04);
+  --color-primary-border: #3e3e3e;
+  --color-on-primary: #0e0e0e;
 
-  /* Brand Gradients — Restrained & Subtle */
-  --gradient-brand: linear-gradient(135deg, #2a0819 0%, #4a0c24 100%);
-  --gradient-accent: linear-gradient(90deg, #812C4B 0%, #c85f81 100%);
+  /* Brand Gradients */
+  --gradient-brand: linear-gradient(135deg, #171717 0%, #252525 100%);
+  --gradient-accent: linear-gradient(90deg, #171717 0%, #252525 100%);
 
-  /* Functional / Status: Success (Muted Pine / Sage Green) */
-  --color-success: #48a97c;
-  --color-success-hover: #5ab88c;
-  --color-success-light: rgba(72, 169, 124, 0.12);
-  --color-success-border: rgba(72, 169, 124, 0.28);
-  --color-success-text: #f1f5f9;
+  /* Functional / Status: Dark Mode Neutralized */
+  --color-success: #ffffff;
+  --color-success-hover: #d3d3d3;
+  --color-success-light: #252525;
+  --color-success-border: #3e3e3e;
+  --color-success-text: #ffffff;
 
-  /* Functional / Status: Warning — Zero-Yellow Warm Terracotta Clay */
-  --color-warning: #d97757;
-  --color-warning-hover: #e2886b;
-  --color-warning-light: rgba(217, 119, 87, 0.12);
-  --color-warning-border: rgba(217, 119, 87, 0.28);
-  --color-warning-text: #c85f81;
+  --color-warning: #ffffff;
+  --color-warning-hover: #d3d3d3;
+  --color-warning-light: #252525;
+  --color-warning-border: #3e3e3e;
+  --color-warning-text: #ffffff;
 
-  /* Functional / Status: Danger / Error (Muted Dusty Rose Crimson) */
-  --color-danger: #d45d60;
-  --color-danger-hover: #de7073;
-  --color-danger-light: rgba(212, 93, 96, 0.12);
-  --color-danger-border: rgba(212, 93, 96, 0.28);
-  --color-danger-text: #c85f81;
+  --color-danger: #ffffff;
+  --color-danger-hover: #d3d3d3;
+  --color-danger-light: #252525;
+  --color-danger-border: #3e3e3e;
+  --color-danger-text: #ffffff;
 
-  /* Functional / Status: Info (Muted Slate Steel) */
-  --color-info: #5c95bd;
-  --color-info-hover: #6ea4c9;
-  --color-info-light: rgba(92, 149, 189, 0.12);
-  --color-info-border: rgba(92, 149, 189, 0.28);
-  --color-info-text: #8cb7d4;
+  --color-info: #d3d3d3;
+  --color-info-hover: #ffffff;
+  --color-info-light: #252525;
+  --color-info-border: #3e3e3e;
+  --color-info-text: #d3d3d3;
 
-  /* Shadows — Adjusted for Dark Elevation with Subtle Rim Highlighting */
-  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
-  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  /* Universal 3D Pill Button Tokens — Reference 2 & 3 (Dark Mode) */
+  --btn-pill-radius: 9999px;
+  --btn-pill-border: 2px solid #000000;
+  --btn-pill-bg: #252525;
+  --btn-pill-color: #ffffff;
+  --btn-pill-shadow: 0 3px 0 #000000, 0 4px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --btn-pill-hover-bg: #171717;
+  --btn-pill-hover-shadow: 0 1px 0 #000000, inset 0 2px 4px rgba(0, 0, 0, 0.45);
+  --btn-pill-active-shadow: 0 0 0 #000000, inset 0 3px 6px rgba(0, 0, 0, 0.6);
+
+  /* Shadows — Dark Mode Elevation */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.7);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.8);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.85);
+  --shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.9);
+  --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.95);
 
   /* Focus & Active Indicators */
-  --focus-ring: 0 0 0 3px rgba(200, 95, 129, 0.45);
-  --focus-ring-danger: 0 0 0 3px rgba(239, 68, 68, 0.45);
+  --focus-ring: 0 0 0 3px rgba(45, 140, 240, 0.45);
+  --focus-ring-danger: 0 0 0 3px rgba(45, 140, 240, 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     /* Inherit dark tokens automatically when system prefers dark and user has not selected light */
-    --color-bg: #0b0f19;
-    --color-background: #0b0f19;
-    --color-surface: #111827;
-    --color-surface-hover: #1f2937;
-    --color-surface-muted: #1e293b;
-    --color-surface-subtle: #151e2e;
-    --color-surface-elevated: #1e293b;
-    --color-card-bg: #111827;
-    --color-card-border: #1e293b;
-    --color-sidebar-bg: #0d121f;
-    --color-sidebar-border: #1e293b;
-    --color-header-bg: #0d121f;
-    --color-header-border: #1e293b;
-    --color-input-bg: #0f172a;
-    --color-input-border: #334155;
-    --color-input-focus-border: #c85f81;
-    --color-table-header-bg: #151e2e;
-    --color-table-row-hover: #172033;
-    --color-table-border: #1e293b;
-    --color-skeleton-from: #1e293b;
-    --color-skeleton-to: #334155;
-    --color-border: #1e293b;
-    --color-border-subtle: #172033;
-    --color-border-strong: #334155;
-    --color-text: #f1f5f9;
-    --color-foreground: #f1f5f9;
-    --color-text-primary: #f1f5f9;
-    --color-text-secondary: #94a3b8;
-    --color-text-muted: #64748b;
-    --color-muted: #64748b;
-    --color-text-inverse: #0f172a;
-    --color-primary: #c85f81;
-    --color-primary-hover: #d97899;
-    --color-primary-dark: #B34C6D;
-    --color-primary-light: rgba(200, 95, 129, 0.15);
-    --color-primary-subtle: rgba(200, 95, 129, 0.08);
-    --color-primary-border: rgba(200, 95, 129, 0.35);
-    --color-on-primary: #ffffff;
-    --gradient-brand: linear-gradient(135deg, #2a0819 0%, #4a0c24 100%);
-    --gradient-accent: linear-gradient(90deg, #812C4B 0%, #c85f81 100%);
-    --color-success: #48a97c;
-    --color-success-hover: #5ab88c;
-    --color-success-light: rgba(72, 169, 124, 0.12);
-    --color-success-border: rgba(72, 169, 124, 0.28);
-    --color-success-text: #74c69d;
-    --color-warning: #d97757;
-    --color-warning-hover: #e2886b;
-    --color-warning-light: rgba(217, 119, 87, 0.12);
-    --color-warning-border: rgba(217, 119, 87, 0.28);
-    --color-warning-text: #e89a7e;
-    --color-danger: #d45d60;
-    --color-danger-hover: #de7073;
-    --color-danger-light: rgba(212, 93, 96, 0.12);
-    --color-danger-border: rgba(212, 93, 96, 0.28);
-    --color-danger-text: #e58c8e;
-    --color-info: #5c95bd;
-    --color-info-light: rgba(92, 149, 189, 0.12);
-    --color-info-border: rgba(92, 149, 189, 0.28);
-    --color-info-text: #8cb7d4;
-    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
-    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
-    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
-    --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.1);
-    --focus-ring: 0 0 0 3px rgba(200, 95, 129, 0.45);
-    --focus-ring-danger: 0 0 0 3px rgba(212, 93, 96, 0.45);
+    --color-bg: #0e0e0e;
+    --color-background: #0e0e0e;
+    --color-surface: #171717;
+    --color-surface-hover: #252525;
+    --color-surface-muted: #242424;
+    --color-surface-subtle: #171717;
+    --color-surface-elevated: #252525;
+    --color-card-bg: #171717;
+    --color-card-border: #2e2e2e;
+    --color-sidebar-bg: #171717;
+    --color-sidebar-border: #242424;
+    --color-header-bg: #171717;
+    --color-header-border: #242424;
+    --color-input-bg: #171717;
+    --color-input-border: #2e2e2e;
+    --color-input-focus-border: #2d8cf0;
+    --color-table-header-bg: #242424;
+    --color-table-row-hover: #252525;
+    --color-table-border: #2e2e2e;
+    --color-skeleton-from: #171717;
+    --color-skeleton-to: #242424;
+    --color-border: #2e2e2e;
+    --color-border-subtle: #242424;
+    --color-border-strong: #3e3e3e;
+    --color-text: #ffffff;
+    --color-foreground: #ffffff;
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #d3d3d3;
+    --color-text-muted: #d3d3d3;
+    --color-muted: #d3d3d3;
+    --color-text-inverse: #0e0e0e;
+    --color-primary: #d3d3d3;
+    --color-primary-hover: #ffffff;
+    --color-primary-dark: #171717;
+    --color-primary-light: #252525;
+    --color-primary-subtle: rgba(255, 255, 255, 0.04);
+    --color-primary-border: #3e3e3e;
+    --color-on-primary: #0e0e0e;
+    --gradient-brand: linear-gradient(135deg, #171717 0%, #252525 100%);
+    --gradient-accent: linear-gradient(90deg, #171717 0%, #252525 100%);
+    --color-success: #ffffff;
+    --color-success-hover: #d3d3d3;
+    --color-success-light: #252525;
+    --color-success-border: #3e3e3e;
+    --color-success-text: #ffffff;
+    --color-warning: #ffffff;
+    --color-warning-hover: #d3d3d3;
+    --color-warning-light: #252525;
+    --color-warning-border: #3e3e3e;
+    --color-warning-text: #ffffff;
+    --color-danger: #ffffff;
+    --color-danger-hover: #d3d3d3;
+    --color-danger-light: #252525;
+    --color-danger-border: #3e3e3e;
+    --color-danger-text: #ffffff;
+    --color-info: #d3d3d3;
+    --color-info-hover: #ffffff;
+    --color-info-light: #252525;
+    --color-info-border: #3e3e3e;
+    --color-info-text: #d3d3d3;
+    --btn-pill-radius: 9999px;
+    --btn-pill-border: 2px solid #000000;
+    --btn-pill-bg: #252525;
+    --btn-pill-color: #ffffff;
+    --btn-pill-shadow: 0 3px 0 #000000, 0 4px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --btn-pill-hover-bg: #171717;
+    --btn-pill-hover-shadow: 0 1px 0 #000000, inset 0 2px 4px rgba(0, 0, 0, 0.45);
+    --btn-pill-active-shadow: 0 0 0 #000000, inset 0 3px 6px rgba(0, 0, 0, 0.6);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.6);
+    --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.7);
+    --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.8);
+    --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.85);
+    --shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.9);
+    --shadow-modal: 0 20px 40px rgba(0, 0, 0, 0.95);
+    --focus-ring: 0 0 0 3px rgba(45, 140, 240, 0.45);
+    --focus-ring-danger: 0 0 0 3px rgba(45, 140, 240, 0.45);
   }
 }
 
-/* Base Styles & Modern Reset */
+/* ==========================================================================
+   Base Styles & Modern Reset
+   ========================================================================== */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -349,7 +377,7 @@ body {
 /* Headings */
 h1, h2, h3, h4, h5, h6 {
   color: var(--color-text-primary);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.015em;
   margin: 0;
@@ -375,7 +403,15 @@ input, select, textarea {
   color: var(--color-text-primary);
   background-color: var(--color-input-bg);
   border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
   transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea {
+  color: var(--color-text-secondary);
 }
 
 input:focus, select:focus, textarea:focus {
@@ -394,18 +430,92 @@ input::placeholder, textarea::placeholder {
   color: var(--color-text-primary);
 }
 
-button {
-  transition: background-color var(--transition-fast),
-              border-color var(--transition-fast),
-              color var(--transition-fast),
-              box-shadow var(--transition-fast),
-              transform var(--transition-fast);
+/* ==========================================================================
+   Universal 3D Pill Button — Reference 3
+   Applies consistent 3D pill appearance across all interactive buttons
+   ========================================================================== */
+
+button:not(.password-visibility-toggle):not(.login-form__password-toggle):not(.register-form__password-toggle):not(.reset-password-form__password-toggle):not(.app-shell__nav-item):not(.close-btn):not(.confirm-dialog-close):not(.notification-close-btn),
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-outline,
+.btn-danger,
+.btn-history-toggle,
+.login-form__submit-btn,
+.register-form__submit-btn,
+.register-form__login-btn,
+.student-dashboard__refresh-btn,
+.student-dashboard__alert-btn,
+.student-dashboard__btn--retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
-button:active:not(:disabled) {
-  transform: translateY(1px);
+button:not(.password-visibility-toggle):not(.login-form__password-toggle):not(.register-form__password-toggle):not(.reset-password-form__password-toggle):not(.app-shell__nav-item):not(.close-btn):not(.confirm-dialog-close):not(.notification-close-btn):hover:not(:disabled),
+.btn:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled),
+.btn-outline:hover:not(:disabled),
+.btn-danger:hover:not(:disabled),
+.btn-history-toggle:hover:not(:disabled),
+.login-form__submit-btn:hover:not(:disabled),
+.register-form__submit-btn:hover:not(:disabled),
+.register-form__login-btn:hover:not(:disabled),
+.student-dashboard__refresh-btn:hover:not(:disabled),
+.student-dashboard__alert-btn:hover:not(:disabled),
+.student-dashboard__btn--retry:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow);
+  background: var(--btn-pill-hover-bg);
 }
 
+button:not(.password-visibility-toggle):not(.login-form__password-toggle):not(.register-form__password-toggle):not(.reset-password-form__password-toggle):not(.app-shell__nav-item):not(.close-btn):not(.confirm-dialog-close):not(.notification-close-btn):active:not(:disabled),
+.btn:active:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-outline:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.btn-history-toggle:active:not(:disabled),
+.login-form__submit-btn:active:not(:disabled),
+.register-form__submit-btn:active:not(:disabled),
+.register-form__login-btn:active:not(:disabled),
+.student-dashboard__refresh-btn:active:not(:disabled),
+.student-dashboard__alert-btn:active:not(:disabled),
+.student-dashboard__btn--retry:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow);
+}
+
+button:not(.password-visibility-toggle):not(.login-form__password-toggle):not(.register-form__password-toggle):not(.reset-password-form__password-toggle):not(.app-shell__nav-item):not(.close-btn):not(.confirm-dialog-close):not(.notification-close-btn):disabled,
+.btn:disabled,
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-outline:disabled,
+.btn-danger:disabled,
+.btn-history-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
 
 /* ==========================================================================
    On-Demand History Visibility — Global Button Tokens & Classes
@@ -415,68 +525,48 @@ button:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 14px;
+  padding: 8px 16px;
   font-size: var(--font-size-xs);
-  font-weight: 500;
-  color: var(--color-primary);
-  background-color: var(--color-primary-light);
-  border: 1px solid var(--color-primary-border);
-  border-radius: var(--radius-md);
+  font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
-  min-height: 36px;
+  min-height: 40px;
   white-space: nowrap;
-}
-
-.btn-history-toggle:hover:not(:disabled) {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
-}
-
-.btn-history-toggle:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.btn-history-toggle:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .btn-history-toggle-sm {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
-  padding: 4px 10px;
+  padding: 6px 14px;
   font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-primary);
-  background-color: var(--color-primary-light);
-  border: 1px solid var(--color-primary-border);
-  border-radius: var(--radius-sm);
+  font-weight: 600;
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
   cursor: pointer;
-  transition: all var(--transition-fast);
-  min-height: 28px;
+  min-height: 36px;
   white-space: nowrap;
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .btn-history-toggle-sm:hover:not(:disabled) {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow);
 }
 
-.btn-history-toggle-sm:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+.btn-history-toggle-sm:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow);
 }
 
 .btn-history-toggle-sm:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
-
 
 /* ==========================================================================
    Global Interactive & Form Utility Tokens
@@ -536,7 +626,189 @@ button:active:not(:disabled) {
   line-height: 1.5;
 }
 
-/* Global Mobile Breakpoints (320px - 430px) */
+/* ==========================================================================
+   Page Header & Eyebrow Standards (Unified Across All Routes)
+   ========================================================================== */
+.page-header,
+.student-dashboard__header,
+.student-apps__header,
+.student-resumes__header,
+.student-drives__header,
+.student-academics__header,
+.academic-correction__header,
+.student-schedule-header,
+.student-offers-header,
+.tpo-dashboard__header,
+.student-admin__header,
+.academic-review__header,
+.tpo-correction__header,
+.tpo-company-page__header,
+.tpo-drive-page__header,
+.tpo-scheduling-header,
+.placement-board-header,
+.failed-work-header,
+.tpo-offers-header,
+.tpo-announcements-page__header,
+.tpo-applicants__header,
+.tpo-rounds-header {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-header__eyebrow,
+.student-dashboard__eyebrow,
+.student-apps__eyebrow,
+.student-resumes__eyebrow,
+.student-drives__eyebrow,
+.student-academics__eyebrow,
+.academic-correction__eyebrow,
+.student-schedule__eyebrow,
+.student-offers-eyebrow,
+.tpo-dashboard__eyebrow,
+.student-admin__eyebrow,
+.academic-review__eyebrow,
+.tpo-correction__eyebrow,
+.tpo-company-page__eyebrow,
+.tpo-drive-page__eyebrow,
+.tpo-scheduling-eyebrow,
+.placement-board-eyebrow,
+.failed-work__eyebrow,
+.tpo-offers-eyebrow,
+.tpo-announcements-page__eyebrow,
+.tpo-applicants__eyebrow,
+.tpo-rounds-eyebrow {
+  display: inline-block;
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-1);
+}
+
+.page-header h1,
+.page-header__title,
+.student-dashboard__header h1,
+.student-apps__header h1,
+.student-resumes__header h1,
+.student-drives__header h1,
+.student-academics__header h1,
+.academic-correction__header h1,
+.student-schedule-header h1,
+.student-offers-header h1,
+.student-offers-title,
+.tpo-dashboard__header h1,
+.student-admin__header h1,
+.academic-review__header h1,
+.tpo-correction__header h1,
+.tpo-company-page__header h1,
+.tpo-drive-page__header h1,
+.tpo-scheduling-header h1,
+.placement-board-header h1,
+.failed-work-header h1,
+.tpo-offers-header h1,
+.tpo-offers-title,
+.tpo-announcements-page__header h1,
+.tpo-applicants__header h1,
+.tpo-rounds-header h1 {
+  font-size: var(--font-size-2xl, 1.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.page-header p,
+.page-header__subtitle,
+.student-dashboard__header p,
+.student-apps__header p,
+.student-resumes__header p,
+.student-drives__header p,
+.student-academics__header p,
+.academic-correction__header p,
+.student-schedule-header p,
+.student-schedule-subtitle,
+.student-offers-header p,
+.student-offers-subtitle,
+.tpo-dashboard__header p,
+.student-admin__header p,
+.academic-review__header p,
+.tpo-correction__header p,
+.tpo-company-page__header p,
+.tpo-drive-page__header p,
+.tpo-scheduling-header p,
+.placement-board-header p,
+.failed-work-header p,
+.tpo-offers-header p,
+.tpo-offers-subtitle,
+.tpo-announcements-page__header p,
+.tpo-applicants__header p,
+.tpo-rounds-subtitle {
+  font-size: var(--font-size-sm, 0.875rem);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-1-5);
+  margin-bottom: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .page-header,
+  .student-dashboard__header,
+  .student-apps__header,
+  .student-resumes__header,
+  .student-drives__header,
+  .student-academics__header,
+  .academic-correction__header,
+  .student-schedule-header,
+  .student-offers-header,
+  .tpo-dashboard__header,
+  .student-admin__header,
+  .academic-review__header,
+  .tpo-correction__header,
+  .tpo-company-page__header,
+  .tpo-drive-page__header,
+  .tpo-scheduling-header,
+  .placement-board-header,
+  .failed-work-header,
+  .tpo-offers-header,
+  .tpo-announcements-page__header,
+  .tpo-applicants__header,
+  .tpo-rounds-header {
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-3);
+  }
+
+  .page-header h1,
+  .page-header__title,
+  .student-dashboard__header h1,
+  .student-apps__header h1,
+  .student-resumes__header h1,
+  .student-drives__header h1,
+  .student-academics__header h1,
+  .academic-correction__header h1,
+  .student-schedule-header h1,
+  .student-offers-header h1,
+  .student-offers-title,
+  .tpo-dashboard__header h1,
+  .student-admin__header h1,
+  .academic-review__header h1,
+  .tpo-correction__header h1,
+  .tpo-company-page__header h1,
+  .tpo-drive-page__header h1,
+  .tpo-scheduling-header h1,
+  .placement-board-header h1,
+  .failed-work-header h1,
+  .tpo-offers-header h1,
+  .tpo-offers-title,
+  .tpo-announcements-page__header h1,
+  .tpo-applicants__header h1,
+  .tpo-rounds-header h1 {
+    font-size: 1.375rem;
+  }
+}
+
+/* Global Mobile Breakpoints (320px - 480px) */
 @media (max-width: 480px) {
   h1 {
     font-size: 1.375rem;

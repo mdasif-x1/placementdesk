@@ -19,11 +19,11 @@
 
 .student-admin__eyebrow {
   margin: 0 0 var(--space-1);
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 .student-admin h1 {
@@ -42,20 +42,38 @@
 }
 
 .student-admin__refresh,
-.student-admin__filter,
 .student-admin__action,
 .student-admin__cancel,
 .student-admin__confirm {
   min-height: 40px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   padding: var(--space-2) var(--space-4);
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.student-admin__refresh:hover:not(:disabled),
+.student-admin__action:hover:not(:disabled),
+.student-admin__cancel:hover:not(:disabled),
+.student-admin__confirm:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-admin__refresh:active:not(:disabled),
+.student-admin__action:active:not(:disabled),
+.student-admin__cancel:active:not(:disabled),
+.student-admin__confirm:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .student-admin__refresh:disabled,
@@ -63,18 +81,9 @@
 .student-admin__cancel:disabled,
 .student-admin__confirm:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.student-admin__refresh {
-  background: var(--color-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
-}
-
-.student-admin__refresh:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  opacity: 0.55;
+  transform: none;
+  box-shadow: none;
 }
 
 .student-admin__filters {
@@ -85,11 +94,18 @@
 }
 
 .student-admin__filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
   background: var(--color-surface);
   border-color: var(--color-border);
   color: var(--color-text-secondary);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .student-admin__filter:hover {
@@ -116,10 +132,14 @@
 
 .student-admin__table-wrapper {
   overflow-x: auto;
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme='dark'] .student-admin__table-wrapper {
+  border-width: 1px;
 }
 
 .student-admin__table {
@@ -183,52 +203,56 @@
 }
 
 .student-admin__badge--pending-approval {
-  background: var(--color-warning-light);
-  color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border);
+  font-weight: 600;
 }
 
 .student-admin__badge--approved {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border);
+  font-weight: 700;
 }
 
 .student-admin__badge--deactivated {
-  background: var(--color-danger-light);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
 }
 
 .student-admin__action {
   white-space: nowrap;
   font-size: var(--font-size-xs);
-  padding: 6px 12px;
+  padding: 6px 14px;
   min-height: 36px;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
-.student-admin__action--approve,
-.student-admin__action--reactivate {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border-color: var(--color-success-border);
+.student-admin__action:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
 }
 
-.student-admin__action--approve:hover,
-.student-admin__action--reactivate:hover {
-  background: var(--color-success-light);
-  filter: brightness(0.95);
+.student-admin__action:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
-.student-admin__action--danger {
-  background: var(--color-danger-light);
-  color: var(--color-danger-text);
-  border-color: var(--color-danger-border);
-}
-
-.student-admin__action--danger:hover {
-  background: var(--color-danger-light);
-  filter: brightness(0.95);
+.student-admin__action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none !important;
 }
 
 .student-admin__message {
@@ -246,7 +270,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4px);
   padding: var(--space-4);
 }
@@ -393,6 +417,13 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-subtle);
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.student-admin__detail-card:hover,
+.student-admin__detail-section:hover {
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
 .student-admin__detail-card h3,

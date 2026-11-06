@@ -90,28 +90,37 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 38px;
-  padding: var(--space-2) var(--space-3-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .btn-export-calendar:hover:not(:disabled),
 .btn-history-outline:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.btn-export-calendar:active:not(:disabled),
+.btn-history-outline:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .btn-export-calendar:disabled,
 .btn-history-outline:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* 2. Controls Bar: View Switcher & Status Filters */
@@ -123,9 +132,13 @@
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme='dark'] .student-schedule-controls-bar {
+  border-width: 1px;
 }
 
 .schedule-view-switcher {
@@ -141,8 +154,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
-  min-height: 34px;
+  padding: 8px 16px;
+  min-height: 40px;
   border: none;
   background: transparent;
   color: var(--color-text-secondary);
@@ -175,8 +188,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
-  padding: 5px 12px;
-  min-height: 32px;
+  padding: 8px 16px;
+  min-height: 40px;
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
@@ -225,21 +238,21 @@
 }
 
 .student-schedule-alert.info {
-  background: var(--color-info-light);
-  color: var(--color-info-text);
-  border: 1px solid var(--color-info-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
 }
 
 .student-schedule-alert.error {
-  background: var(--color-danger-light);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border);
 }
 
 .student-schedule-alert.success {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
 }
 
 .alert-dismiss-btn {
@@ -414,48 +427,53 @@
 }
 
 .schedule-badge.scheduled {
-  background: var(--color-info-light);
-  color: var(--color-info-text);
-  border: 1px solid var(--color-info-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  font-weight: 600;
 }
 
 .schedule-badge.changed {
-  background: var(--color-warning-light);
-  color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px dashed var(--color-border);
+  font-weight: 600;
 }
 
 .schedule-badge.cancelled {
-  background: var(--color-danger-light);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  text-decoration: line-through;
 }
 
 .schedule-badge.completed {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border);
+  font-weight: 700;
 }
 
 .schedule-badge.acknowledged {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  font-weight: 600;
 }
 
 .schedule-badge.pending-ack {
-  background: var(--color-warning-light);
-  color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border);
 }
 
 /* Notice Banners */
 .student-schedule-changed-banner {
   padding: var(--space-3);
-  background: var(--color-warning-light);
-  border: 1px solid var(--color-warning-border);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  color: var(--color-warning-text);
+  color: var(--color-text-primary);
   font-size: var(--font-size-xs);
   display: flex;
   flex-direction: column;
@@ -480,10 +498,10 @@
 
 .student-schedule-cancelled-banner {
   padding: var(--space-3);
-  background: var(--color-danger-light);
-  border: 1px solid var(--color-danger-border);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  color: var(--color-danger-text);
+  color: var(--color-text-primary);
   font-size: var(--font-size-xs);
   display: flex;
   flex-direction: column;
@@ -585,45 +603,63 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  padding: 6px 16px;
   min-height: 36px;
-  background: var(--color-success);
-  border: 1px solid var(--color-success);
-  border-radius: var(--radius-md);
-  color: #fff;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-xs);
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .btn-ack:hover:not(:disabled) {
-  background: var(--color-success-hover);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.btn-ack:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .btn-ack:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none !important;
 }
 
 .btn-calendar-ics {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  padding: 6px 14px;
   min-height: 36px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-xs);
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .btn-calendar-ics:hover:not(:disabled) {
-  background: var(--color-surface-hover);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.btn-calendar-ics:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 /* 7. Calendar View */
@@ -806,11 +842,11 @@
 
 .student-schedule__modal-eyebrow {
   margin: 0 0 2px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
 }
 
 .schedule-history-modal-title {

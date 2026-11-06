@@ -180,6 +180,7 @@ export default function StudentAcademicCorrectionPage() {
       {/* 1. Executive Header */}
       <header className="academic-correction__header">
         <div>
+          <span className="academic-correction__eyebrow">Academic Administration</span>
           <h1>Academic Corrections</h1>
           <p>
             Submit score correction requests for placement office verification.

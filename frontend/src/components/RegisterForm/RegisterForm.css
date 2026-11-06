@@ -1,18 +1,26 @@
 /* ==========================================================================
    RegisterForm — Production Registration Card Styles
+   Light Mode: lightblue surface, beige inputs, black border/shadow (Reference 1)
+   Dark Mode: #171717 card, #252525 button, white text (Reference 2)
+   Universal 3D Pill Button (Reference 3)
    ========================================================================== */
 
 .register-form {
   width: min(100%, 500px);
   margin: 0 auto;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-xl);
   padding: var(--space-8) var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   box-shadow: var(--shadow-lg);
+  box-sizing: border-box;
+}
+
+[data-theme='dark'] .register-form {
+  border-width: 1px;
 }
 
 .register-form h2 {
@@ -27,6 +35,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
+  box-sizing: border-box;
 }
 
 .register-form__field label {
@@ -38,11 +47,11 @@
 .register-form__field input {
   box-sizing: border-box;
   padding: 10px 14px;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   min-height: 44px;
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-text-primary);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -54,7 +63,7 @@
 .register-form__field input:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-  border-color: var(--color-primary);
+  border-color: var(--color-input-focus-border);
 }
 
 .register-form__field input[aria-invalid="true"] {
@@ -77,30 +86,41 @@
   font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 1.4;
+  box-sizing: border-box;
 }
 
+/* Reference 3 Universal 3D Pill Button */
 .register-form__submit-btn,
 .register-form button:not(.register-form__password-toggle) {
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: var(--color-primary);
-  color: #ffffff;
-  border: 1px solid var(--color-primary-dark);
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
   min-height: 44px;
-  box-shadow: var(--shadow-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .register-form__submit-btn:hover:not(:disabled),
 .register-form button:not(.register-form__password-toggle):hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  box-shadow: var(--shadow-md);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow);
+  background: var(--btn-pill-hover-bg);
+}
+
+.register-form__submit-btn:active:not(:disabled),
+.register-form button:not(.register-form__password-toggle):active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow);
 }
 
 .register-form__submit-btn:focus-visible,
@@ -113,18 +133,21 @@
 .register-form button:not(.register-form__password-toggle):disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .register-form__success {
   text-align: center;
-  background: var(--color-success-light);
-  border: 1px solid var(--color-success-border);
-  color: var(--color-success-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  color: var(--color-text-primary);
   gap: var(--space-3);
+  box-sizing: border-box;
 }
 
 .register-form__success h2 {
-  color: var(--color-success-text);
+  color: var(--color-text-primary);
 }
 
 .register-form__status-badge {
@@ -138,7 +161,6 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
 }
-
 
 .register-form__instructions {
   font-size: var(--font-size-sm);
@@ -158,19 +180,27 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-3) var(--space-6);
-  background: var(--color-primary);
-  color: #ffffff;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
   font-size: var(--font-size-sm);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: var(--shadow-sm);
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+  box-sizing: border-box;
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .register-form__login-btn:hover {
-  background: var(--color-primary-hover);
-  box-shadow: var(--shadow-md);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow);
+  background: var(--btn-pill-hover-bg);
+}
+
+.register-form__login-btn:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow);
 }
 
 .register-form__footer {
@@ -181,17 +211,15 @@
 }
 
 .register-form__login-link {
-  color: var(--color-primary);
-  font-weight: 600;
-  text-decoration: none;
+  color: var(--color-text-primary);
+  font-weight: 700;
+  text-decoration: underline;
   transition: color var(--transition-fast);
 }
 
 .register-form__login-link:hover {
-  text-decoration: underline;
   color: var(--color-primary-hover);
 }
-
 
 /* Password Input & Persistent Eye Visibility Toggle */
 .register-form__password-wrapper {
@@ -247,6 +275,16 @@
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
+.register-form .register-form__password-toggle::before,
+.register-form button.register-form__password-toggle::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: -6px;
+  right: -6px;
+}
+
 .register-form .register-form__password-toggle:hover:not(:disabled),
 .register-form button.register-form__password-toggle:hover:not(:disabled) {
   color: var(--color-text-primary);
@@ -257,7 +295,7 @@
 .register-form .register-form__password-toggle:focus-visible,
 .register-form button.register-form__password-toggle:focus-visible {
   outline: none;
-  color: var(--color-primary);
+  color: var(--color-text-primary);
   box-shadow: var(--focus-ring);
 }
 

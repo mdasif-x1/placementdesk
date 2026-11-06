@@ -124,6 +124,7 @@ export default function TpoAcademicVerificationPage() {
     <section className="academic-review">
       <header className="academic-review__header">
         <div>
+          <span className="academic-review__eyebrow">Academic Verification</span>
           <h1>Review Student Records</h1>
           <p>Check submitted academic details and approve or reject them.</p>
         </div>

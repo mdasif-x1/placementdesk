@@ -91,7 +91,7 @@
 .tpo-rounds-list-panel,
 .tpo-participants-panel {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   box-shadow: var(--shadow-sm);
@@ -131,8 +131,8 @@
 
 .round-card {
   position: relative;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-4);
   cursor: pointer;
@@ -143,13 +143,13 @@
 }
 
 .round-card:hover {
-  border-color: var(--color-primary-subtle);
+  border-color: var(--color-border-strong);
   background: var(--color-surface-hover);
 }
 
 .round-card.active {
   border-color: var(--color-primary);
-  background: var(--color-primary-light);
+  background: var(--color-surface-hover);
   box-shadow: 0 0 0 1px var(--color-primary);
 }
 
@@ -321,18 +321,18 @@
   min-width: 240px;
   padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-sm);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-foreground);
 }
 
 .participants-filter-select {
   padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-sm);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-foreground);
 }
 
@@ -364,9 +364,9 @@
 .bulk-status-select {
   padding: var(--space-1) var(--space-2);
   font-size: var(--font-size-sm);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-foreground);
 }
 
@@ -424,20 +424,20 @@
 
 .status-select {
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-foreground);
 }
 
 .score-input {
   width: 90px;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-foreground);
 }
 
@@ -445,10 +445,10 @@
   width: 100%;
   min-width: 160px;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-foreground);
 }
 
@@ -543,44 +543,40 @@
   justify-content: center;
   padding: 0 var(--space-4);
   min-height: 40px;
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  border: 1px solid transparent;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.tpo-rounds-btn:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.tpo-rounds-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .tpo-rounds-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
-}
-
-.tpo-rounds-btn.primary {
-  background: var(--color-primary);
-  color: #ffffff;
-}
-
-.tpo-rounds-btn.primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.tpo-rounds-btn.secondary {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-foreground);
-}
-
-.tpo-rounds-btn.secondary:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-muted);
+  transform: none;
+  box-shadow: none;
 }
 
 /* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -596,7 +592,7 @@
   max-width: 520px;
   box-shadow: var(--shadow-modal);
   padding: var(--space-6);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
 }
 
 .modal-header {
@@ -649,10 +645,10 @@
   width: 100%;
   box-sizing: border-box;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-foreground);
 }
 
@@ -778,13 +774,23 @@
 }
 
 .confirm-publish-btn {
-  background: var(--color-success) !important;
-  border-color: var(--color-success) !important;
-  color: #ffffff !important;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .confirm-publish-btn:hover:not(:disabled) {
-  opacity: 0.92;
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.confirm-publish-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 /* Mobile & Tablet Responsiveness */

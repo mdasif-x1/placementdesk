@@ -30,6 +30,7 @@ import TpoFailedWorkQueuePage from './routes/TpoFailedWorkQueuePage';
 import StudentOffersPage from './routes/StudentOffersPage';
 import TpoOffersPage from './routes/TpoOffersPage';
 import TpoDashboardPage from './routes/TpoDashboardPage';
+import ThemeSwitcher from './components/ThemeSwitcher/ThemeSwitcher';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -46,7 +47,12 @@ function LoginPage() {
     navigate('/dashboard');
   }
 
-  return <LoginForm onLoginSuccess={handleLoginSuccess} />;
+  return (
+    <LoginForm
+      onLoginSuccess={handleLoginSuccess}
+      themeToggle={<ThemeSwitcher className="login-form__theme-toggle" />}
+    />
+  );
 }
 
 function TpoDashboardRoute() {
