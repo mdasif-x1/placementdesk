@@ -235,8 +235,9 @@ export default function TpoPlacementBoardPage() {
   return (
     <div className="placement-board-page">
       {/* Page Header */}
-      <div className="placement-board-header">
+      <header className="placement-board-header">
         <div>
+          <span className="placement-board-eyebrow">Live Operations</span>
           <h1>Placement-Day Operations Board</h1>
           <p>Real-time check-in, queue orchestration, and live interview attendance tracking</p>
         </div>
@@ -267,7 +268,7 @@ export default function TpoPlacementBoardPage() {
             Refresh Board
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Selectors & Filters Bar */}
       <div className="placement-board-filters-card">
@@ -441,7 +442,7 @@ export default function TpoPlacementBoardPage() {
       {/* Board Columns Grid */}
       {!selectedRoundId ? (
         <div className="board-empty-state">
-          <Calendar size={36} style={{ color: '#94a3b8', marginBottom: '12px' }} />
+          <Calendar size={36} style={{ color: 'var(--color-text-muted)', marginBottom: '12px' }} />
           <h3>Select a Drive and Round to view Placement-Day Board</h3>
           <p>Track candidate check-ins, waiting queues, interviews in progress, and completions live.</p>
         </div>

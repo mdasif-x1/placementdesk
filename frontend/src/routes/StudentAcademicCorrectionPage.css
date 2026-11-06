@@ -85,12 +85,16 @@
   min-width: 0;
   padding: var(--space-6);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+[data-theme='dark'] .academic-correction__card {
+  border-width: 1px;
 }
 
 .academic-correction__card-header {
@@ -311,24 +315,33 @@
   gap: var(--space-2);
   padding: var(--space-2-5) var(--space-5);
   min-height: 40px;
-  background: var(--color-primary);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-md);
-  color: #fff;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .academic-correction__submit:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.academic-correction__submit:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .academic-correction__submit:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* 4. On-Demand History Section */
@@ -344,8 +357,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  min-height: 32px;
+  padding: 8px 14px;
+  min-height: 40px;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);

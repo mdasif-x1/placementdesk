@@ -29,10 +29,10 @@
 
 .tpo-dashboard__eyebrow {
   margin: 0 0 var(--space-1);
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -131,11 +131,15 @@
   justify-content: space-around;
   padding: var(--space-5) var(--space-6);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
   gap: var(--space-4);
+}
+
+[data-theme='dark'] .tpo-dashboard__overview-banner {
+  border-width: 1px;
 }
 
 .tpo-dashboard__overview-metric {
@@ -189,10 +193,14 @@
   flex-direction: column;
   padding: var(--space-5) var(--space-6);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+[data-theme='dark'] .tpo-dashboard__card {
+  border-width: 1px;
 }
 
 .tpo-dashboard__card:hover {
@@ -237,21 +245,24 @@
 }
 
 .tpo-dashboard__badge--success {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border);
+  font-weight: 700;
 }
 
 .tpo-dashboard__badge--warning {
-  background: var(--color-warning-light);
-  color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px dashed var(--color-border);
+  font-weight: 600;
 }
 
 .tpo-dashboard__badge--danger {
-  background: var(--color-danger-light);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  font-weight: 600;
 }
 
 .tpo-dashboard__badge--neutral {
@@ -318,23 +329,34 @@
   justify-content: space-between;
   width: 100%;
   min-height: 40px;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  padding: 8px 18px;
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
+  font-family: inherit;
   font-size: var(--font-size-sm);
   font-weight: 600;
+  line-height: 1.25;
   text-decoration: none;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .tpo-dashboard__action-link:hover {
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  border-color: var(--color-primary-border);
-  box-shadow: var(--shadow-sm);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow);
+  background: var(--btn-pill-hover-bg);
+  text-decoration: none;
+  color: var(--btn-pill-color);
+}
+
+.tpo-dashboard__action-link:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow);
 }
 
 .tpo-dashboard__action-link:focus-visible {

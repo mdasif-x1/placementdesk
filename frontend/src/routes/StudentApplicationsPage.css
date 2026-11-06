@@ -51,27 +51,35 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 38px;
-  padding: var(--space-2) var(--space-3-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
   flex-shrink: 0;
 }
 
 .student-apps__refresh-btn:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-apps__refresh-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .student-apps__refresh-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* 2. Feedback Alerts */
@@ -188,8 +196,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 5px 12px;
-  min-height: 32px;
+  padding: 8px 16px;
+  min-height: 40px;
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
@@ -318,19 +326,23 @@
 
 .student-apps__card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   transition: all var(--transition-fast);
 }
 
+[data-theme='dark'] .student-apps__card {
+  border-width: 1px;
+}
+
 .student-apps__card:hover {
   border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .student-apps__card-header {
@@ -393,27 +405,29 @@
 }
 
 .app-badge--submitted {
-  background: var(--color-info-light);
-  color: var(--color-info-text);
-  border: 1px solid var(--color-info-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
 }
 
 .app-badge--progress {
-  background: var(--color-info-light);
-  color: var(--color-info-text);
-  border: 1px solid var(--color-info-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  font-weight: 600;
 }
 
 .app-badge--selected {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border);
+  font-weight: 700;
 }
 
 .app-badge--rejected {
-  background: var(--color-danger-light);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  border: 1px dashed var(--color-border);
 }
 
 .app-badge--withdrawn {
@@ -429,9 +443,10 @@
 }
 
 .student-apps__badge--corrected {
-  background: var(--color-warning-light);
-  color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  font-weight: 600;
 }
 
 /* Meta Grid */
@@ -533,19 +548,26 @@
   gap: var(--space-2);
   min-height: 36px;
   padding: var(--space-1-5) var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  color: var(--color-text-primary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .student-apps__timeline-btn:hover {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-apps__timeline-btn:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .student-apps__withdraw-btn {
@@ -555,18 +577,26 @@
   gap: var(--space-1-5);
   min-height: 36px;
   padding: var(--space-1-5) var(--space-3);
-  background: var(--color-danger-light);
-  border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-xs);
   font-weight: 600;
-  color: var(--color-danger-text);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .student-apps__withdraw-btn:hover {
-  filter: brightness(0.95);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-apps__withdraw-btn:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 /* 6. Modals */
@@ -592,9 +622,9 @@
   width: min(100%, 640px);
   max-height: 90vh;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
+  box-shadow: var(--shadow-modal);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -621,15 +651,16 @@
 
 .student-apps__modal-eyebrow {
   margin: 0 0 2px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
 }
 
 .student-apps__modal-eyebrow--danger {
-  color: var(--color-danger);
+  color: var(--color-text-primary);
+  font-weight: 700;
 }
 
 .student-apps__modal-header h2 {
@@ -848,8 +879,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  min-height: 28px;
+  padding: 8px 14px;
+  min-height: 40px;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
@@ -954,51 +985,45 @@
 }
 
 .student-apps__modal-btn,
-.student-apps__btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2) var(--space-4);
-  min-height: 36px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-text-primary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.student-apps__modal-btn:hover,
-.student-apps__btn-secondary:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-}
-
+.student-apps__btn-secondary,
 .student-apps__btn-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-2) var(--space-4);
-  min-height: 36px;
-  background: var(--color-danger);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius-md);
+  min-height: 38px;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-sm);
   font-weight: 600;
-  color: #fff;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
+.student-apps__modal-btn:hover,
+.student-apps__btn-secondary:hover:not(:disabled),
 .student-apps__btn-danger:hover:not(:disabled) {
-  background: var(--color-danger-hover);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-apps__modal-btn:active,
+.student-apps__btn-secondary:active:not(:disabled),
+.student-apps__btn-danger:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .student-apps__btn-danger:disabled,
 .student-apps__btn-secondary:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* Withdrawal Dialog Elements */

@@ -222,12 +222,15 @@ export default function TpoApplicantsPage() {
             Back to Drive Management
           </Link>
           <div className="tpo-applicants__title-row">
-            <h1>
-              Applicants{' '}
-              {driveInfo?.companyName
-                ? `— ${driveInfo.companyName} (${driveInfo.driveTitle})`
-                : `— Drive #${driveId}`}
-            </h1>
+            <div>
+              <span className="tpo-applicants__eyebrow">Candidate Evaluation</span>
+              <h1>
+                Applicants{' '}
+                {driveInfo?.companyName
+                  ? `— ${driveInfo.companyName} (${driveInfo.driveTitle})`
+                  : `— Drive #${driveId}`}
+              </h1>
+            </div>
             <span className="tpo-applicants__count-badge">
               <Users size={14} aria-hidden="true" />
               {totalElements} applicant{totalElements === 1 ? '' : 's'}

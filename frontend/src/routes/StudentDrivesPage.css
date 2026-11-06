@@ -50,33 +50,43 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 38px;
-  padding: var(--space-2) var(--space-3-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .student-drives__secondary-button:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-drives__secondary-button:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 /* 2. Toolbar & Filters Card */
 .student-drives__toolbar-card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4) var(--space-5);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+[data-theme='dark'] .student-drives__toolbar-card {
+  border-width: 1px;
 }
 
 .student-drives__search {
@@ -107,8 +117,8 @@
 }
 
 .student-drives__search button {
-  min-height: 32px;
-  padding: 0 var(--space-3-5);
+  min-height: 40px;
+  padding: 0 var(--space-4);
   background: var(--color-primary);
   color: #fff;
   border: none;
@@ -202,20 +212,24 @@
 
 .student-drives__card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   min-width: 0;
 }
 
+[data-theme='dark'] .student-drives__card {
+  border-width: 1px;
+}
+
 .student-drives__card:hover {
   border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .student-drives__card-header {
@@ -357,44 +371,43 @@
   padding-top: var(--space-2);
 }
 
-.student-drives__btn--primary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-height: 34px;
-  padding: 0 var(--space-3-5);
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.student-drives__btn--primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
+.student-drives__btn--primary,
 .student-drives__btn--secondary {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
-  min-height: 34px;
-  padding: 0 var(--space-3);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
+.student-drives__btn--primary:hover:not(:disabled),
 .student-drives__btn--secondary:hover:not(:disabled) {
-  background: var(--color-surface-hover);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-drives__btn--primary:active:not(:disabled),
+.student-drives__btn--secondary:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
+}
+
+.student-drives__btn--primary:disabled,
+.student-drives__btn--secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* 7. Eligibility Results Banners */
@@ -539,26 +552,35 @@
 }
 
 .student-drives__pagination-btn {
-  min-height: 34px;
-  padding: 0 var(--space-3-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-size: var(--font-size-xs);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .student-drives__pagination-btn:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.student-drives__pagination-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .student-drives__pagination-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .student-drives__pagination-info {

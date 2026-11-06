@@ -135,8 +135,9 @@ export default function TpoFailedWorkQueuePage() {
   return (
     <div className="failed-work-page">
       {/* Header */}
-      <div className="failed-work-header">
+      <header className="failed-work-header">
         <div>
+          <span className="failed-work__eyebrow">Operations & Reliability</span>
           <h1>Scheduling Reliability & Failed-Work Review</h1>
           <p>Detect and repair operational discrepancies across interview sessions and schedules</p>
         </div>
@@ -179,7 +180,7 @@ export default function TpoFailedWorkQueuePage() {
             Refresh
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Alerts */}
       {error && (

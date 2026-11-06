@@ -597,6 +597,7 @@ export default function TpoDriveRoundsPage() {
         </div>
         <div className="tpo-rounds-title-row">
           <div>
+            <span className="tpo-rounds-eyebrow">Round Progression & Prerequisites</span>
             <h1>Ordered Rounds &amp; Prerequisites</h1>
             {drive && (
               <p className="tpo-rounds-subtitle">
@@ -1214,7 +1215,7 @@ export default function TpoDriveRoundsPage() {
                 <h3>
                   CSV Result Staging — Round {selectedRound.roundSequence}: {selectedRound.name}
                 </h3>
-                <span className="staging-subtitle" style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                <span className="staging-subtitle" style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
                   Upload candidate evaluation CSV into staging sandbox for validation
                 </span>
               </div>
@@ -1237,8 +1238,8 @@ export default function TpoDriveRoundsPage() {
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: '12px',
-                  background: 'var(--color-primary-subtle, #fdf8f9)',
-                  border: '1px solid var(--color-primary-border, #f2d1d9)',
+                  background: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)',
                   borderRadius: '8px',
                   padding: '12px 16px',
                   marginBottom: '18px',
@@ -1264,8 +1265,8 @@ export default function TpoDriveRoundsPage() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: '12px',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
                   borderRadius: '8px',
                   padding: '14px 16px',
                 }}
@@ -1494,7 +1495,7 @@ export default function TpoDriveRoundsPage() {
                             <tr
                               key={row.rowId || row.rowIndex}
                               style={{
-                                backgroundColor: row.valid ? 'inherit' : '#fff5f5',
+                                backgroundColor: row.valid ? 'inherit' : 'var(--color-surface-subtle)',
                               }}
                             >
                               <td>{row.rowIndex}</td>
@@ -1535,7 +1536,7 @@ export default function TpoDriveRoundsPage() {
               )}
             </div>
 
-            <div className="modal-actions" style={{ padding: '14px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="modal-actions" style={{ padding: '14px 24px', borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 className="tpo-rounds-btn secondary"

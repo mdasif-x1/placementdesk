@@ -6,7 +6,7 @@ import {
   AlertTriangle,
   Download,
   Clock,
-  Sparkles,
+  CircleDot,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -153,6 +153,7 @@ export default function StudentResumesPage() {
       {/* 1. Executive Header */}
       <header className="student-resumes__header">
         <div>
+          <span className="student-resumes__eyebrow">Document Portfolio</span>
           <h1>My Resumes</h1>
           <p>
             Upload and manage resume documents for drive applications.
@@ -282,7 +283,7 @@ export default function StudentResumesPage() {
                         disabled={processingId === resume.id}
                         onClick={() => handleSelectActive(resume.id)}
                       >
-                        <Sparkles size={14} aria-hidden="true" />
+                        <CircleDot size={14} aria-hidden="true" />
                         <span>
                           {processingId === resume.id
                             ? 'Updating…'

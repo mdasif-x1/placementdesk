@@ -1,32 +1,117 @@
 /* ==========================================================================
    LoginForm — Production Auth Card Styles
+   Light Mode: lightblue surface, beige inputs, black border/shadow (Reference 1)
+   Dark Mode: #171717 card, #252525 button, white text, red forgot hover (Reference 2)
+   Universal 3D Pill Button (Reference 3)
    ========================================================================== */
 
 .login-form {
   width: min(100%, 420px);
   margin: 0 auto;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-xl);
   padding: var(--space-8) var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   box-shadow: var(--shadow-lg);
+  box-sizing: border-box;
 }
 
-.login-form h2 {
+[data-theme='dark'] .login-form {
+  border-width: 1px;
+}
+
+.login-form__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin: 0 0 var(--space-1);
+}
+
+.login-form__header h2,
+.login-form h2 {
+  margin: 0;
   font-size: var(--font-size-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--color-text-primary);
 }
 
+/* 3D Tactile Theme Toggle in Login Header */
+.login-form__theme-toggle.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--radius-full, 9999px);
+  border: 2px solid #000000;
+  background: var(--btn-pill-bg, #f5f5dc);
+  color: var(--btn-pill-color, #323232);
+  box-shadow: 0 2px 0 #000000, 0 3px 4px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
+  flex-shrink: 0;
+}
+
+.login-form__theme-toggle.theme-switcher:hover {
+  transform: scale(0.96);
+  box-shadow: 0 1px 0 #000000, inset 0 2px 3px rgba(0, 0, 0, 0.2);
+  background: var(--btn-pill-hover-bg, #f5f5dc);
+  color: var(--color-text-primary);
+}
+
+.login-form__theme-toggle.theme-switcher:active {
+  transform: scale(0.92);
+  box-shadow: 0 0 0 #000000, inset 0 3px 5px rgba(0, 0, 0, 0.3);
+}
+
+.login-form__theme-toggle.theme-switcher:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.login-form__theme-toggle .theme-switcher__icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms ease;
+}
+
+.login-form__theme-toggle:hover .theme-switcher__icon-wrapper {
+  transform: rotate(20deg);
+}
+
+[data-theme='dark'] .login-form__theme-toggle.theme-switcher {
+  border: 2px solid #000000;
+  background: #252525;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #000000, 0 3px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+[data-theme='dark'] .login-form__theme-toggle.theme-switcher:hover {
+  background: #171717;
+  color: #ffffff;
+  box-shadow: 0 1px 0 #000000, inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='dark'] .login-form__theme-toggle.theme-switcher:active {
+  box-shadow: 0 0 0 #000000, inset 0 3px 6px rgba(0, 0, 0, 0.6);
+}
+
 .login-form__field {
   display: flex;
   flex-direction: column;
   gap: var(--space-1-5);
+  box-sizing: border-box;
 }
 
 .login-form__field label {
@@ -38,11 +123,11 @@
 .login-form__field input {
   box-sizing: border-box;
   padding: 10px 14px;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   min-height: 44px;
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-text-primary);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -54,12 +139,12 @@
 .login-form__field input:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-  border-color: var(--color-primary);
+  border-color: var(--color-input-focus-border);
 }
 
 .login-form__field input[aria-invalid="true"] {
-  border-color: var(--color-primary);
-  box-shadow: var(--focus-ring);
+  border-color: var(--color-danger);
+  box-shadow: var(--focus-ring-danger);
 }
 
 /* Password Input & Persistent Eye Visibility Toggle */
@@ -116,6 +201,16 @@
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
+.login-form .login-form__password-toggle::before,
+.login-form button.login-form__password-toggle::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: -6px;
+  right: -6px;
+}
+
 .login-form .login-form__password-toggle:hover:not(:disabled),
 .login-form button.login-form__password-toggle:hover:not(:disabled) {
   color: var(--color-text-primary);
@@ -126,7 +221,7 @@
 .login-form .login-form__password-toggle:focus-visible,
 .login-form button.login-form__password-toggle:focus-visible {
   outline: none;
-  color: var(--color-primary);
+  color: var(--color-text-primary);
   box-shadow: var(--focus-ring);
 }
 
@@ -153,38 +248,49 @@
 }
 
 .login-form__server-error {
-  background: var(--color-primary-light, #fbf2f4);
-  border: 1px solid var(--color-primary-border, #f2d1d9);
-  color: var(--color-primary, #590D2B);
+  background: var(--color-danger-light);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger-text);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-weight: 500;
   line-height: 1.4;
+  box-sizing: border-box;
 }
 
+/* Reference 3 Universal 3D Pill Button */
 .login-form__submit-btn,
-.login-form button:not(.login-form__password-toggle) {
+.login-form button:not(.login-form__password-toggle):not(.login-form__theme-toggle) {
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: var(--color-primary);
-  color: #ffffff;
-  border: 1px solid var(--color-primary-dark);
-  border-radius: var(--radius-md);
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
   min-height: 44px;
-  box-shadow: var(--shadow-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
 }
 
 .login-form__submit-btn:hover:not(:disabled),
-.login-form button:not(.login-form__password-toggle):hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  box-shadow: var(--shadow-md);
+.login-form button:not(.login-form__password-toggle):not(.login-form__theme-toggle):hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow);
+  background: var(--btn-pill-hover-bg);
+}
+
+.login-form__submit-btn:active:not(:disabled),
+.login-form button:not(.login-form__password-toggle):not(.login-form__theme-toggle):active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow);
 }
 
 .login-form__submit-btn:focus-visible,
@@ -197,8 +303,9 @@
 .login-form button:not(.login-form__password-toggle):disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
-
 
 .login-form__label-row {
   display: flex;
@@ -208,7 +315,7 @@
 
 .login-form__forgot-link {
   font-size: var(--font-size-xs);
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
   text-decoration: none;
   font-weight: 500;
   transition: color var(--transition-fast);
@@ -216,7 +323,12 @@
 
 .login-form__forgot-link:hover {
   text-decoration: underline;
-  color: var(--color-primary-hover);
+  color: var(--color-text-primary);
+}
+
+[data-theme='dark'] .login-form__forgot-link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
 }
 
 .login-form__footer {
@@ -227,13 +339,12 @@
 }
 
 .login-form__register-link {
-  color: var(--color-primary);
-  font-weight: 600;
-  text-decoration: none;
+  color: var(--color-text-primary);
+  font-weight: 700;
+  text-decoration: underline;
   transition: color var(--transition-fast);
 }
 
 .login-form__register-link:hover {
-  text-decoration: underline;
   color: var(--color-primary-hover);
 }

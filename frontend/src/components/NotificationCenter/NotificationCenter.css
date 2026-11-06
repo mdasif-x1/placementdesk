@@ -5,7 +5,7 @@
 .notification-center-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.45);
+  background-color: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(4px);
   z-index: 1000;
   display: flex;
@@ -76,8 +76,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   transition: all var(--transition-fast);
 }
 
@@ -212,21 +214,22 @@
 
 .tag-accepted,
 .tag-delivered {
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-  border: 1px solid var(--color-primary-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
 }
 
 .tag-read {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-subtle);
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
 }
 
 .tag-acknowledged {
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-  border: 1px solid var(--color-success-border);
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border);
+  font-weight: 600;
 }
 
 .notification-item-title {
@@ -269,29 +272,27 @@
   gap: 4px;
   font-size: 0.7rem;
   font-weight: 600;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
+  padding: 4px 10px;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
-.btn-mark-read:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
-}
-
-.btn-mark-ack {
-  border-color: var(--color-success-border);
-  background: var(--color-success-light);
-  color: var(--color-success-text);
-}
-
+.btn-mark-read:hover,
 .btn-mark-ack:hover {
-  background: var(--color-success-light);
-  filter: brightness(0.95);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.btn-mark-read:active,
+.btn-mark-ack:active {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .announcement-card {

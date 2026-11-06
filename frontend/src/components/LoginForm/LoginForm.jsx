@@ -4,7 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { loginUser } from '../../api/authApi';
 import './LoginForm.css';
 
-export default function LoginForm({ onLoginSuccess }) {
+export default function LoginForm({ onLoginSuccess, themeToggle = null }) {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -31,7 +31,10 @@ export default function LoginForm({ onLoginSuccess }) {
 
   return (
     <form className="login-form" onSubmit={handleSubmit} noValidate>
-      <h2>Login</h2>
+      <div className="login-form__header">
+        <h2>Login</h2>
+        {themeToggle}
+      </div>
 
       {error && (
         <div className="login-form__server-error" role="alert" id="login-error">

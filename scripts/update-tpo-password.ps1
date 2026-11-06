@@ -10,17 +10,25 @@
     - Never creates a new TPO or student account.
     - Never modifies accounts belonging to non-TPO roles or unapproved states.
     - Never exposes passwords in process history (Get-Process / command-line arguments) or logs.
+    - Prompts for password securely via Read-Host -AsSecureString with confirmation.
     - Runs in non-web CLI mode (web-application-type=none) and exits cleanly without hanging.
+    - Scopes credentials and wipes them from environment in a finally block.
 
 .PARAMETER Email
     Target TPO account email (e.g., tpo@college.edu). If omitted, the script prompts for it.
 
+.PARAMETER Environment
+    Target deployment environment: 'local' or 'prod' (default: 'prod').
+
 .PARAMETER Profile
-    Spring active profile(s) (default: "prod,update-tpo-password"). Use "local,update-tpo-password" for local testing.
+    Spring active profile(s) (default: derived from -Environment, e.g., "prod,update-tpo-password" or "local,update-tpo-password").
 
 .EXAMPLE
     .\scripts\update-tpo-password.ps1
-    # Prompts for target email and securely prompts for password via Read-Host -AsSecureString.
+    # Prompts for target email and securely prompts for password with confirmation via Read-Host -AsSecureString.
+
+.EXAMPLE
+    .\scripts\update-tpo-password.ps1 -Email "tpo@college.edu" -Environment local
 
 .EXAMPLE
     .\scripts\update-tpo-password.ps1 -Email "tpo@college.edu" -Profile "local,update-tpo-password"
@@ -29,13 +37,23 @@
 [CmdletBinding()]
 param(
     [string]$Email = "",
-    [string]$Profile = "prod,update-tpo-password"
+    [ValidateSet("local", "prod", "")]
+    [string]$Environment = "",
+    [string]$Profile = ""
 )
 
 $ErrorActionPreference = "Stop"
 
+if ([string]::IsNullOrWhiteSpace($Profile)) {
+    if ($Environment -eq "local") {
+        $Profile = "local,update-tpo-password"
+    } else {
+        $Profile = "prod,update-tpo-password"
+    }
+}
+
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host " PlacementDesk — Secure TPO Password Manager" -ForegroundColor Cyan
+Write-Host " PlacementDesk - Secure TPO Password Manager" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Resolve Target Email
@@ -49,19 +67,46 @@ if ($NormalizedEmail -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') {
     exit 1
 }
 
+# Safeguard check for production environment variables
+if ($Profile -like "*prod*") {
+    if ([string]::IsNullOrWhiteSpace($env:SPRING_DATASOURCE_URL) -and [string]::IsNullOrWhiteSpace($env:PLACEMENTDESK_DB_URL)) {
+        Write-Error "SPRING_DATASOURCE_URL is not set in this session. Running with production profile requires production database connection variables to prevent accidental fallback to localhost. Aborting."
+        exit 1
+    }
+    if ([string]::IsNullOrWhiteSpace($env:SPRING_DATASOURCE_USERNAME) -and [string]::IsNullOrWhiteSpace($env:PLACEMENTDESK_DB_USERNAME)) {
+        Write-Error "SPRING_DATASOURCE_USERNAME is not set in this session. Aborting production password update."
+        exit 1
+    }
+    if ([string]::IsNullOrWhiteSpace($env:SPRING_DATASOURCE_PASSWORD) -and [string]::IsNullOrWhiteSpace($env:DB_PASSWORD)) {
+        Write-Error "SPRING_DATASOURCE_PASSWORD is not set in this session. Aborting production password update."
+        exit 1
+    }
+}
+
 # 2. Prompt for Password via SecureString (Prevents process command-line argument leakage)
 $SecurePassword = Read-Host -AsSecureString "Enter New TPO Password (minimum 12 characters)"
-$BSTR = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($SecurePassword)
-$PlainPassword = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($BSTR)
-
-# Immediately free unmanaged BSTR memory
-[System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($BSTR)
+$BSTR1 = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($SecurePassword)
+$PlainPassword = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($BSTR1)
+[System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($BSTR1)
 
 if ($null -eq $PlainPassword -or $PlainPassword.Length -lt 12) {
     $PlainPassword = $null
     Write-Error "Password must contain at least 12 characters. Aborting update."
     exit 1
 }
+
+$ConfirmPassword = Read-Host -AsSecureString "Confirm New TPO Password"
+$BSTR2 = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($ConfirmPassword)
+$PlainConfirm = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($BSTR2)
+[System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($BSTR2)
+
+if ($PlainPassword -ne $PlainConfirm) {
+    $PlainPassword = $null
+    $PlainConfirm = $null
+    Write-Error "Passwords do not match. Aborting update."
+    exit 1
+}
+$PlainConfirm = $null
 
 Write-Host "Applying credential update for existing approved TPO: $NormalizedEmail" -ForegroundColor Yellow
 Write-Host "Spring Profiles: $Profile" -ForegroundColor Gray

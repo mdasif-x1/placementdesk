@@ -1,6 +1,7 @@
 /* ==========================================================================
    BrandLogo — PlacementDesk Unified Brand Identity Component
-   Burgundy / Wine Design System with High-DPI Vector Symbol Mark
+   Light Mode: #323232 text, #666 tag, black badge (Reference 1)
+   Dark Mode: white text, #d3d3d3 tag, #252525 badge (Reference 2)
    ========================================================================== */
 
 .brand-logo {
@@ -22,10 +23,11 @@
   justify-content: center;
   flex-shrink: 0;
   border-radius: var(--radius-sm, 6px);
-  background: var(--gradient-brand, #590D2B);
-  box-shadow: 0 1px 2px rgba(53, 10, 32, 0.16);
+  background: var(--gradient-brand, #000000);
+  box-shadow: var(--shadow-xs);
   position: relative;
   overflow: hidden;
+  border: 1px solid #000000;
 }
 
 .brand-logo__svg {
@@ -104,11 +106,11 @@
 }
 
 .brand-logo__title-main {
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text-primary, #323232);
 }
 
 .brand-logo__title-accent {
-  color: var(--color-primary, #590D2B);
+  color: var(--color-text-primary, #323232);
   margin-left: 0.5px;
 }
 
@@ -116,7 +118,7 @@
 .brand-logo__tag {
   font-size: 0.625rem;
   font-weight: 600;
-  color: var(--color-primary, #590D2B);
+  color: var(--color-text-secondary, #666666);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   line-height: 1.1;
@@ -131,11 +133,16 @@
 
 /* Dark Theme Fine-Tuning */
 [data-theme='dark'] .brand-logo__badge {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(200, 95, 129, 0.25);
+  background: #252525;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  border: 1px solid #3e3e3e;
 }
 
-[data-theme='dark'] .brand-logo__title-accent,
+[data-theme='dark'] .brand-logo__title-main,
+[data-theme='dark'] .brand-logo__title-accent {
+  color: #ffffff;
+}
+
 [data-theme='dark'] .brand-logo__tag {
-  color: var(--color-primary, #c85f81);
+  color: #d3d3d3;
 }

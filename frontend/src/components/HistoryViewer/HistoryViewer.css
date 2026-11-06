@@ -27,27 +27,32 @@
   gap: var(--space-2);
   padding: 6px 14px;
   font-size: var(--font-size-xs);
-  font-weight: 500;
-  color: var(--color-primary);
-  background-color: var(--color-primary-light);
-  border: 1px solid var(--color-primary-border);
-  border-radius: var(--radius-md);
+  font-weight: 600;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
   min-height: 36px;
   white-space: nowrap;
 }
 
 .history-viewer-toggle:hover:not(:disabled) {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
+}
+
+.history-viewer-toggle:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .history-viewer-toggle.active {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
 }
 
 .history-viewer-toggle:focus-visible {
@@ -135,8 +140,8 @@
 }
 
 .history-viewer--inline .history-viewer-toggle {
-  padding: 4px 10px;
+  padding: 8px 14px;
   font-size: 0.75rem;
-  min-height: 28px;
+  min-height: 40px;
 }
 

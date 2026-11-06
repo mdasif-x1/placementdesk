@@ -103,6 +103,7 @@ export default function Dashboard({ initialSummary = null }) {
       {/* 1. Header & Identity Section */}
       <header className="student-dashboard__header">
         <div className="student-dashboard__identity-block">
+          <span className="student-dashboard__eyebrow">Candidate Portal</span>
           <h1>Candidate Dashboard</h1>
           <p className="student-dashboard__subtitle">
             Welcome back, {candidateName}.

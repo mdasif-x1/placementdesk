@@ -340,8 +340,9 @@ export default function TpoOffersPage() {
   return (
     <div className="tpo-offers-page">
       {/* Page Header */}
-      <div className="tpo-offers-header">
+      <header className="tpo-offers-header">
         <div>
+          <span className="tpo-offers-eyebrow">Placement Outcomes</span>
           <h1 className="tpo-offers-title">
             <Award className="header-icon" /> Placement Offer Management
           </h1>
@@ -361,7 +362,7 @@ export default function TpoOffersPage() {
             <span>Refresh</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Success / Error Alerts */}
       {successMessage && (

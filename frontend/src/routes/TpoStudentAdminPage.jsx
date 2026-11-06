@@ -167,8 +167,9 @@ export default function TpoStudentAdminPage() {
 
   return (
     <section className="student-admin">
-      <div className="student-admin__header">
+      <header className="student-admin__header">
         <div>
+          <span className="student-admin__eyebrow">Student Administration</span>
           <h1>Student Accounts</h1>
           <p className="student-admin__description">
             Review student registrations and manage account activation states.
@@ -183,7 +184,7 @@ export default function TpoStudentAdminPage() {
         >
           {loading ? 'Refreshing...' : 'Refresh'}
         </button>
-      </div>
+      </header>
 
       <div
         className="student-admin__filters"

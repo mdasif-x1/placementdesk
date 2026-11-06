@@ -1093,6 +1093,7 @@ export default function TpoSchedulingPage() {
 
         <div className="tpo-scheduling-title-row">
           <div className="tpo-scheduling-title-group">
+            <span className="tpo-scheduling-eyebrow">Interview Logistics</span>
             <h1>Interview Scheduling Resources</h1>
             <p className="tpo-scheduling-subtitle">
               Manage interview rooms, panel rosters, interviewer assignments, and calendar availability.
@@ -1425,7 +1426,7 @@ export default function TpoSchedulingPage() {
                 <tbody>
                   {rooms.map((room) => (
                     <tr key={room.id} className={!room.isActive ? 'inactive' : ''}>
-                      <td style={{ fontWeight: 600, color: '#0f172a' }}>{room.name}</td>
+                      <td style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{room.name}</td>
                       <td>{room.building || '—'}</td>
                       <td>{room.locationDetail || '—'}</td>
                       <td>{room.capacity} {room.capacity === 1 ? 'interview' : 'interviews'}</td>
@@ -1468,10 +1469,10 @@ export default function TpoSchedulingPage() {
       {activeTab === 'availability' && (
         <section>
           {/* Member Selector Bar */}
-          <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '20px' }}>
+          <div style={{ background: 'var(--color-surface)', padding: '16px', borderRadius: '8px', border: '1px solid var(--color-border)', marginBottom: '20px' }}>
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
                   Select Interview Panel
                 </label>
                 <select
@@ -1495,7 +1496,7 @@ export default function TpoSchedulingPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
                   Select Interviewer
                 </label>
                 <select
@@ -1585,8 +1586,8 @@ export default function TpoSchedulingPage() {
                 <tbody>
                   {availabilitySlots.map((slot) => (
                     <tr key={slot.id} className={!slot.isActive ? 'inactive' : ''}>
-                      <td style={{ fontWeight: 600, color: '#0f172a' }}>{formatDateTime(slot.startTime)}</td>
-                      <td style={{ fontWeight: 600, color: '#0f172a' }}>{formatDateTime(slot.endTime)}</td>
+                      <td style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{formatDateTime(slot.startTime)}</td>
+                      <td style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{formatDateTime(slot.endTime)}</td>
                       <td>
                         <span className={`tpo-badge ${slot.isActive ? 'active' : 'inactive'}`}>
                           {slot.isActive ? 'Active' : 'Disabled'}
@@ -1620,7 +1621,7 @@ export default function TpoSchedulingPage() {
           <div className="tpo-resource-filter-card" style={{ marginBottom: '24px' }}>
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
                   Select Drive *
                 </label>
                 <select
@@ -1639,7 +1640,7 @@ export default function TpoSchedulingPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '4px' }}>
                   Select Round *
                 </label>
                 <select
@@ -1755,26 +1756,26 @@ export default function TpoSchedulingPage() {
                         {proposals.map((prop) => (
                           <tr key={prop.id}>
                             <td>
-                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{prop.studentName || prop.studentEmail}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                              <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{prop.studentName || prop.studentEmail}</div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                                 {prop.studentRollNumber ? `Roll: ${prop.studentRollNumber} • ` : ''}{prop.studentEmail}
                               </div>
                             </td>
                             <td>
                               <div style={{ fontWeight: 600 }}>{prop.roomName}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{prop.roomBuilding}</div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>{prop.roomBuilding}</div>
                             </td>
                             <td>
                               <div style={{ fontWeight: 600 }}>{prop.panelName}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                                 {prop.panelMemberName ? `${prop.panelMemberName}` : 'Entire Panel'}
                               </div>
                             </td>
                             <td>
-                              <div style={{ fontWeight: 500, color: '#1e293b' }}>
+                              <div style={{ fontWeight: 500, color: 'var(--color-text-primary)' }}>
                                 {formatDateTime(prop.startTime)}
                               </div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                                 to {formatDateTime(prop.endTime)}
                               </div>
                             </td>
@@ -1816,8 +1817,8 @@ export default function TpoSchedulingPage() {
               <div style={{ marginBottom: '32px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a' }}>Candidate Scheduling Queue</h3>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '0.8125rem', color: '#64748b' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--color-text-primary)' }}>Candidate Scheduling Queue</h3>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
                       Qualified applicants for this round. Unscheduled candidates can be manually allocated or deterministically scheduled.
                     </p>
                   </div>
@@ -1851,8 +1852,8 @@ export default function TpoSchedulingPage() {
                           <tr key={item.studentId}>
                             <td style={{ fontWeight: 600 }}>{item.rollNumber || '—'}</td>
                             <td>
-                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.fullName || item.email}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{item.email}</div>
+                              <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{item.fullName || item.email}</div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>{item.email}</div>
                             </td>
                             <td>{item.branch || '—'}</td>
                             <td>
@@ -1869,10 +1870,10 @@ export default function TpoSchedulingPage() {
                               {item.isAllocated && item.startTime ? (
                                 <div style={{ fontSize: '0.8125rem' }}>
                                   <strong>{formatDateTime(item.startTime)}</strong>
-                                  <div style={{ color: '#64748b' }}>{item.roomName} • {item.panelName}</div>
+                                  <div style={{ color: 'var(--color-text-secondary)' }}>{item.roomName} • {item.panelName}</div>
                                 </div>
                               ) : (
-                                <span style={{ color: '#94a3b8' }}>Unscheduled</span>
+                                <span style={{ color: 'var(--color-text-muted)' }}>Unscheduled</span>
                               )}
                             </td>
                             <td style={{ textAlign: 'right' }}>
@@ -1900,7 +1901,7 @@ export default function TpoSchedulingPage() {
               <div style={{ marginBottom: '24px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a' }}>Interview Allocations</h3>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--color-text-primary)' }}>Interview Allocations</h3>
                     {allocations.some((a) => a.isPublished) ? (
                       <span className="tpo-badge active">
                         Published (Version {Math.max(...allocations.map((a) => a.scheduleVersion || 1))})
@@ -1962,28 +1963,28 @@ export default function TpoSchedulingPage() {
                         {allocations.map((alloc) => (
                           <tr key={alloc.id} className={alloc.status === 'CANCELLED' ? 'inactive' : ''}>
                             <td>
-                              <div style={{ fontWeight: 600, color: '#0f172a' }}>{alloc.studentName || alloc.studentEmail}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                              <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{alloc.studentName || alloc.studentEmail}</div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                                 {alloc.studentRollNumber ? `Roll: ${alloc.studentRollNumber} • ` : ''}{alloc.studentEmail}
                               </div>
                             </td>
                             <td>
                               <div style={{ fontWeight: 600 }}>{alloc.roomName}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                                 {alloc.roomBuilding}{alloc.roomCapacity ? ` (Cap: ${alloc.roomCapacity})` : ''}
                               </div>
                             </td>
                             <td>
                               <div style={{ fontWeight: 600 }}>{alloc.panelName}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                                 {alloc.panelMemberName ? `${alloc.panelMemberName} (${alloc.panelMemberEmail})` : 'Entire Panel'}
                               </div>
                             </td>
                             <td>
-                              <div style={{ fontWeight: 500, color: '#1e293b' }}>
+                              <div style={{ fontWeight: 500, color: 'var(--color-text-primary)' }}>
                                 {formatDateTime(alloc.startTime)}
                               </div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                                 to {formatDateTime(alloc.endTime)}
                               </div>
                             </td>
@@ -1993,7 +1994,7 @@ export default function TpoSchedulingPage() {
                                   v{alloc.scheduleVersion || 1} • {alloc.isPublished ? 'Published' : 'Draft'}
                                 </span>
                               </div>
-                              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>
+                              <div style={{ fontSize: '0.7rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                                 {alloc.generatedBy === 'SYSTEM_PROPOSAL' ? 'System Proposal' : 'Manual'}
                               </div>
                               {alloc.rescheduledAt && (
@@ -2012,7 +2013,7 @@ export default function TpoSchedulingPage() {
                                   Pending Ack
                                 </span>
                               ) : (
-                                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>—</span>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>—</span>
                               )}
                             </td>
                             <td>
@@ -2057,7 +2058,7 @@ export default function TpoSchedulingPage() {
                                   </>
                                 )}
                                 {alloc.status === 'CANCELLED' && (
-                                  <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
+                                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontStyle: 'italic' }}>
                                     Cancelled {alloc.cancellationReason ? `(${alloc.cancellationReason})` : ''}
                                   </span>
                                 )}
@@ -2619,7 +2620,7 @@ export default function TpoSchedulingPage() {
               </button>
             </div>
 
-            <p style={{ margin: '8px 24px 16px 24px', fontSize: '0.875rem', color: '#64748b' }}>
+            <p style={{ margin: '8px 24px 16px 24px', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
               The deterministic algorithm sorts candidates by roll number, matches them to earliest interviewer availability slots, and allocates available rooms without resource collisions.
             </p>
 
@@ -2698,8 +2699,8 @@ export default function TpoSchedulingPage() {
                           alignItems: 'center',
                           gap: '8px',
                           padding: '6px 10px',
-                          background: checked ? '#eff6ff' : '#f8fafc',
-                          border: checked ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                          background: checked ? 'var(--color-input-bg)' : 'var(--color-surface)',
+                          border: checked ? '1px solid var(--color-input-focus-border)' : '1px solid var(--color-border)',
                           borderRadius: '6px',
                           cursor: 'pointer',
                           fontSize: '0.85rem',
@@ -2740,8 +2741,8 @@ export default function TpoSchedulingPage() {
                           alignItems: 'center',
                           gap: '8px',
                           padding: '6px 10px',
-                          background: checked ? '#eff6ff' : '#f8fafc',
-                          border: checked ? '1px solid #bfdbfe' : '1px solid #e2e8f0',
+                          background: checked ? 'var(--color-input-bg)' : 'var(--color-surface)',
+                          border: checked ? '1px solid var(--color-input-focus-border)' : '1px solid var(--color-border)',
                           borderRadius: '6px',
                           cursor: 'pointer',
                           fontSize: '0.85rem',
@@ -2805,7 +2806,7 @@ export default function TpoSchedulingPage() {
             </div>
             <form onSubmit={handleConfirmRejectProposal}>
               <div className="tpo-form-group">
-                <p style={{ margin: '0 0 12px 0', fontSize: '0.875rem', color: '#475569' }}>
+                <p style={{ margin: '0 0 12px 0', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
                   Are you sure you want to reject the proposed interview for <strong>{rejectModal.studentName}</strong>?
                 </p>
                 <label htmlFor="reject-reason">Reason for Rejection</label>
@@ -2856,7 +2857,7 @@ export default function TpoSchedulingPage() {
             </div>
             <form onSubmit={handlePublishSchedule}>
               <div className="tpo-modal-body">
-                <p style={{ margin: '0 0 12px 0', fontSize: '0.875rem', color: '#334155' }}>
+                <p style={{ margin: '0 0 12px 0', fontSize: '0.875rem', color: 'var(--color-text-primary)' }}>
                   You are publishing the schedule for <strong>Round {roundsForDrive.find((r) => String(r.id) === String(allocationRoundId))?.name || 'Round'}</strong>.
                 </p>
 
@@ -2929,7 +2930,7 @@ export default function TpoSchedulingPage() {
             </div>
             <div className="tpo-modal-body">
               {loadingVersions ? (
-                <div style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                <div style={{ textAlign: 'center', padding: '24px', color: 'var(--color-text-secondary)' }}>
                   Loading schedule versions...
                 </div>
               ) : publishedVersions.length === 0 ? (
@@ -2956,9 +2957,9 @@ export default function TpoSchedulingPage() {
                             <span className="tpo-badge active">v{v.scheduleVersion}</span>
                           </td>
                           <td style={{ fontSize: '0.85rem' }}>{formatDateTime(v.publishedAt)}</td>
-                          <td style={{ fontSize: '0.85rem', color: '#334155' }}>{v.publishedByEmail}</td>
+                          <td style={{ fontSize: '0.85rem', color: 'var(--color-text-primary)' }}>{v.publishedByEmail}</td>
                           <td style={{ fontWeight: 600 }}>{v.totalAllocations}</td>
-                          <td style={{ fontSize: '0.85rem', color: '#64748b' }}>{v.notes || '—'}</td>
+                          <td style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>{v.notes || '—'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -2995,14 +2996,14 @@ export default function TpoSchedulingPage() {
             </div>
             <form onSubmit={handleSaveReschedule}>
               <div className="tpo-modal-body">
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', marginBottom: '16px' }}>
-                  <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '8px', padding: '12px', marginBottom: '16px' }}>
+                  <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
                     {rescheduleModal.allocation.studentName || rescheduleModal.allocation.studentEmail}
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                     Current Slot: {formatDateTime(rescheduleModal.allocation.startTime)} to {formatDateTime(rescheduleModal.allocation.endTime)}
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
                     Current Venue: {rescheduleModal.allocation.roomName} • Panel: {rescheduleModal.allocation.panelName}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--color-warning-text)', marginTop: '4px', fontWeight: 500 }}>
@@ -3122,7 +3123,7 @@ export default function TpoSchedulingPage() {
                     onChange={(e) => setRescheduleModal({ ...rescheduleModal, reason: e.target.value })}
                     required
                   />
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                     Reason is logged in the permanent audit history and shown to the candidate.
                   </div>
                 </div>
@@ -3239,7 +3240,7 @@ export default function TpoSchedulingPage() {
             <div className="tpo-modal-header">
               <div>
                 <h2>Audit &amp; Change History Timeline</h2>
-                <div style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                   Candidate: <strong>{historyModal.allocation.studentName || historyModal.allocation.studentEmail}</strong> • Round {historyModal.allocation.roundName}
                 </div>
               </div>
@@ -3253,7 +3254,7 @@ export default function TpoSchedulingPage() {
             </div>
             <div className="tpo-modal-body">
               {historyModal.loading ? (
-                <div style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+                <div style={{ textAlign: 'center', padding: '24px', color: 'var(--color-text-secondary)' }}>
                   Loading history timeline...
                 </div>
               ) : historyModal.error ? (
@@ -3264,7 +3265,7 @@ export default function TpoSchedulingPage() {
                   <p>No changes or actions have been logged for this allocation yet.</p>
                 </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', borderLeft: '2px solid #e2e8f0', paddingLeft: '16px', marginLeft: '6px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', borderLeft: '2px solid var(--color-border)', paddingLeft: '16px', marginLeft: '6px' }}>
                   {historyModal.history.map((h) => (
                     <div key={h.id} style={{ position: 'relative' }}>
                       <div
@@ -3284,18 +3285,18 @@ export default function TpoSchedulingPage() {
                           border: '2px solid var(--color-surface)',
                         }}
                       />
-                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 14px' }}>
+                      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: '8px', padding: '12px 14px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
                           <span className={`tpo-badge ${h.actionType === 'PUBLISHED' ? 'active' : h.actionType === 'RESCHEDULED' ? 'warning' : 'inactive'}`}>
                             {h.actionType} (v{h.scheduleVersion})
                           </span>
-                          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
                             {formatDateTime(h.createdAt)}
                           </span>
                         </div>
 
                         {h.actionType === 'RESCHEDULED' && (
-                          <div style={{ fontSize: '0.8125rem', margin: '6px 0', color: '#334155' }}>
+                          <div style={{ fontSize: '0.8125rem', margin: '6px 0', color: 'var(--color-text-primary)' }}>
                             <div>
                               <strong>Previous Slot:</strong> {formatDateTime(h.previousStartTime)} to {formatDateTime(h.previousEndTime)} in {h.previousRoomName || 'Room'}
                               {h.previousMemberName ? ` (${h.previousMemberName})` : ''}
@@ -3308,18 +3309,18 @@ export default function TpoSchedulingPage() {
                         )}
 
                         {h.actionType === 'CANCELLED' && h.previousStartTime && (
-                          <div style={{ fontSize: '0.8125rem', margin: '6px 0', color: '#334155' }}>
+                          <div style={{ fontSize: '0.8125rem', margin: '6px 0', color: 'var(--color-text-primary)' }}>
                             <strong>Cancelled Slot:</strong> {formatDateTime(h.previousStartTime)} in {h.previousRoomName}
                           </div>
                         )}
 
                         {h.reason && (
-                          <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: '4px' }}>
+                          <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
                             <strong>Reason:</strong> {h.reason}
                           </div>
                         )}
 
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '6px' }}>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '6px' }}>
                           Actor: <strong>{h.actorEmail}</strong>
                         </div>
                       </div>
@@ -3383,7 +3384,7 @@ export default function TpoSchedulingPage() {
                 <button
                   type="button"
                   className="tpo-btn primary"
-                  style={proposalsConfirm.isDestructive ? { background: 'var(--color-danger)', borderColor: 'var(--color-danger)', color: '#fff' } : {}}
+                  style={proposalsConfirm.isDestructive ? { background: 'var(--color-danger)', borderColor: 'var(--color-danger)', color: 'var(--color-on-primary, #ffffff)' } : {}}
                   onClick={executeProposalsConfirm}
                 >
                   {proposalsConfirm.confirmLabel}

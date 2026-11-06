@@ -15,9 +15,9 @@
   min-width: 0;
   padding: var(--space-6);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .tpo-company-page__header {
@@ -29,10 +29,10 @@
 
 .tpo-company-page__eyebrow {
   margin: 0 0 var(--space-1);
-  color: var(--color-primary);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -79,9 +79,9 @@
   min-width: 0;
   min-height: 42px;
   padding: 10px 14px;
-  border: 1px solid var(--color-border-strong);
+  border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-input-bg);
   color: var(--color-text-primary);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -106,43 +106,32 @@
 .tpo-company-page__edit,
 .tpo-company-form__actions button {
   min-height: 40px;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  background: var(--btn-pill-bg) !important;
+  color: var(--btn-pill-color) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary-dark);
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #fff;
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: all var(--transition-fast);
-}
-
-.tpo-company-page__refresh {
-  flex: 0 0 auto;
-  background: var(--color-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
-}
-
-.tpo-company-form__actions .tpo-company-form__cancel {
-  background: var(--color-surface);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-secondary);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
 .tpo-company-page__refresh:hover:not(:disabled),
-.tpo-company-form__actions .tpo-company-form__cancel:hover {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-primary);
+.tpo-company-page__edit:hover:not(:disabled),
+.tpo-company-form__actions button:hover:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg) !important;
 }
 
-.tpo-company-page__edit:hover,
-.tpo-company-form__actions button:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  box-shadow: var(--shadow-sm);
+.tpo-company-page__refresh:active:not(:disabled),
+.tpo-company-page__edit:active:not(:disabled),
+.tpo-company-form__actions button:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .tpo-company-page button:focus-visible,
@@ -152,8 +141,10 @@
 }
 
 .tpo-company-page button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .tpo-company-page__error,

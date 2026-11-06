@@ -252,6 +252,7 @@ export default function StudentDrivesPage() {
       {/* 1. Page Header */}
       <header className="student-drives__header">
         <div>
+          <span className="student-drives__eyebrow">Campus Recruitment</span>
           <h1>Available Drives</h1>
           <p>
             Active recruitment drives and eligibility criteria.
