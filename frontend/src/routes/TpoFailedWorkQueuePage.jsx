@@ -37,6 +37,7 @@ export default function TpoFailedWorkQueuePage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalElements, setTotalElements] = useState(0);
   const [staleThresholdMinutes, setStaleThresholdMinutes] = useState(90);
+  const [expandedHistoryId, setExpandedHistoryId] = useState(null);
 
   // Scan summary stats
   const [scanSummary, setScanSummary] = useState(null);

@@ -11,6 +11,7 @@ import {
   publishRoundResults,
   fetchRoundPreview,
   fetchTpoDriveDraft,
+  fetchTpoLifecycleDrives,
   uploadRoundResultsCsv,
   getRoundResultsCsvTemplateUrl,
   fetchStagingBatches,
@@ -117,8 +118,21 @@ export default function TpoDriveRoundsPage() {
   const loadDriveDetails = useCallback(async () => {
     try {
       setLoadingDrive(true);
-      const data = await fetchTpoDriveDraft(driveId);
-      setDrive(data);
+      try {
+        const data = await fetchTpoDriveDraft(driveId);
+        setDrive(data);
+      } catch (draftErr) {
+        // If not in draft state, fetch from lifecycle drives
+        const lifecycleData = await fetchTpoLifecycleDrives({ size: 100 });
+        const matchingDrive = (lifecycleData?.content || []).find(
+          (d) => String(d.id) === String(driveId)
+        );
+        if (matchingDrive) {
+          setDrive(matchingDrive);
+        } else {
+          throw draftErr;
+        }
+      }
     } catch (err) {
       setError(err.message || 'Failed to load drive details');
     } finally {
@@ -605,7 +619,7 @@ export default function TpoDriveRoundsPage() {
               </p>
             )}
           </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div className="tpo-rounds-header-actions">
             <Link
               to={`/tpo/scheduling?driveId=${driveId}${selectedRound ? `&roundId=${selectedRound.id}` : ''}`}
               className="tpo-rounds-btn secondary"
@@ -1414,7 +1428,7 @@ export default function TpoDriveRoundsPage() {
                               onClick={handlePublishStagedResults}
                               disabled={publishingBatch}
                             >
-                              {publishingBatch ? 'Publishing...' : 'Yes, Publish Live'}
+                              {publishingBatch ? 'Publishing...' : 'Publish Live'}
                             </button>
                             <button
                               type="button"

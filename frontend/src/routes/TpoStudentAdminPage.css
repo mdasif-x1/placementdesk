@@ -3,8 +3,12 @@
    ========================================================================== */
 
 .student-admin {
-  max-width: 1400px;
+  width: min(100%, 1240px);
+  min-width: 0;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
 }
 
 .student-admin__header {
@@ -12,7 +16,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-6);
+  margin-bottom: 0;
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
@@ -371,6 +375,37 @@
   background: var(--color-primary-light);
 }
 
+.student-admin__details-dialog {
+  width: min(100%, 780px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+
+.student-admin__details-dialog .student-admin__details-header {
+  flex-shrink: 0;
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.student-admin__details-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 .student-admin__details {
   display: grid;
   gap: var(--space-5);
@@ -471,13 +506,111 @@
   font-weight: 500;
 }
 
+.student-admin__resume-active-card {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.student-admin__resume-active-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+}
+
+.student-admin__resume-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  background: var(--color-success-bg, rgba(22, 163, 74, 0.12));
+  color: var(--color-success, #16a34a);
+  border: 1px solid var(--color-success-border, rgba(22, 163, 74, 0.25));
+}
+
+.student-admin__resume-sep {
+  color: var(--color-text-muted);
+}
+
+.student-admin__resume-filename {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.student-admin__resume-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.student-admin__resume-empty {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  font-style: italic;
+  margin: 0;
+}
+
+.student-admin__resume-history-section {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-border-subtle);
+}
+
+.student-admin__resume-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+
+.student-admin__resume-history-title {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+
 .student-admin__resume-list {
   display: grid;
   gap: var(--space-2);
-  padding-left: var(--space-4);
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+
+.student-admin__resume-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
+}
+
+.student-admin__resume-ver {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.student-admin__resume-date {
+  color: var(--color-text-muted);
 }
 
 .student-admin__pagination {

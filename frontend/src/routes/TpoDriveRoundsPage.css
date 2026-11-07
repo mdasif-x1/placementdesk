@@ -4,7 +4,8 @@
 
 .tpo-rounds-page {
   padding: var(--space-6);
-  max-width: 1400px;
+  width: min(100%, 1240px);
+  min-width: 0;
   margin: 0 auto;
   min-height: calc(100vh - 4rem);
 }
@@ -43,6 +44,13 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.tpo-rounds-header-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
   flex-wrap: wrap;
 }
 
@@ -818,6 +826,19 @@
 
   .tpo-rounds-title-row h1 {
     font-size: var(--font-size-xl);
+  }
+
+  .tpo-rounds-header-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: var(--space-2);
+  }
+
+  .tpo-rounds-header-actions .tpo-rounds-btn,
+  .tpo-rounds-header-actions a {
+    width: 100%;
+    justify-content: center;
   }
 
   .tpo-rounds-btn.primary {

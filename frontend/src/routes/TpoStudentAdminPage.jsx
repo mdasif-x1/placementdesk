@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { History } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { History, X } from 'lucide-react';
+import useModalFocus from '../hooks/useModalFocus';
 import {
   approveStudent,
   deactivateStudent,
@@ -46,6 +47,21 @@ export default function TpoStudentAdminPage() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [showResumeHistory, setShowResumeHistory] = useState(false);
   const [detailsError, setDetailsError] = useState('');
+
+  const detailsModalRef = useRef(null);
+  const actionModalRef = useRef(null);
+
+  useModalFocus({
+    isOpen: Boolean(studentDetails),
+    onClose: closeStudentDetails,
+    modalRef: detailsModalRef,
+  });
+
+  useModalFocus({
+    isOpen: Boolean(selectedAction),
+    onClose: closeActionModal,
+    modalRef: actionModalRef,
+  });
 
   const loadStudents = useCallback(async () => {
     setLoading(true);
@@ -308,292 +324,321 @@ export default function TpoStudentAdminPage() {
       </div>
 
       {studentDetails && (
-        <section className="student-admin__details" aria-labelledby="student-details-title">
-          <div className="student-admin__details-header">
-            <div>
-              <p className="student-admin__eyebrow">Student record</p>
-              <h2 id="student-details-title">
-                {studentDetails.account.fullName}
-              </h2>
-              <p>{studentDetails.account.email}</p>
-            </div>
-
-            <button
-              type="button"
-              className="student-admin__refresh"
-              onClick={closeStudentDetails}
-            >
-              Close details
-            </button>
-          </div>
-
-          {detailsLoading && (
-            <p className="student-admin__message" role="status">
-              Loading student details...
-            </p>
-          )}
-
-          {detailsError && (
-            <div className="student-admin__error" role="alert">
-              {detailsError}
-            </div>
-          )}
-
-          {!detailsLoading && studentDetails.profile && (
-            <>
-              <div className="student-admin__detail-grid">
-                <section className="student-admin__detail-card">
-                  <h3>Profile</h3>
-                  <p>
-                    <strong>Roll number:</strong>{' '}
-                    {studentDetails.profile.rollNumber || 'Not provided'}
-                  </p>
-                  <p>
-                    <strong>Branch:</strong>{' '}
-                    {studentDetails.profile.branch || 'Not provided'}
-                  </p>
-                  <p>
-                    <strong>Batch:</strong>{' '}
-                    {studentDetails.profile.batch || 'Not provided'}
-                  </p>
-                  <p>
-                    <strong>Phone:</strong>{' '}
-                    {studentDetails.profile.phoneNumber || 'Not provided'}
-                  </p>
-                  <p>
-                    <strong>Completeness:</strong>{' '}
-                    {studentDetails.profile.completenessPercentage}%
-                  </p>
-                  <p>
-                    <strong>Skills:</strong>{' '}
-                    {studentDetails.profile.skills?.join(', ') || 'None listed'}
-                  </p>
-                  <p>
-                    <strong>Profile state:</strong>{' '}
-                    {studentDetails.profile.state}
-                  </p>
-                </section>
-
-                <section className="student-admin__detail-card">
-                  <h3>Academics</h3>
-                  {studentDetails.academicRecord ? (
-                    <>
-                      <p>
-                        <strong>10th:</strong>{' '}
-                        {studentDetails.academicRecord.tenthPercentage}%
-                      </p>
-                      <p>
-                        <strong>12th:</strong>{' '}
-                        {studentDetails.academicRecord.twelfthPercentage}%
-                      </p>
-                      {studentDetails.academicRecord.diplomaPercentage !=
-                        null && (
-                        <p>
-                          <strong>Diploma:</strong>{' '}
-                          {studentDetails.academicRecord.diplomaPercentage}%
-                        </p>
-                      )}
-                      <p>
-                        <strong>CGPA:</strong>{' '}
-                        {studentDetails.academicRecord.cgpa}
-                      </p>
-                      <p>
-                        <strong>Backlogs:</strong>{' '}
-                        {studentDetails.academicRecord.backlogCount}
-                      </p>
-                      <p>
-                        <strong>Gap years:</strong>{' '}
-                        {studentDetails.academicRecord.gapYears}
-                      </p>
-                      <p>
-                        <strong>Verification:</strong>{' '}
-                        {studentDetails.academicRecord.status}
-                      </p>
-                    </>
-                  ) : (
-                    <p>No academic record submitted.</p>
-                  )}
-                </section>
+        <div
+          className="student-admin__modal-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeStudentDetails();
+          }}
+        >
+          <div
+            ref={detailsModalRef}
+            className="student-admin__details-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="student-details-title"
+          >
+            <div className="student-admin__details-header">
+              <div>
+                <p className="student-admin__eyebrow">Student record</p>
+                <h2 id="student-details-title">
+                  {studentDetails.account.fullName}
+                </h2>
+                <p>{studentDetails.account.email}</p>
               </div>
 
-              <section className="student-admin__detail-section">
-                <h3>Projects</h3>
-                {studentDetails.profile.projects?.length ? (
-                  studentDetails.profile.projects.map((project) => (
-                    <article key={project.id}>
-                      <h4>{project.projectName}</h4>
-                      <p>{project.description}</p>
+              <button
+                type="button"
+                className="student-admin__refresh"
+                onClick={closeStudentDetails}
+                aria-label="Close details dialog"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="student-admin__details-body">
+              {detailsLoading && (
+                <p className="student-admin__message" role="status">
+                  Loading student details...
+                </p>
+              )}
+
+              {detailsError && (
+                <div className="student-admin__error" role="alert">
+                  {detailsError}
+                </div>
+              )}
+
+              {!detailsLoading && studentDetails.profile && (
+                <>
+                  <div className="student-admin__detail-grid">
+                    <section className="student-admin__detail-card">
+                      <h3>Profile</h3>
                       <p>
-                        <strong>Technologies:</strong> {project.technologies}
+                        <strong>Roll number:</strong>{' '}
+                        {studentDetails.profile.rollNumber || 'Not provided'}
                       </p>
-                      <div className="student-admin__detail-links">
-                        {renderProjectLink(
-                          project.repositoryUrl,
-                          'Repository',
-                        )}
-                        {renderProjectLink(project.liveUrl, 'Live demo')}
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <p>No projects added.</p>
-                )}
-              </section>
-
-              <section className="student-admin__detail-section">
-                <h3>Internships</h3>
-                {studentDetails.profile.internships?.length ? (
-                  studentDetails.profile.internships.map((internship) => (
-                    <article key={internship.id}>
-                      <h4>
-                        {internship.role} · {internship.organizationName}
-                      </h4>
                       <p>
-                        {internship.startDate} –{' '}
-                        {internship.endDate || 'Present'}
+                        <strong>Branch:</strong>{' '}
+                        {studentDetails.profile.branch || 'Not provided'}
                       </p>
-                      {internship.description && (
-                        <p>{internship.description}</p>
-                      )}
-                    </article>
-                  ))
-                ) : (
-                  <p>No internships added.</p>
-                )}
-              </section>
+                      <p>
+                        <strong>Batch:</strong>{' '}
+                        {studentDetails.profile.batch || 'Not provided'}
+                      </p>
+                      <p>
+                        <strong>Phone:</strong>{' '}
+                        {studentDetails.profile.phoneNumber || 'Not provided'}
+                      </p>
+                      <p>
+                        <strong>Completeness:</strong>{' '}
+                        {studentDetails.profile.completenessPercentage}%
+                      </p>
+                      <p>
+                        <strong>Skills:</strong>{' '}
+                        {studentDetails.profile.skills?.join(', ') || 'None listed'}
+                      </p>
+                      <p>
+                        <strong>Profile state:</strong>{' '}
+                        {studentDetails.profile.state}
+                      </p>
+                    </section>
 
-              <section className="student-admin__detail-section">
-                <h3>Certifications</h3>
-                {studentDetails.profile.certifications?.length ? (
-                  studentDetails.profile.certifications.map(
-                    (certification) => (
-                      <article key={certification.id}>
-                        <h4>{certification.certificationName}</h4>
-                        <p>{certification.issuingOrganization}</p>
-                        {certification.issueDate && (
-                          <p>Issued: {certification.issueDate}</p>
-                        )}
-                        {renderProjectLink(
-                          certification.credentialUrl,
-                          'View credential',
-                        )}
-                      </article>
-                    ),
-                  )
-                ) : (
-                  <p>No certifications added.</p>
-                )}
-              </section>
-
-              <section className="student-admin__detail-section">
-                <h3>Resume versions</h3>
-                {studentDetails.resumes?.content?.length ? (
-                  <>
-                    {(() => {
-                      const activeResume = studentDetails.resumes.content.find((r) => r.active);
-                      const previousResumes = studentDetails.resumes.content.filter((r) => !r.active);
-                      return (
+                    <section className="student-admin__detail-card">
+                      <h3>Academics</h3>
+                      {studentDetails.academicRecord ? (
                         <>
-                          {activeResume ? (
-                            <div style={{ padding: '8px 12px', background: 'var(--color-surface-muted)', borderRadius: '6px', marginBottom: '8px' }}>
-                              <strong>Active: v{activeResume.versionNumber}</strong> · {activeResume.originalFileName}
-                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '2px' }}>
-                                Uploaded {activeResume.uploadedAt}
-                              </div>
-                            </div>
-                          ) : (
-                            <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>No active resume selected.</p>
+                          <p>
+                            <strong>10th:</strong>{' '}
+                            {studentDetails.academicRecord.tenthPercentage}%
+                          </p>
+                          <p>
+                            <strong>12th:</strong>{' '}
+                            {studentDetails.academicRecord.twelfthPercentage}%
+                          </p>
+                          {studentDetails.academicRecord.diplomaPercentage !=
+                            null && (
+                            <p>
+                              <strong>Diploma:</strong>{' '}
+                              {studentDetails.academicRecord.diplomaPercentage}%
+                            </p>
                           )}
-
-                          {previousResumes.length > 0 && (
-                            <div style={{ marginTop: '10px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showResumeHistory ? '8px' : 0 }}>
-                                <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                                  Previous versions ({previousResumes.length})
-                                </span>
-                                <button
-                                  type="button"
-                                  className="btn-history-toggle-sm"
-                                  onClick={() => setShowResumeHistory((prev) => !prev)}
-                                  aria-expanded={showResumeHistory}
-                                >
-                                  <History size={12} aria-hidden="true" />
-                                  <span>{showResumeHistory ? 'Hide History' : `View History (${previousResumes.length})`}</span>
-                                </button>
-                              </div>
-
-                              {showResumeHistory && (
-                                <ul className="student-admin__resume-list" style={{ marginTop: '6px' }}>
-                                  {previousResumes.map((resume) => (
-                                    <li key={resume.id}>
-                                      <strong>v{resume.versionNumber}</strong>
-                                      {' · '}
-                                      {resume.originalFileName}
-                                      {' · Previous · Uploaded '}
-                                      {resume.uploadedAt}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          )}
+                          <p>
+                            <strong>CGPA:</strong>{' '}
+                            {studentDetails.academicRecord.cgpa}
+                          </p>
+                          <p>
+                            <strong>Backlogs:</strong>{' '}
+                            {studentDetails.academicRecord.backlogCount}
+                          </p>
+                          <p>
+                            <strong>Gap years:</strong>{' '}
+                            {studentDetails.academicRecord.gapYears}
+                          </p>
+                          <p>
+                            <strong>Verification:</strong>{' '}
+                            {studentDetails.academicRecord.status}
+                          </p>
                         </>
-                      );
-                    })()}
+                      ) : (
+                        <p>No academic record submitted.</p>
+                      )}
+                    </section>
+                  </div>
 
-                    {studentDetails.resumes.totalPages > 1 && (
-                      <div className="student-admin__pagination">
-                        <button
-                          type="button"
-                          className="student-admin__refresh"
-                          disabled={
-                            studentDetails.resumes.first || detailsLoading
-                          }
-                          onClick={() =>
-                            loadStudentDetails(
-                              studentDetails.account.id,
-                              studentDetails.resumes.number - 1,
-                            )
-                          }
-                        >
-                          Previous
-                        </button>
-
-                        <span>
-                          Page {studentDetails.resumes.number + 1} of{' '}
-                          {studentDetails.resumes.totalPages}
-                        </span>
-
-                        <button
-                          type="button"
-                          className="student-admin__refresh"
-                          disabled={
-                            studentDetails.resumes.last || detailsLoading
-                          }
-                          onClick={() =>
-                            loadStudentDetails(
-                              studentDetails.account.id,
-                              studentDetails.resumes.number + 1,
-                            )
-                          }
-                        >
-                          Next
-                        </button>
-                      </div>
+                  <section className="student-admin__detail-section">
+                    <h3>Projects</h3>
+                    {studentDetails.profile.projects?.length ? (
+                      studentDetails.profile.projects.map((project) => (
+                        <article key={project.id}>
+                          <h4>{project.projectName}</h4>
+                          <p>{project.description}</p>
+                          <p>
+                            <strong>Technologies:</strong> {project.technologies}
+                          </p>
+                          <div className="student-admin__detail-links">
+                            {renderProjectLink(
+                              project.repositoryUrl,
+                              'Repository',
+                            )}
+                            {renderProjectLink(project.liveUrl, 'Live demo')}
+                          </div>
+                        </article>
+                      ))
+                    ) : (
+                      <p>No projects added.</p>
                     )}
-                  </>
-                ) : (
-                  <p>No resumes uploaded.</p>
-                )}
-              </section>
-            </>
-          )}
-        </section>
+                  </section>
+
+                  <section className="student-admin__detail-section">
+                    <h3>Internships</h3>
+                    {studentDetails.profile.internships?.length ? (
+                      studentDetails.profile.internships.map((internship) => (
+                        <article key={internship.id}>
+                          <h4>
+                            {internship.role} · {internship.organizationName}
+                          </h4>
+                          <p>
+                            {internship.startDate} –{' '}
+                            {internship.endDate || 'Present'}
+                          </p>
+                          {internship.description && (
+                            <p>{internship.description}</p>
+                          )}
+                        </article>
+                      ))
+                    ) : (
+                      <p>No internships added.</p>
+                    )}
+                  </section>
+
+                  <section className="student-admin__detail-section">
+                    <h3>Certifications</h3>
+                    {studentDetails.profile.certifications?.length ? (
+                      studentDetails.profile.certifications.map(
+                        (certification) => (
+                          <article key={certification.id}>
+                            <h4>{certification.certificationName}</h4>
+                            <p>{certification.issuingOrganization}</p>
+                            {certification.issueDate && (
+                              <p>Issued: {certification.issueDate}</p>
+                            )}
+                            {renderProjectLink(
+                              certification.credentialUrl,
+                              'View credential',
+                            )}
+                          </article>
+                        ),
+                      )
+                    ) : (
+                      <p>No certifications added.</p>
+                    )}
+                  </section>
+
+                  <section className="student-admin__detail-section">
+                    <h3>Resume versions</h3>
+                    {studentDetails.resumes?.content?.length ? (
+                      <>
+                        {(() => {
+                          const activeResume = studentDetails.resumes.content.find((r) => r.active);
+                          const previousResumes = studentDetails.resumes.content.filter((r) => !r.active);
+                          return (
+                            <>
+                              {activeResume ? (
+                                <div className="student-admin__resume-active-card">
+                                  <div className="student-admin__resume-active-title">
+                                    <span className="student-admin__resume-badge">Active</span>
+                                    <strong>v{activeResume.versionNumber}</strong>
+                                    <span className="student-admin__resume-sep">·</span>
+                                    <span className="student-admin__resume-filename">{activeResume.originalFileName}</span>
+                                  </div>
+                                  <div className="student-admin__resume-meta">
+                                    Uploaded {activeResume.uploadedAt}
+                                  </div>
+                                </div>
+                              ) : (
+                                <p className="student-admin__resume-empty">No active resume selected.</p>
+                              )}
+
+                              {previousResumes.length > 0 && (
+                                <div className="student-admin__resume-history-section">
+                                  <div className="student-admin__resume-history-header">
+                                    <span className="student-admin__resume-history-title">
+                                      Previous versions ({previousResumes.length})
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="btn-history-toggle-sm"
+                                      onClick={() => setShowResumeHistory((prev) => !prev)}
+                                      aria-expanded={showResumeHistory}
+                                    >
+                                      <History size={12} aria-hidden="true" />
+                                      <span>{showResumeHistory ? 'Hide History' : `View History (${previousResumes.length})`}</span>
+                                    </button>
+                                  </div>
+
+                                  {showResumeHistory && (
+                                    <ul className="student-admin__resume-list">
+                                      {previousResumes.map((resume) => (
+                                        <li key={resume.id} className="student-admin__resume-item">
+                                          <span className="student-admin__resume-ver">v{resume.versionNumber}</span>
+                                          <span className="student-admin__resume-sep">·</span>
+                                          <span className="student-admin__resume-filename">{resume.originalFileName}</span>
+                                          <span className="student-admin__resume-sep">·</span>
+                                          <span className="student-admin__resume-date">Uploaded {resume.uploadedAt}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
+
+                        {studentDetails.resumes.totalPages > 1 && (
+                          <div className="student-admin__pagination">
+                            <button
+                              type="button"
+                              className="student-admin__refresh"
+                              disabled={
+                                studentDetails.resumes.first || detailsLoading
+                              }
+                              onClick={() =>
+                                loadStudentDetails(
+                                  studentDetails.account.id,
+                                  studentDetails.resumes.number - 1,
+                                )
+                              }
+                            >
+                              Previous
+                            </button>
+
+                            <span>
+                              Page {studentDetails.resumes.number + 1} of{' '}
+                              {studentDetails.resumes.totalPages}
+                            </span>
+
+                            <button
+                              type="button"
+                              className="student-admin__refresh"
+                              disabled={
+                                studentDetails.resumes.last || detailsLoading
+                              }
+                              onClick={() =>
+                                loadStudentDetails(
+                                  studentDetails.account.id,
+                                  studentDetails.resumes.number + 1,
+                                )
+                              }
+                            >
+                              Next
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p>No resumes uploaded.</p>
+                    )}
+                  </section>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {selectedAction && (
-        <div className="student-admin__modal-backdrop">
+        <div
+          className="student-admin__modal-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeActionModal();
+          }}
+        >
           <div
+            ref={actionModalRef}
             className="student-admin__modal"
             role="dialog"
             aria-modal="true"

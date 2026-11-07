@@ -447,11 +447,11 @@ export default function TpoOffersPage() {
         </div>
 
         <div className="filter-group">
-          <Filter size={15} className="filter-icon" />
           <select
             className="form-select status-select"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
           >
             <option value="ALL">All Statuses</option>
             {activeTab === 'selected' && <option value="NOT_OFFERED">Not Offered</option>}
@@ -462,6 +462,7 @@ export default function TpoOffersPage() {
             <option value="EXPIRED">Expired</option>
             <option value="WITHDRAWN">Withdrawn</option>
           </select>
+          <Filter size={15} className="filter-icon" aria-hidden="true" />
         </div>
       </div>
 

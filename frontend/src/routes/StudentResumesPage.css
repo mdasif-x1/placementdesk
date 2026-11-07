@@ -410,6 +410,12 @@
   }
 }
 
+@media (max-width: 768px) {
+  .student-resumes {
+    padding: var(--space-4);
+  }
+}
+
 @media (max-width: 640px) {
   .student-resumes__header {
     padding-bottom: var(--space-3);
@@ -417,5 +423,65 @@
 
   .student-resumes__header h1 {
     font-size: var(--font-size-xl);
+  }
+
+  .student-resumes__item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .student-resumes__title-row {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .student-resumes__filename {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .student-resumes__actions {
+    width: 100%;
+    justify-content: stretch;
+    gap: var(--space-2);
+  }
+
+  .student-resumes__action-btn,
+  .student-resumes__secondary-button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .student-resumes {
+    padding: var(--space-3);
+  }
+
+  .student-resumes__actions {
+    flex-direction: column;
+  }
+
+  .student-resumes__action-btn,
+  .student-resumes__secondary-button {
+    width: 100%;
+  }
+
+  .student-resumes__pagination {
+    flex-direction: column;
+    gap: var(--space-2);
+    align-items: stretch;
+  }
+
+  .student-resumes__page-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .student-resumes__page-info {
+    text-align: center;
   }
 }

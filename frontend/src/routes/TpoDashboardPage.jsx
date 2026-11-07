@@ -94,13 +94,13 @@ export default function TpoDashboardPage({ initialSummary = null, currentUser = 
       )}
 
       {loading && !summary && (
-        <div className="tpo-dashboard__skeleton-grid" aria-label="Loading dashboard metrics">
+        <div className="tpo-dashboard__grid tpo-dashboard__skeleton-grid" aria-label="Loading dashboard metrics">
           {[1, 2, 3, 4, 5, 6].map((idx) => (
             <div key={idx} className="tpo-dashboard__card tpo-dashboard__card--skeleton">
-              <div className="skeleton-line skeleton-title" />
-              <div className="skeleton-line skeleton-count" />
-              <div className="skeleton-line skeleton-desc" />
-              <div className="skeleton-line skeleton-btn" />
+              <div className="skeleton-line skeleton-title tpo-dashboard__skeleton-line tpo-dashboard__skeleton-line--title" />
+              <div className="skeleton-line skeleton-count tpo-dashboard__skeleton-line tpo-dashboard__skeleton-line--metric" />
+              <div className="skeleton-line skeleton-desc tpo-dashboard__skeleton-line" />
+              <div className="skeleton-line skeleton-btn tpo-dashboard__skeleton-line tpo-dashboard__skeleton-line--btn" />
             </div>
           ))}
         </div>

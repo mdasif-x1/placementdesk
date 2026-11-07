@@ -257,8 +257,18 @@
   min-width: 0;
 }
 
-/* Unified Portfolio Sheet (Single continuous surface instead of disjoint cards) */
+/* Four Genuinely Standalone Section Cards */
 .profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.profile-form__section {
   background: var(--color-surface);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -266,26 +276,12 @@
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
-}
-
-[data-theme='dark'] .profile-form {
-  border-width: 1px;
-}
-
-/* Structured Sections Separated by Subtle Dividers */
-.profile-form__section {
-  padding-bottom: var(--space-5);
-  margin-bottom: var(--space-5);
-  border-bottom: 1px solid var(--color-border-subtle);
-  display: flex;
-  flex-direction: column;
   gap: var(--space-4);
+  margin-bottom: 0;
 }
 
-.profile-form__section:last-of-type {
-  border-bottom: none;
-  padding-bottom: 0;
-  margin-bottom: 0;
+[data-theme='dark'] .profile-form__section {
+  border-width: 1px;
 }
 
 .profile-section-header {
@@ -313,6 +309,37 @@
   align-items: flex-start;
   gap: var(--space-3);
   flex-wrap: wrap;
+}
+
+/* Subsections inside Section 3 */
+.profile-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px dashed var(--color-border);
+}
+
+.profile-subsection:first-of-type,
+.profile-subsection--skills {
+  padding-top: 0;
+  border-top: none;
+}
+
+.profile-subsection__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.profile-subsection__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-foreground);
 }
 
 /* Field Grid */
@@ -532,7 +559,6 @@
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  flex-wrap: wrap;
 }
 
 .profile-documents-callout__icon {
@@ -549,7 +575,8 @@
 }
 
 .profile-documents-callout__info {
-  flex: 1 1 240px;
+  flex: 1;
+  min-width: 0;
 }
 
 .profile-documents-callout__title {
@@ -856,8 +883,26 @@
     grid-template-columns: 1fr;
   }
 
-  .profile-form {
+  .profile-form__section {
     padding: var(--space-4);
+  }
+
+  .profile-documents-callout {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    padding: var(--space-3-5);
+  }
+
+  .profile-documents-callout__info {
+    flex: none;
+    width: 100%;
+  }
+
+  .btn-manage-resumes {
+    width: 100%;
+    justify-content: center;
+    margin-top: var(--space-1);
   }
 }
 
@@ -870,6 +915,10 @@
     gap: 4px;
   }
 
+  .profile-form__section {
+    padding: var(--space-3-5);
+  }
+
   .profile-action-buttons {
     flex-direction: column;
   }
@@ -877,15 +926,5 @@
   .btn-profile-draft,
   .btn-profile-submit {
     width: 100%;
-  }
-
-  .profile-documents-callout {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .btn-manage-resumes {
-    width: 100%;
-    justify-content: center;
   }
 }

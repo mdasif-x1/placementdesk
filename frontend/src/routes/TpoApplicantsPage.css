@@ -152,6 +152,10 @@
   flex-direction: column;
   gap: var(--space-3);
   box-shadow: var(--shadow-sm);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .tpo-applicants__search-form {
@@ -162,10 +166,14 @@
   border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .tpo-applicants__search-form input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
@@ -175,6 +183,7 @@
 }
 
 .tpo-applicants__search-form button {
+  flex-shrink: 0;
   padding: 0 var(--space-4);
   min-height: 36px;
   border-radius: var(--btn-pill-radius, 9999px) !important;
@@ -204,6 +213,7 @@
   align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
+  width: 100%;
 }
 
 .tpo-applicants__filters label {
@@ -213,9 +223,12 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-muted);
+  max-width: 100%;
 }
 
 .tpo-applicants__filters select {
+  max-width: 100%;
+  min-width: 0;
   padding: var(--space-1) var(--space-2);
   border: 2px solid var(--color-border-strong);
   border-radius: var(--radius-md);
@@ -224,6 +237,7 @@
   font-size: var(--font-size-sm);
   color: var(--color-foreground);
   outline: none;
+  box-sizing: border-box;
 }
 
 .tpo-applicants__filters select:focus-visible {
@@ -378,9 +392,10 @@
 }
 
 .tpo-app-badge--submitted {
-  background: var(--color-info-light);
-  color: var(--color-info-text);
-  border: 1px solid var(--color-info-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-primary);
+  border: 1.5px solid var(--color-border);
+  font-weight: 700;
 }
 
 .tpo-app-badge--progress {
@@ -481,31 +496,63 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-3);
   margin-top: var(--space-5);
-  padding: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  flex-wrap: wrap;
+}
+
+.tpo-applicants__pagination-info {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tpo-applicants__pagination-info strong {
+  color: var(--color-foreground);
+  font-weight: 700;
 }
 
 .tpo-applicants__pagination button {
   padding: 0 var(--space-4);
   min-height: 38px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--btn-pill-bg, var(--color-surface));
+  border: var(--btn-pill-border, 2px solid #000000) !important;
+  border-radius: var(--btn-pill-radius, 9999px) !important;
+  box-shadow: var(--btn-pill-shadow) !important;
   font-weight: 600;
   font-size: var(--font-size-sm);
-  color: var(--color-foreground);
+  color: var(--btn-pill-color, var(--color-foreground)) !important;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tpo-applicants__pagination button:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-  border-color: var(--color-muted);
+  transform: scale(0.98);
+  box-shadow: var(--btn-pill-hover-shadow) !important;
+  background: var(--btn-pill-hover-bg, var(--color-surface-hover)) !important;
+}
+
+.tpo-applicants__pagination button:active:not(:disabled) {
+  transform: scale(0.95);
+  box-shadow: var(--btn-pill-active-shadow) !important;
 }
 
 .tpo-applicants__pagination button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
+  box-shadow: none !important;
+  transform: none !important;
 }
 
 /* Modals */
@@ -731,5 +778,39 @@
 
   .tpo-applicants__header-actions {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .tpo-applicants__filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .tpo-applicants__filters label {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .tpo-applicants__filters select {
+    width: 100%;
+  }
+
+  .tpo-applicants__pagination {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .tpo-applicants__pagination button {
+    width: 100%;
+  }
+
+  .tpo-applicants__pagination-info {
+    justify-content: center;
+    order: -1;
+    margin-bottom: var(--space-1);
   }
 }

@@ -1,6 +1,7 @@
 .failed-work-page {
   padding: var(--space-6);
-  max-width: 1400px;
+  width: min(100%, 1240px);
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -131,11 +132,13 @@
   flex-wrap: wrap;
   gap: var(--space-4);
   margin-bottom: var(--space-4);
+  width: 100%;
 }
 
 .status-tabs {
   display: flex;
   gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .status-tab {
@@ -608,6 +611,12 @@
   box-shadow: none;
 }
 
+@media (max-width: 768px) {
+  .failed-work-page {
+    padding: var(--space-4);
+  }
+}
+
 @media (max-width: 640px) {
   .failed-work-header {
     flex-direction: column;
@@ -623,11 +632,48 @@
     width: 100%;
     flex-direction: column;
     align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .scan-threshold-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .scan-threshold-control .threshold-select {
+    flex: 1;
+    min-width: 0;
   }
 
   .failed-work-header-actions button,
-  .failed-work-header-actions .btn-refresh {
+  .failed-work-header-actions .btn-run-scan,
+  .failed-work-header-actions .btn-refresh-work {
     width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .failed-work-page {
+    padding: var(--space-3);
+  }
+
+  .scan-threshold-control {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+
+  .scan-threshold-control .threshold-select {
+    width: 100%;
+  }
+
+  .status-tabs {
+    width: 100%;
+  }
+
+  .status-tab {
+    flex: 1 1 calc(50% - var(--space-2));
     justify-content: center;
   }
 }

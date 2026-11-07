@@ -23,6 +23,7 @@ import com.placementdesk.placementdesk_backend.studentProfile.dto.ProfileRespons
 import com.placementdesk.placementdesk_backend.studentProfile.service.StudentProfileService;
 import com.placementdesk.placementdesk_backend.studentResume.dto.ResumeDownloadResponse;
 import com.placementdesk.placementdesk_backend.studentResume.service.StudentResumeService;
+import com.placementdesk.placementdesk_backend.studentResume.storage.SupabaseStorageClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -79,6 +80,9 @@ class SecurityAuthorizationMatrixTest {
 
     @MockitoBean
     private StudentResumeService studentResumeService;
+
+    @MockitoBean
+    private SupabaseStorageClient supabaseStorageClient;
 
     @MockitoBean
     private DriveApplicationService driveApplicationService;

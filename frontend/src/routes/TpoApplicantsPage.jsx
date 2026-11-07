@@ -217,7 +217,11 @@ export default function TpoApplicantsPage() {
     <main className="tpo-applicants">
       <header className="tpo-applicants__header">
         <div>
-          <Link to="/tpo/drive-drafts" className="tpo-applicants__back-link">
+          <Link
+            to="/tpo/drive-drafts"
+            state={{ returnDriveId: driveId }}
+            className="tpo-applicants__back-link"
+          >
             <ArrowLeft size={16} aria-hidden="true" />
             Back to Drive Management
           </Link>
@@ -562,8 +566,8 @@ export default function TpoApplicantsPage() {
               Previous
             </button>
 
-            <span>
-              Page {page + 1} of {Math.max(totalPages, 1)} ({totalElements} total)
+            <span className="tpo-applicants__pagination-info">
+              Page <strong>{page + 1}</strong> of <strong>{Math.max(totalPages, 1)}</strong> &middot; <span>{totalElements} total</span>
             </span>
 
             <button

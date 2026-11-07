@@ -515,23 +515,6 @@ export default function StudentProfilePage() {
                     placeholder="e.g. 2025"
                   />
                 </div>
-
-                <div className="profile-form__field profile-form__field--full">
-                  <label htmlFor="profile-skills" className="profile-form__label">
-                    Technical & Professional Skills
-                  </label>
-                  <input
-                    id="profile-skills"
-                    className="profile-form__input"
-                    name="skills"
-                    value={form.skills}
-                    onChange={handleChange}
-                    placeholder="Java, Spring Boot, React, SQL, TypeScript"
-                  />
-                  <small className="profile-form__help">
-                    Enter key programming languages, tools, and frameworks separated by commas.
-                  </small>
-                </div>
               </div>
             </section>
 
@@ -598,25 +581,54 @@ export default function StudentProfilePage() {
               </div>
             </section>
 
-            {/* Section: Projects */}
+            {/* Section 3: Projects & Technical Skills */}
             <section className="profile-form__section">
-              <div className="profile-section-header profile-section-header--action">
-                <div>
-                  <h2>Projects & Technical Work</h2>
-                  <p className="profile-section-sub">
-                    Showcase systems, web applications, and capstone engineering projects.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-add-entry"
-                  onClick={() => addEntry('projects', NEW_PROJECT)}
-                  disabled={form.projects.length >= 20}
-                >
-                  <Plus size={13} aria-hidden="true" />
-                  <span>Add Project</span>
-                </button>
+              <div className="profile-section-header">
+                <h2>Projects & Technical Skills</h2>
+                <p className="profile-section-sub">
+                  Highlight your core technical proficiencies, engineering projects, internships, and verified credentials.
+                </p>
               </div>
+
+              {/* Technical Skills Input Field */}
+              <div className="profile-subsection profile-subsection--skills">
+                <div className="profile-form__field profile-form__field--full">
+                  <label htmlFor="profile-skills" className="profile-form__label">
+                    Technical & Professional Skills
+                  </label>
+                  <input
+                    id="profile-skills"
+                    className="profile-form__input"
+                    name="skills"
+                    value={form.skills}
+                    onChange={handleChange}
+                    placeholder="Java, Spring Boot, React, SQL, TypeScript"
+                  />
+                  <small className="profile-form__help">
+                    Enter key programming languages, tools, and frameworks separated by commas.
+                  </small>
+                </div>
+              </div>
+
+              {/* Subsection: Projects */}
+              <div className="profile-subsection">
+                <div className="profile-subsection__header">
+                  <div>
+                    <h3 className="profile-subsection__title">Projects & Technical Work</h3>
+                    <p className="profile-section-sub">
+                      Showcase systems, web applications, and capstone engineering projects.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-add-entry"
+                    onClick={() => addEntry('projects', NEW_PROJECT)}
+                    disabled={form.projects.length >= 20}
+                  >
+                    <Plus size={13} aria-hidden="true" />
+                    <span>Add Project</span>
+                  </button>
+                </div>
 
               {form.projects.length === 0 ? (
                 <div className="profile-empty-entries">
@@ -701,13 +713,13 @@ export default function StudentProfilePage() {
                   ))}
                 </div>
               )}
-            </section>
+            </div>
 
-            {/* Section: Internships */}
-            <section className="profile-form__section">
-              <div className="profile-section-header profile-section-header--action">
+            {/* Subsection: Internships */}
+            <div className="profile-subsection">
+              <div className="profile-subsection__header">
                 <div>
-                  <h2>Internships & Work Experience</h2>
+                  <h3 className="profile-subsection__title">Internships & Work Experience</h3>
                   <p className="profile-section-sub">
                     Industry internships, co-ops, and professional apprenticeships.
                   </p>
@@ -802,13 +814,13 @@ export default function StudentProfilePage() {
                   ))}
                 </div>
               )}
-            </section>
+            </div>
 
-            {/* Section: Certifications */}
-            <section className="profile-form__section">
-              <div className="profile-section-header profile-section-header--action">
+            {/* Subsection: Certifications */}
+            <div className="profile-subsection">
+              <div className="profile-subsection__header">
                 <div>
-                  <h2>Certifications & Credentials</h2>
+                  <h3 className="profile-subsection__title">Certifications & Credentials</h3>
                   <p className="profile-section-sub">
                     Industry certifications, standardized exam accreditations, and verified credentials.
                   </p>
@@ -895,10 +907,11 @@ export default function StudentProfilePage() {
                   ))}
                 </div>
               )}
-            </section>
+            </div>
+          </section>
 
-            {/* Section: Placement Documents & Resumes */}
-            <section className="profile-form__section profile-form__section--documents">
+          {/* Section 4: Placement Documents & Resumes */}
+          <section className="profile-form__section profile-form__section--documents">
               <div className="profile-section-header">
                 <h2>Placement Documents & Resumes</h2>
                 <p className="profile-section-sub">

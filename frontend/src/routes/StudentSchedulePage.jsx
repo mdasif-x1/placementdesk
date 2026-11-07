@@ -578,7 +578,6 @@ export default function StudentSchedulePage() {
           <div className="schedule-history-modal" onClick={(e) => e.stopPropagation()}>
             <div className="schedule-history-modal-header">
               <div>
-                <p className="student-schedule__modal-eyebrow">SLOT AUDIT TRAIL</p>
                 <h3 className="schedule-history-modal-title">
                   Interview Schedule History
                 </h3>

@@ -1,6 +1,7 @@
 .tpo-offers-page {
   padding: var(--space-6);
-  max-width: 1400px;
+  width: min(100%, 1240px);
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -870,6 +871,64 @@
   opacity: 0.9;
 }
 
+@media (max-width: 768px) {
+  .tpo-offers-page {
+    padding: var(--space-4);
+  }
+
+  .tpo-offers-controls-card {
+    padding: var(--space-4);
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  .control-group {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .drive-selector {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .tabs-container {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 var(--space-3);
+  }
+
+  .offers-filter-bar {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .search-box {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-group {
+    width: 100%;
+  }
+
+  .status-select {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .tpo-offers-header {
     flex-direction: column;
@@ -888,5 +947,27 @@
   .tpo-offers-header .btn-refresh {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .tpo-offers-page {
+    padding: var(--space-3);
+  }
+
+  .tpo-offers-controls-card {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+  }
+
+  .tab-btn {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .empty-state {
+    padding: var(--space-8) var(--space-3);
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 }
