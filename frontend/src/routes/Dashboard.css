@@ -857,6 +857,14 @@
 }
 
 @media (max-width: 640px) {
+  .student-dashboard__header {
+    padding-bottom: var(--space-3);
+  }
+
+  .student-dashboard__header h1 {
+    font-size: var(--font-size-xl);
+  }
+
   .student-dashboard__metrics-strip {
     grid-template-columns: 1fr;
     gap: var(--space-3);

@@ -499,6 +499,11 @@
 @media (max-width: 767px) {
   .student-admin__header {
     flex-direction: column;
+    padding-bottom: var(--space-3);
+  }
+
+  .student-admin h1 {
+    font-size: var(--font-size-xl);
   }
 
   .student-admin__refresh {

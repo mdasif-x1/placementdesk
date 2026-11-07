@@ -9,7 +9,17 @@
   gap: var(--space-6);
 }
 
-.tpo-company-page__header,
+.tpo-company-page__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
 .tpo-company-page__form-card,
 .tpo-company-page__list-card {
   min-width: 0;
@@ -18,13 +28,6 @@
   border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-}
-
-.tpo-company-page__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
 }
 
 .tpo-company-page__eyebrow {
@@ -213,14 +216,19 @@
 }
 
 @media (max-width: 640px) {
-  .tpo-company-page__header,
+  .tpo-company-page__header {
+    padding: 0 0 var(--space-3);
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .tpo-company-page__header h1 {
+    font-size: var(--font-size-xl);
+  }
+
   .tpo-company-page__form-card,
   .tpo-company-page__list-card {
     padding: var(--space-4);
-  }
-
-  .tpo-company-page__header {
-    flex-direction: column;
   }
 
   .tpo-company-page__refresh {

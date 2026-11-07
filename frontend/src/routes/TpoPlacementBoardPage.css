@@ -10,6 +10,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
   margin-bottom: var(--space-5);
 }
 
@@ -813,5 +815,22 @@
 
   .board-column.mobile-hidden {
     display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .placement-board-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: var(--space-3);
+  }
+
+  .placement-board-header h1 {
+    font-size: var(--font-size-xl);
+  }
+
+  .btn-board-refresh {
+    width: 100%;
+    justify-content: center;
   }
 }

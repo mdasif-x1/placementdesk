@@ -409,3 +409,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .student-resumes__header {
+    padding-bottom: var(--space-3);
+  }
+
+  .student-resumes__header h1 {
+    font-size: var(--font-size-xl);
+  }
+}

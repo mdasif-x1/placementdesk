@@ -11,6 +11,8 @@
    ========================================================================== */
 .tpo-scheduling-header {
   margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .tpo-scheduling-breadcrumb {
@@ -1084,8 +1086,12 @@
     padding: var(--space-3);
   }
 
+  .tpo-scheduling-header {
+    padding-bottom: var(--space-3);
+  }
+
   .tpo-scheduling-title-group h1 {
-    font-size: 1.35rem;
+    font-size: var(--font-size-xl);
   }
 
   .tpo-scheduling-header-actions {
