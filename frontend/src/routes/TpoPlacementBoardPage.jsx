@@ -237,9 +237,8 @@ export default function TpoPlacementBoardPage() {
       {/* Page Header */}
       <header className="placement-board-header">
         <div>
-          <span className="placement-board-eyebrow">Live Operations</span>
           <h1>Placement-Day Operations Board</h1>
-          <p>Real-time check-in, queue orchestration, and live interview attendance tracking</p>
+          <p>Real-time check-in, queue orchestration, and live interview attendance tracking.</p>
         </div>
 
         <div className="board-header-actions">

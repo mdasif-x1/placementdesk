@@ -300,7 +300,6 @@ export default function StudentSchedulePage() {
       {/* 1. Executive Header */}
       <header className="student-schedule-header">
         <div>
-          <span className="student-schedule__eyebrow">Interview Logistics</span>
           <h1>My Interview Schedules</h1>
           <p className="student-schedule-subtitle">Asia/Kolkata campus time</p>
         </div>

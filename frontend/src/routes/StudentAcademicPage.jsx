@@ -137,7 +137,6 @@ export default function StudentAcademicPage() {
       {/* 1. Executive Header */}
       <header className="student-academics__header">
         <div>
-          <span className="student-academics__eyebrow">Academic Records</span>
           <h1>Academic Record</h1>
           <p>
             Verified marks, enrollment details, and qualification records.

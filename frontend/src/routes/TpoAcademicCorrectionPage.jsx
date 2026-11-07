@@ -131,11 +131,9 @@ export default function TpoAcademicCorrectionPage() {
   return (
     <main className="tpo-correction">
       <header className="tpo-correction__header">
-        <span className="tpo-correction__eyebrow">Academic Administration</span>
         <h1>Academic Correction Requests</h1>
         <p>
-          Compare each request with the verified snapshot that was active when
-          the student raised it.
+          Review requests against the verified academic snapshot from their submission time.
         </p>
       </header>
 

@@ -165,9 +165,8 @@ export default function TpoAnnouncementsPage() {
     <main className="tpo-announcements-page">
       <header className="tpo-announcements-page__header">
         <div>
-          <span className="tpo-announcements-page__eyebrow">Campus Communication</span>
           <h1>Announcements</h1>
-          <p>Broadcast targeted announcements and in-app notifications to eligible students.</p>
+          <p>Broadcast announcements and notifications to eligible students.</p>
         </div>
 
         <button

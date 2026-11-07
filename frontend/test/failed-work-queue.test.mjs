@@ -44,7 +44,16 @@ describe('T44: Failed-Work Queue & Reliability Review UI Verification', () => {
   it('T44: Renders Failed-Work Queue header and descriptive subtitle', () => {
     const html = renderToString(React.createElement(TpoFailedWorkQueuePage));
     assert.ok(html.includes('Scheduling Reliability &amp; Failed-Work Review'), 'Must render reliability review header');
-    assert.ok(html.includes('Detect and repair operational discrepancies across interview sessions'), 'Must render description');
+    assert.strictEqual(
+      html.includes('Identify and resolve discrepancies in interview sessions and schedules.'),
+      true,
+      'Must render exact required description'
+    );
+    assert.strictEqual(
+      html.includes('Detect and repair operational discrepancies across interview sessions'),
+      false,
+      'Obsolete description must not be present'
+    );
   });
 
   it('T44: Renders Trigger Scan button and Stale threshold filter control', () => {

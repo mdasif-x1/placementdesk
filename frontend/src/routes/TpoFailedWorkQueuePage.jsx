@@ -137,9 +137,8 @@ export default function TpoFailedWorkQueuePage() {
       {/* Header */}
       <header className="failed-work-header">
         <div>
-          <span className="failed-work__eyebrow">Operations & Reliability</span>
           <h1>Scheduling Reliability & Failed-Work Review</h1>
-          <p>Detect and repair operational discrepancies across interview sessions and schedules</p>
+          <p>Identify and resolve discrepancies in interview sessions and schedules.</p>
         </div>
 
         <div className="failed-work-header-actions">

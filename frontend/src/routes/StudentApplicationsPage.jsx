@@ -235,7 +235,6 @@ export default function StudentApplicationsPage() {
       {/* 1. Executive Header */}
       <header className="student-apps__header">
         <div>
-          <span className="student-apps__eyebrow">Application Tracking</span>
           <h1>My Applications</h1>
           <p>
             Track drive applications and evaluation round outcomes.

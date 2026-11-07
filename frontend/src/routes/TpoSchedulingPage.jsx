@@ -1093,10 +1093,9 @@ export default function TpoSchedulingPage() {
 
         <div className="tpo-scheduling-title-row">
           <div className="tpo-scheduling-title-group">
-            <span className="tpo-scheduling-eyebrow">Interview Logistics</span>
             <h1>Interview Scheduling Resources</h1>
             <p className="tpo-scheduling-subtitle">
-              Manage interview rooms, panel rosters, interviewer assignments, and calendar availability.
+              Manage rooms, panel rosters, interviewer assignments, and availability.
             </p>
           </div>
           <div className="tpo-scheduling-header-actions">

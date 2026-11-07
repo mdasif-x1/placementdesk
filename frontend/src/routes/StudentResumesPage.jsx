@@ -153,7 +153,6 @@ export default function StudentResumesPage() {
       {/* 1. Executive Header */}
       <header className="student-resumes__header">
         <div>
-          <span className="student-resumes__eyebrow">Document Portfolio</span>
           <h1>My Resumes</h1>
           <p>
             Upload and manage resume documents for drive applications.

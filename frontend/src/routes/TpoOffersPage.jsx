@@ -342,12 +342,11 @@ export default function TpoOffersPage() {
       {/* Page Header */}
       <header className="tpo-offers-header">
         <div>
-          <span className="tpo-offers-eyebrow">Placement Outcomes</span>
           <h1 className="tpo-offers-title">
             <Award className="header-icon" /> Placement Offer Management
           </h1>
           <p className="tpo-offers-subtitle">
-            Issue formal offers to candidates who cleared final evaluation rounds, manage version revisions, and inspect responses.
+            Manage candidate offers, revisions, and responses.
           </p>
         </div>
         <div className="header-actions">

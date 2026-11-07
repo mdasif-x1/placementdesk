@@ -44,7 +44,16 @@ describe('T46: Student Offer Response & Revision Workflow UI Verification', () =
   it('T46: Renders Student My Placement Offers header and description', () => {
     const html = renderToString(React.createElement(StudentOffersPage));
     assert.ok(html.includes('My Placement Offers'), 'Must render student offers title');
-    assert.ok(html.includes('Review formal job offers issued to you'), 'Must render description');
+    assert.strictEqual(
+      html.includes('Review formal job offers and submit your responses.'),
+      true,
+      'Must render concise required description'
+    );
+    assert.strictEqual(
+      html.includes('Review formal job offers issued to you'),
+      false,
+      'Obsolete description with "issued to you" must not be present'
+    );
   });
 
   it('T46: Displays Informational Compensation Transparency notice for students', () => {

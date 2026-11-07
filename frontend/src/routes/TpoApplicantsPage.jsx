@@ -223,7 +223,6 @@ export default function TpoApplicantsPage() {
           </Link>
           <div className="tpo-applicants__title-row">
             <div>
-              <span className="tpo-applicants__eyebrow">Candidate Evaluation</span>
               <h1>
                 Applicants{' '}
                 {driveInfo?.companyName
@@ -237,8 +236,7 @@ export default function TpoApplicantsPage() {
             </span>
           </div>
           <p>
-            Review and filter student applications, inspect verified academic metrics,
-            view audit change timelines, and export safe neutralized CSV records.
+            Review student applications, verify academic metrics, and export sanitized candidate records.
           </p>
         </div>
 

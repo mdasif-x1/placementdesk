@@ -54,7 +54,16 @@ describe('Scheduling Resource Management Lifecycle Verification', () => {
     
     // Header & title
     assert.ok(html.includes('Interview Scheduling Resources'), 'Should display header title');
-    assert.ok(html.includes('Manage interview rooms, panel rosters, interviewer assignments, and calendar availability.'), 'Should display subtitle');
+    assert.strictEqual(
+      html.includes('Manage rooms, panel rosters, interviewer assignments, and availability.'),
+      true,
+      'Should display concise subtitle'
+    );
+    assert.strictEqual(
+      html.includes('Manage interview rooms, panel rosters, interviewer assignments, and calendar availability.'),
+      false,
+      'Obsolete verbose subtitle must not be present'
+    );
 
     // Campus-local timezone pill
     assert.ok(html.includes('Campus Local Time (IST / UTC+5:30)'), 'Should display campus-local calendar time indicator');

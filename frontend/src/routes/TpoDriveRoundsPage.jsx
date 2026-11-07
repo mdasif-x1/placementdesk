@@ -597,7 +597,6 @@ export default function TpoDriveRoundsPage() {
         </div>
         <div className="tpo-rounds-title-row">
           <div>
-            <span className="tpo-rounds-eyebrow">Round Progression & Prerequisites</span>
             <h1>Ordered Rounds &amp; Prerequisites</h1>
             {drive && (
               <p className="tpo-rounds-subtitle">

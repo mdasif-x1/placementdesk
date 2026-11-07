@@ -116,7 +116,6 @@ export default function TpoCompanyAdminPage() {
     <main className="tpo-company-page">
       <header className="tpo-company-page__header">
         <div>
-          <span className="tpo-company-page__eyebrow">Employer Relations</span>
           <h1>Companies</h1>
           <p>Manage recruiting organizations and company profiles.</p>
         </div>

@@ -249,10 +249,9 @@ export default function StudentOffersPage() {
       {/* 1. Executive Header */}
       <header className="student-offers-header">
         <div>
-          <span className="student-offers-eyebrow">Placement Outcomes</span>
           <h1 className="student-offers-title">My Placement Offers</h1>
           <p className="student-offers-subtitle">
-            Review formal job offers issued to you and submit your responses.
+            Review formal job offers and submit your responses.
           </p>
         </div>
         <button

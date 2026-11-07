@@ -44,7 +44,16 @@ describe('T45: Placement Offer Issuance UI Verification', () => {
   it('T45: Renders Placement Offer Management page title and description', () => {
     const html = renderToString(React.createElement(TpoOffersPage));
     assert.ok(html.includes('Placement Offer Management'), 'Must render page title');
-    assert.ok(html.includes('Issue formal offers to candidates who cleared final evaluation rounds'), 'Must render description');
+    assert.strictEqual(
+      html.includes('Manage candidate offers, revisions, and responses.'),
+      true,
+      'Must render exact required description'
+    );
+    assert.strictEqual(
+      html.includes('Issue formal offers to candidates who cleared final evaluation rounds'),
+      false,
+      'Obsolete description must not be present'
+    );
   });
 
   it('T45: Renders drive selector and tab switches for candidates and issued offers', () => {
