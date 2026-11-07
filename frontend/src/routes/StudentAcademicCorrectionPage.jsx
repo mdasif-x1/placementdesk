@@ -54,14 +54,67 @@ function toProposedValues(form) {
 
 function AcademicValues({ values }) {
   return (
-    <dl className="academic-correction__values">
+    <div className="academic-correction__values">
       {VALUE_LABELS.map(([key, label]) => (
         <div key={key} className="academic-correction__value-item">
-          <dt>{label}</dt>
-          <dd>{formatValue(values?.[key])}</dd>
+          <span className="academic-correction__value-label">{label}</span>
+          <span className="academic-correction__value-data">{formatValue(values?.[key])}</span>
         </div>
       ))}
-    </dl>
+    </div>
+  );
+}
+
+function AcademicComparisonView({
+  currentValues,
+  proposedValues,
+  currentTitle = 'Current verified details',
+  proposedTitle = 'Proposed corrected details',
+}) {
+  return (
+    <div className="academic-comparison-sheet">
+      <div className="academic-comparison-pane academic-comparison-pane--current">
+        <h4 className="academic-comparison-pane__title">{currentTitle}</h4>
+        <div className="academic-comparison-list">
+          {VALUE_LABELS.map(([key, label]) => {
+            const currentVal = formatValue(currentValues?.[key]);
+            return (
+              <div key={key} className="academic-comparison-row">
+                <span className="academic-comparison-row__label">{label}</span>
+                <span className="academic-comparison-row__value">{currentVal}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="academic-comparison-pane academic-comparison-pane--proposed">
+        <h4 className="academic-comparison-pane__title">{proposedTitle}</h4>
+        <div className="academic-comparison-list">
+          {VALUE_LABELS.map(([key, label]) => {
+            const proposedVal = formatValue(proposedValues?.[key]);
+            const isChanged =
+              proposedValues?.[key] !== undefined &&
+              String(proposedValues?.[key] ?? '').trim() !== '' &&
+              String(proposedValues?.[key]) !== String(currentValues?.[key] ?? '');
+            return (
+              <div
+                key={key}
+                className={`academic-comparison-row ${
+                  isChanged ? 'academic-comparison-row--changed' : ''
+                }`}
+              >
+                <span className="academic-comparison-row__label">
+                  {label}
+                  {isChanged && <span className="academic-comparison-row__badge">Modified</span>}
+                </span>
+                <span className="academic-comparison-row__value">{proposedVal}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -254,7 +307,7 @@ export default function StudentAcademicCorrectionPage() {
               <div className="academic-correction__form-grid">
                 <div className="academic-correction__field">
                   <label htmlFor="proposed-tenth">
-                    Proposed 10th percentage
+                    Proposed 10th percentage <span className="req">*</span>
                   </label>
                   <input
                     id="proposed-tenth"
@@ -269,11 +322,12 @@ export default function StudentAcademicCorrectionPage() {
                     disabled={!canRequestCorrection || saving}
                     placeholder="e.g. 85.50"
                   />
+                  <small>Standard 10th secondary percentage (0–100).</small>
                 </div>
 
                 <div className="academic-correction__field">
                   <label htmlFor="proposed-twelfth">
-                    Proposed 12th percentage
+                    Proposed 12th percentage <span className="req">*</span>
                   </label>
                   <input
                     id="proposed-twelfth"
@@ -288,11 +342,12 @@ export default function StudentAcademicCorrectionPage() {
                     disabled={!canRequestCorrection || saving}
                     placeholder="e.g. 82.00"
                   />
+                  <small>Higher secondary examination percentage.</small>
                 </div>
 
                 <div className="academic-correction__field">
                   <label htmlFor="proposed-diploma">
-                    Proposed diploma percentage
+                    Proposed diploma percentage <span className="optional-tag">(Optional)</span>
                   </label>
                   <input
                     id="proposed-diploma"
@@ -311,7 +366,7 @@ export default function StudentAcademicCorrectionPage() {
 
                 <div className="academic-correction__field">
                   <label htmlFor="proposed-cgpa">
-                    Proposed CGPA
+                    Proposed CGPA <span className="req">*</span>
                   </label>
                   <input
                     id="proposed-cgpa"
@@ -326,11 +381,12 @@ export default function StudentAcademicCorrectionPage() {
                     disabled={!canRequestCorrection || saving}
                     placeholder="e.g. 8.24"
                   />
+                  <small>Cumulative Grade Point Average (0.00–10.00).</small>
                 </div>
 
                 <div className="academic-correction__field">
                   <label htmlFor="proposed-backlogs">
-                    Proposed backlog count
+                    Proposed active backlogs <span className="req">*</span>
                   </label>
                   <input
                     id="proposed-backlogs"
@@ -344,11 +400,12 @@ export default function StudentAcademicCorrectionPage() {
                     disabled={!canRequestCorrection || saving}
                     placeholder="0"
                   />
+                  <small>Current standing backlogs (0 if cleared).</small>
                 </div>
 
                 <div className="academic-correction__field">
                   <label htmlFor="proposed-gap">
-                    Proposed gap years
+                    Proposed gap years <span className="req">*</span>
                   </label>
                   <input
                     id="proposed-gap"
@@ -362,6 +419,7 @@ export default function StudentAcademicCorrectionPage() {
                     disabled={!canRequestCorrection || saving}
                     placeholder="0"
                   />
+                  <small>Academic gap years between degrees (0 if continuous).</small>
                 </div>
               </div>
 
@@ -382,19 +440,15 @@ export default function StudentAcademicCorrectionPage() {
                 />
               </div>
 
-              {/* Side-by-side comparison sheet */}
+              {/* Clean side-by-side comparison sheet */}
               <div className="academic-correction__comparison-wrapper">
                 <h3 className="academic-correction__comparison-title">Comparison Preview</h3>
-                <div className="academic-correction__comparison">
-                  <div className="academic-correction__comparison-col">
-                    <h4>Current verified values</h4>
-                    <AcademicValues values={record} />
-                  </div>
-                  <div className="academic-correction__comparison-col academic-correction__comparison-col--proposed">
-                    <h4>Proposed values</h4>
-                    <AcademicValues values={toProposedValues(form)} />
-                  </div>
-                </div>
+                <AcademicComparisonView
+                  currentValues={record}
+                  proposedValues={toProposedValues(form)}
+                  currentTitle="Current verified details"
+                  proposedTitle="Proposed corrected details"
+                />
               </div>
 
               <div className="academic-correction__actions">
@@ -453,16 +507,12 @@ export default function StudentAcademicCorrectionPage() {
                     <strong>Reason:</strong> {item.correctionReason}
                   </p>
 
-                  <div className="academic-correction__comparison">
-                    <div className="academic-correction__comparison-col">
-                      <h4>Verified values at request time</h4>
-                      <AcademicValues values={item.verifiedValues} />
-                    </div>
-                    <div className="academic-correction__comparison-col academic-correction__comparison-col--proposed">
-                      <h4>Proposed values</h4>
-                      <AcademicValues values={item.proposedValues} />
-                    </div>
-                  </div>
+                  <AcademicComparisonView
+                    currentValues={item.verifiedValues}
+                    proposedValues={item.proposedValues}
+                    currentTitle="Verified snapshot at submission"
+                    proposedTitle="Proposed revisions"
+                  />
 
                   {item.decisionReason && (
                     <p className="academic-correction__decision">

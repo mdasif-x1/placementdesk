@@ -18,6 +18,7 @@ import {
   updateTpoDriveDraft,
 } from '../api/authApi';
 import { X, History } from 'lucide-react';
+import useModalFocus from '../hooks/useModalFocus';
 import './TpoDriveDraftsPage.css';
 
 const EMPTY_FORM = {
@@ -156,6 +157,21 @@ export default function TpoDriveDraftsPage() {
   const [completionTargetDrive, setCompletionTargetDrive] = useState(null);
   const [completionNotes, setCompletionNotes] = useState('');
   const [completionSubmitting, setCompletionSubmitting] = useState(false);
+
+  const readinessModalRef = useRef(null);
+  const actionModalRef = useRef(null);
+
+  useModalFocus({
+    isOpen: readinessModalOpen,
+    onClose: () => setReadinessModalOpen(false),
+    modalRef: readinessModalRef,
+  });
+
+  useModalFocus({
+    isOpen: Boolean(pendingLifecycleAction),
+    onClose: () => setPendingLifecycleAction(null),
+    modalRef: actionModalRef,
+  });
 
   const lastSavedSnapshot = useRef(JSON.stringify(EMPTY_FORM));
 
@@ -1108,8 +1124,20 @@ export default function TpoDriveDraftsPage() {
 
       {/* T48 Drive Completion Readiness Modal */}
       {readinessModalOpen && (
-        <div className="tpo-drive-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="readiness-modal-title">
-          <div className="tpo-drive-modal-card readiness-modal">
+        <div
+          className="tpo-drive-modal-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setReadinessModalOpen(false);
+          }}
+        >
+          <div
+            ref={readinessModalRef}
+            className="tpo-drive-modal-card readiness-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="readiness-modal-title"
+          >
             <header className="readiness-modal__header">
               <div>
                 <h2 id="readiness-modal-title">Drive Completion Readiness</h2>
@@ -1248,8 +1276,20 @@ export default function TpoDriveDraftsPage() {
         </div>
       )}
       {pendingLifecycleAction && (
-        <div className="tpo-drive-modal-backdrop" onClick={() => setPendingLifecycleAction(null)} role="presentation">
-          <div className="tpo-drive-modal-content" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="confirm-action-title">
+        <div
+          className="tpo-drive-modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPendingLifecycleAction(null);
+          }}
+          role="presentation"
+        >
+          <div
+            ref={actionModalRef}
+            className="tpo-drive-modal-content"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-action-title"
+          >
             <header className="tpo-drive-modal-header">
               <h2 id="confirm-action-title" style={{ fontSize: '1.1rem', margin: 0 }}>
                 {pendingLifecycleAction.action.charAt(0).toUpperCase() + pendingLifecycleAction.action.slice(1).replaceAll('-', ' ')} Drive
@@ -1262,7 +1302,7 @@ export default function TpoDriveDraftsPage() {
               <p style={{ margin: '0 0 16px', color: 'var(--color-text-secondary)', fontSize: '0.875rem', lineHeight: 1.5 }}>
                 Are you sure you want to {pendingLifecycleAction.action.replaceAll('-', ' ')} &ldquo;{pendingLifecycleAction.drive.title || pendingLifecycleAction.drive.companyName}&rdquo;? This operation will transition the drive lifecycle.
               </p>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <div className="tpo-drive-modal-actions-50-50">
                 <button type="button" className="tpo-drive-page__secondary" onClick={() => setPendingLifecycleAction(null)}>
                   Cancel
                 </button>
@@ -1272,7 +1312,7 @@ export default function TpoDriveDraftsPage() {
                   style={pendingLifecycleAction.action === 'close' || pendingLifecycleAction.action === 'cancel' ? { background: 'var(--color-danger)', borderColor: 'var(--color-danger)' } : {}}
                   onClick={() => executeDriveAction(pendingLifecycleAction)}
                 >
-                  Yes, {pendingLifecycleAction.action.replaceAll('-', ' ')}
+                  {pendingLifecycleAction.action.charAt(0).toUpperCase() + pendingLifecycleAction.action.slice(1).replaceAll('-', ' ')}
                 </button>
               </div>
             </div>

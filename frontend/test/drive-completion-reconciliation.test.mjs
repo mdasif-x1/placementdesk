@@ -24,6 +24,7 @@ describe('T48: Drive Completion & Cross-Module Reconciliation UI Verification', 
     let draftsSrc = fs.readFileSync(draftsPath, 'utf8');
     draftsSrc = draftsSrc.replace("import './TpoDriveDraftsPage.css';", '// css omitted for node test');
     draftsSrc = draftsSrc.replace("from '../api/authApi';", "from '../helpers/mockAuthApi.mjs';");
+    draftsSrc = draftsSrc.replace("from '../hooks/useModalFocus';", "from '../../src/hooks/useModalFocus.js';");
 
     const draftsTransformed = await transformWithOxc(draftsSrc, 'TpoDriveDraftsPage.jsx');
     const draftsCompiledPath = path.join(tempDir, 'TpoDriveDraftsPage.mjs');

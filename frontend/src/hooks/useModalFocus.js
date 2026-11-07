@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 
+let activeModalCount = 0;
+let originalOverflow = '';
+
 /**
  * Focusable selector covering standard interactive controls.
  */
@@ -22,6 +25,7 @@ const FOCUSABLE_SELECTOR = [
  * Reusable accessible modal dialog focus management hook:
  * - Traps Tab and Shift+Tab within the dialog
  * - Dismisses dialog on Escape key
+ * - Locks background document body scroll while active
  * - Places initial focus upon open
  * - Restores focus to the trigger element on close
  *
@@ -31,6 +35,7 @@ const FOCUSABLE_SELECTOR = [
  * @param {React.RefObject} options.modalRef - Ref to the modal dialog DOM element
  * @param {React.RefObject} [options.initialFocusRef] - Optional ref to focus first
  * @param {boolean} [options.closeOnEscape=true] - Whether Escape closes dialog
+ * @param {boolean} [options.lockScroll=true] - Whether to lock body scroll while modal is open
  */
 export function useModalFocus({
   isOpen,
@@ -38,6 +43,7 @@ export function useModalFocus({
   modalRef,
   initialFocusRef,
   closeOnEscape = true,
+  lockScroll = true,
 }) {
   const previousFocusRef = useRef(null);
 
@@ -45,6 +51,14 @@ export function useModalFocus({
     if (typeof document === 'undefined') return;
 
     if (isOpen) {
+      if (lockScroll) {
+        if (activeModalCount === 0) {
+          originalOverflow = document.body.style.overflow || '';
+          document.body.style.overflow = 'hidden';
+        }
+        activeModalCount += 1;
+      }
+
       // Store the element that had focus before the modal opened
       previousFocusRef.current = document.activeElement;
 
@@ -109,6 +123,13 @@ export function useModalFocus({
         clearTimeout(timer);
         document.removeEventListener('keydown', handleKeyDown);
 
+        if (lockScroll) {
+          activeModalCount = Math.max(0, activeModalCount - 1);
+          if (activeModalCount === 0) {
+            document.body.style.overflow = originalOverflow;
+          }
+        }
+
         // Restore focus to original trigger element upon close
         if (
           previousFocusRef.current &&
@@ -122,7 +143,7 @@ export function useModalFocus({
         }
       };
     }
-  }, [isOpen, onClose, modalRef, initialFocusRef, closeOnEscape]);
+  }, [isOpen, onClose, modalRef, initialFocusRef, closeOnEscape, lockScroll]);
 }
 
 export default useModalFocus;

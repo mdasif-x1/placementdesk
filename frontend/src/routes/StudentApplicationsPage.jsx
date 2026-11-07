@@ -489,7 +489,6 @@ export default function StudentApplicationsPage() {
           >
             <div className="student-apps__modal-header">
               <div>
-                <p className="student-apps__modal-eyebrow">AUDIT & EVALUATION TIMELINE</p>
                 <h2 id="timeline-modal-title">Application Timeline</h2>
               </div>
               <button
@@ -569,7 +568,7 @@ export default function StudentApplicationsPage() {
                                 <h4 className="student-apps__round-name">{round.roundName}</h4>
                               </div>
 
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <div className="student-apps__round-badges">
                                 <span className={`student-apps__badge ${getRoundBadgeClass(round.displayCopy)}`}>
                                   {round.displayCopy}
                                 </span>
