@@ -387,6 +387,14 @@
 }
 
 @media (max-width: 640px) {
+  .student-academics__header {
+    padding-bottom: var(--space-3);
+  }
+
+  .student-academics__header h1 {
+    font-size: var(--font-size-xl);
+  }
+
   .student-academics__form-grid {
     grid-template-columns: 1fr;
   }

@@ -1089,3 +1089,22 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .student-apps__header {
+    padding-bottom: var(--space-3);
+  }
+
+  .student-apps__header h1 {
+    font-size: var(--font-size-xl);
+  }
+
+  .student-apps__header-actions {
+    width: 100%;
+  }
+
+  .student-apps__refresh-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

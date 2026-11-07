@@ -359,6 +359,11 @@
 @media (max-width: 600px) {
   .academic-review__header {
     flex-direction: column;
+    padding-bottom: var(--space-3);
+  }
+
+  .academic-review__header h1 {
+    font-size: var(--font-size-xl);
   }
 
   .academic-review__refresh {

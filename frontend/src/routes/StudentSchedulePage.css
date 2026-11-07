@@ -995,3 +995,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .student-schedule-header {
+    padding-bottom: var(--space-3);
+  }
+
+  .student-schedule-header h1 {
+    font-size: var(--font-size-xl);
+  }
+
+  .student-schedule-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

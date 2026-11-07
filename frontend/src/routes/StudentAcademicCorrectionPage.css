@@ -479,3 +479,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .academic-correction__header {
+    padding-bottom: var(--space-3);
+  }
+
+  .academic-correction__header h1 {
+    font-size: var(--font-size-xl);
+  }
+}

@@ -293,6 +293,16 @@
   }
 }
 
+@media (max-width: 640px) {
+  .tpo-correction__header {
+    padding-bottom: var(--space-3);
+  }
+
+  .tpo-correction__header h1 {
+    font-size: var(--font-size-xl);
+  }
+}
+
 @media (max-width: 520px) {
   .tpo-correction__card {
     padding: var(--space-4);

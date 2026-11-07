@@ -976,6 +976,23 @@
 }
 
 @media (max-width: 640px) {
+  .student-offers-header {
+    padding-bottom: var(--space-3);
+  }
+
+  .student-offers-title {
+    font-size: var(--font-size-xl);
+  }
+
+  .student-offers-header .header-actions {
+    width: 100%;
+  }
+
+  .student-offers-header .btn-refresh {
+    width: 100%;
+    justify-content: center;
+  }
+
   .details-grid {
     grid-template-columns: 1fr;
   }
