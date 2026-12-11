@@ -401,18 +401,30 @@ export default function StudentDrivesPage() {
           <h2>
             {hasActiveFilters
               ? 'No matching drives'
-              : 'No placement drives available'}
+              : 'No eligible campus drives right now'}
           </h2>
           <p>
             {hasActiveFilters
               ? 'Try changing your search or filters to find other placement opportunities.'
-              : 'There are no placement drives to display right now. Check again later.'}
+              : 'New placement opportunities will appear here when they are published and available to you.'}
           </p>
-          {hasActiveFilters && (
-            <button type="button" className="student-drives__secondary-button" onClick={clearFilters}>
-              Clear filters
-            </button>
-          )}
+          <div className="student-drives__empty-actions" style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '12px' }}>
+            {hasActiveFilters ? (
+              <button type="button" className="student-drives__secondary-button" onClick={clearFilters}>
+                Clear filters
+              </button>
+            ) : (
+              <>
+                <button type="button" className="student-drives__secondary-button" onClick={loadDrives}>
+                  <RefreshCw size={14} style={{ marginRight: '6px' }} />
+                  Refresh drives
+                </button>
+                <Link to="/dashboard" className="student-drives__secondary-button" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
+                  Return to dashboard
+                </Link>
+              </>
+            )}
+          </div>
         </section>
       )}
 

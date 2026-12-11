@@ -247,6 +247,26 @@
   }
 }
 
+@media (max-width: 480px) {
+  .login-form__header {
+    gap: var(--space-2);
+  }
+
+  .login-form__header h2 {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .login-form__header {
+    gap: var(--space-2);
+  }
+
+  .login-form__header h2 {
+    font-size: 1.125rem;
+  }
+}
+
 .login-form__server-error {
   background: var(--color-danger-light);
   border: 1px solid var(--color-danger-border);

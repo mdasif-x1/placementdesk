@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import './BrandLogo.css';
 
 /**
@@ -5,6 +6,10 @@ import './BrandLogo.css';
  * Combines Academic Mortarboard Diamond + Foundation Pillar + Ascending Placement Steps
  */
 export function BrandEmblemMark({ className = '' }) {
+  const uid = useId().replace(/:/g, '');
+  const bgId = `pdLogoBg-${uid}`;
+  const capId = `pdCapGrad-${uid}`;
+
   return (
     <svg
       viewBox="0 0 32 32"
@@ -14,23 +19,23 @@ export function BrandEmblemMark({ className = '' }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="pdLogoBg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+        <linearGradient id={bgId} x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#350A20" />
           <stop offset="55%" stopColor="#590D2B" />
           <stop offset="100%" stopColor="#812C4B" />
         </linearGradient>
-        <linearGradient id="pdCapGrad" x1="16" y1="5.8" x2="16" y2="16.2" gradientUnits="userSpaceOnUse">
+        <linearGradient id={capId} x1="16" y1="5.8" x2="16" y2="16.2" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#ffffff" />
           <stop offset="100%" stopColor="#fcedf2" />
         </linearGradient>
       </defs>
 
       {/* Squircle Container */}
-      <rect x="2" y="2" width="28" height="28" rx="7" fill="url(#pdLogoBg)" />
+      <rect x="2" y="2" width="28" height="28" rx="7" fill={`url(#${bgId})`} />
       <rect x="2.5" y="2.5" width="27" height="27" rx="6.5" stroke="rgba(255, 255, 255, 0.2)" strokeWidth="1" />
 
       {/* Academic Mortarboard Diamond */}
-      <path d="M16 5.8 L26.2 11 L16 16.2 L5.8 11 Z" fill="url(#pdCapGrad)" />
+      <path d="M16 5.8 L26.2 11 L16 16.2 L5.8 11 Z" fill={`url(#${capId})`} />
 
       {/* Cap Under-Rim Ribbon Accent */}
       <path

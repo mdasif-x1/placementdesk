@@ -18,6 +18,8 @@ import {
   MapPin,
   FileText,
   ShieldCheck,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -25,6 +27,7 @@ import {
   fetchStudentProfile,
   fetchStudentApplications,
   fetchMyAnnouncements,
+  fetchStudentAvailableDrives,
 } from '../api/authApi';
 import './Dashboard.css';
 
@@ -34,9 +37,31 @@ export default function Dashboard({ initialSummary = null }) {
   const [profileDetails, setProfileDetails] = useState(null);
   const [applications, setApplications] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
+  const [featuredDrive, setFeaturedDrive] = useState(null);
   const [loading, setLoading] = useState(!initialSummary);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [showHowItWorksBanner, setShowHowItWorksBanner] = useState(() => {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        return !window.localStorage.getItem('placementdesk_dismiss_about_banner');
+      }
+    } catch {
+      // Safe fallback
+    }
+    return true;
+  });
+
+  function handleDismissHowItWorks() {
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem('placementdesk_dismiss_about_banner', 'true');
+      }
+    } catch {
+      // Safe fallback
+    }
+    setShowHowItWorksBanner(false);
+  }
 
   const loadSummary = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -55,7 +80,8 @@ export default function Dashboard({ initialSummary = null }) {
         fetchStudentProfile(),
         fetchStudentApplications(),
         fetchMyAnnouncements({ page: 0, size: 3 }),
-      ]).then(([profileRes, appsRes, annRes]) => {
+        fetchStudentAvailableDrives({ page: 0, size: 1 }),
+      ]).then(([profileRes, appsRes, annRes, drivesRes]) => {
         if (profileRes.status === 'fulfilled' && profileRes.value) {
           setProfileDetails(profileRes.value);
         }
@@ -70,6 +96,12 @@ export default function Dashboard({ initialSummary = null }) {
             ? annRes.value
             : annRes.value?.content || [];
           setAnnouncements(annList);
+        }
+        if (drivesRes?.status === 'fulfilled' && drivesRes.value) {
+          const driveList = Array.isArray(drivesRes.value)
+            ? drivesRes.value
+            : drivesRes.value?.content || [];
+          setFeaturedDrive(driveList[0] || null);
         }
       }).catch(() => {});
     } catch (err) {
@@ -281,6 +313,34 @@ export default function Dashboard({ initialSummary = null }) {
             </section>
           )}
 
+          {/* Optional Non-Intrusive Introduction Guide Banner */}
+          {showHowItWorksBanner && (
+            <section className="student-dashboard__intro-banner" aria-label="Placement guide introduction">
+              <div className="student-dashboard__intro-content">
+                <Sparkles size={20} className="student-dashboard__intro-icon" />
+                <div className="student-dashboard__intro-text">
+                  <strong>New to PlacementDesk?</strong>
+                  <p>Explore how campus placement drives, academic verification, and offer releases work.</p>
+                </div>
+              </div>
+              <div className="student-dashboard__intro-actions">
+                <Link to="/about" className="student-dashboard__intro-btn">
+                  <span>How It Works</span>
+                  <ArrowRight size={14} />
+                </Link>
+                <button
+                  type="button"
+                  className="student-dashboard__intro-dismiss"
+                  onClick={handleDismissHowItWorks}
+                  aria-label="Dismiss guide banner"
+                  title="Dismiss guide banner"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </section>
+          )}
+
           {/* Key Placement Metrics Overview Strip */}
           <div className="student-dashboard__metrics-strip">
             <div className="student-dashboard__metric-cell">
@@ -317,10 +377,10 @@ export default function Dashboard({ initialSummary = null }) {
               <span className="student-dashboard__metric-label">My Applications</span>
               <div className="student-dashboard__metric-value-row">
                 <span className="student-dashboard__metric-huge">
-                  {applications.length || (summary ? 1 : 0)}
+                  {applications.length}
                 </span>
-                <span className="student-dashboard__badge student-dashboard__badge--info">
-                  In Process
+                <span className={`student-dashboard__badge ${applications.length > 0 ? 'student-dashboard__badge--submitted' : 'student-dashboard__badge--neutral'}`}>
+                  {applications.length > 0 ? 'In Process' : 'None'}
                 </span>
               </div>
               <span className="student-dashboard__metric-hint">Active recruitment tracks</span>
@@ -372,23 +432,31 @@ export default function Dashboard({ initialSummary = null }) {
                 </div>
 
                 <div className="student-dashboard__card-body">
-                  {drives?.eligibleCount === 0 ? (
+                  {featuredDrive ? (
+                    <div className="student-dashboard__drive-spotlight">
+                      <div className="student-dashboard__spotlight-header">
+                        <span className="student-dashboard__spotlight-company">
+                          {featuredDrive.companyName || featuredDrive.title}
+                        </span>
+                        {featuredDrive.packageLpa && (
+                          <span className="student-dashboard__spotlight-pkg">
+                            {featuredDrive.packageLpa} LPA
+                          </span>
+                        )}
+                      </div>
+                      <p className="student-dashboard__spotlight-desc">
+                        {featuredDrive.role
+                          ? `${featuredDrive.role}${featuredDrive.location ? ` • ${featuredDrive.location}` : ''}`
+                          : (featuredDrive.description || 'Open for candidate registration.')}
+                      </p>
+                    </div>
+                  ) : (
                     <div className="student-dashboard__inline-empty">
                       <Building2 size={24} className="text-muted" />
                       <div>
-                        <strong>No active recruitment drives</strong>
-                        <p>No company drives currently open for your batch. Check back shortly.</p>
+                        <strong>No eligible campus drives right now</strong>
+                        <p>New placement opportunities will appear here when they are published and available to you.</p>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="student-dashboard__drive-spotlight">
-                      <div className="student-dashboard__spotlight-header">
-                        <span className="student-dashboard__spotlight-company">TechCorp & Partner Networks</span>
-                        <span className="student-dashboard__spotlight-pkg">Up to 20 LPA</span>
-                      </div>
-                      <p className="student-dashboard__spotlight-desc">
-                        Engineering, consulting, and product development opportunities currently accepting student registrations.
-                      </p>
                     </div>
                   )}
                 </div>
@@ -415,8 +483,8 @@ export default function Dashboard({ initialSummary = null }) {
                       </p>
                     </div>
                   </div>
-                  <span className="student-dashboard__badge student-dashboard__badge--info">
-                    {applications.length || 1} Submitted
+                  <span className="student-dashboard__badge student-dashboard__badge--submitted">
+                    {applications.length} Submitted
                   </span>
                 </div>
 
@@ -435,7 +503,12 @@ export default function Dashboard({ initialSummary = null }) {
                                 <MapPin size={12} /> {app.location}
                               </span>
                             )}
-                            <span className="student-dashboard__badge student-dashboard__badge--info">
+                            <span className={`student-dashboard__badge ${
+                              app.applicationStatus === 'SELECTED' ? 'student-dashboard__badge--success' :
+                              app.applicationStatus === 'REJECTED' ? 'student-dashboard__badge--danger' :
+                              (app.applicationStatus === 'IN_PROCESS' || app.applicationStatus === 'IN_PROGRESS' || app.applicationStatus === 'SHORTLISTED' || app.applicationStatus === 'UNDER_REVIEW') ? 'student-dashboard__badge--warning' :
+                              'student-dashboard__badge--submitted'
+                            }`}>
                               {app.applicationStatus || 'SUBMITTED'}
                             </span>
                           </div>
@@ -443,14 +516,12 @@ export default function Dashboard({ initialSummary = null }) {
                       ))}
                     </div>
                   ) : (
-                    <div className="student-dashboard__drive-spotlight">
-                      <div className="student-dashboard__spotlight-header">
-                        <span className="student-dashboard__spotlight-company">Software Engineer Track</span>
-                        <span className="student-dashboard__badge student-dashboard__badge--info">Submitted</span>
+                    <div className="student-dashboard__inline-empty">
+                      <FileText size={24} className="text-muted" />
+                      <div>
+                        <strong>No applications submitted yet</strong>
+                        <p>Explore eligible campus drives to apply for available recruitment tracks.</p>
                       </div>
-                      <p className="student-dashboard__spotlight-desc">
-                        Application registered and under criteria verification by placement officers.
-                      </p>
                     </div>
                   )}
                 </div>

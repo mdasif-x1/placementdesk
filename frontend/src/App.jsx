@@ -30,7 +30,9 @@ import TpoFailedWorkQueuePage from './routes/TpoFailedWorkQueuePage';
 import StudentOffersPage from './routes/StudentOffersPage';
 import TpoOffersPage from './routes/TpoOffersPage';
 import TpoDashboardPage from './routes/TpoDashboardPage';
+import AboutPage from './routes/AboutPage';
 import ThemeSwitcher from './components/ThemeSwitcher/ThemeSwitcher';
+import BrandLogo from './components/Brand/BrandLogo';
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -68,11 +70,28 @@ function App() {
           <UnsavedChangesProvider>
             <AppShell>
             <Routes>
-              <Route path="/register" element={<RegisterForm />} />
+              <Route
+                path="/register"
+                element={
+                  <RegisterForm
+                    themeToggle={<ThemeSwitcher className="register-form__theme-toggle" />}
+                  />
+                }
+              />
 
               <Route
                 path="/reset-password"
                 element={<ResetPasswordPage />}
+              />
+
+              <Route
+                path="/about"
+                element={
+                  <AboutPage
+                    brandLogo={<BrandLogo variant="full" size="md" roleTag="Placement & Career Platform" />}
+                    themeToggle={<ThemeSwitcher className="about-sidebar__theme-toggle" />}
+                  />
+                }
               />
 
               <Route path="/login" element={<LoginPage />} />

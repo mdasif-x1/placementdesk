@@ -23,12 +23,84 @@
   border-width: 1px;
 }
 
-.register-form h2 {
+.register-form__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin: 0 0 var(--space-1);
+}
+
+.register-form__header h2,
+.register-form h2 {
+  margin: 0;
   font-size: var(--font-size-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--color-text-primary);
+}
+
+/* 3D Tactile Theme Toggle in Register Header */
+.register-form__theme-toggle.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--radius-full, 9999px);
+  border: 2px solid #000000;
+  background: var(--btn-pill-bg, #f5f5dc);
+  color: var(--btn-pill-color, #323232);
+  box-shadow: 0 2px 0 #000000, 0 3px 4px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease, color 120ms ease;
+  flex-shrink: 0;
+}
+
+.register-form__theme-toggle.theme-switcher:hover {
+  transform: scale(0.96);
+  box-shadow: 0 1px 0 #000000, inset 0 2px 3px rgba(0, 0, 0, 0.2);
+  background: var(--btn-pill-hover-bg, #f5f5dc);
+  color: var(--color-text-primary);
+}
+
+.register-form__theme-toggle.theme-switcher:active {
+  transform: scale(0.92);
+  box-shadow: 0 0 0 #000000, inset 0 3px 5px rgba(0, 0, 0, 0.3);
+}
+
+.register-form__theme-toggle.theme-switcher:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.register-form__theme-toggle .theme-switcher__icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms ease;
+}
+
+.register-form__theme-toggle:hover .theme-switcher__icon-wrapper {
+  transform: rotate(20deg);
+}
+
+[data-theme='dark'] .register-form__theme-toggle.theme-switcher {
+  border: 2px solid #000000;
+  background: #252525;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #000000, 0 3px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+[data-theme='dark'] .register-form__theme-toggle.theme-switcher:hover {
+  background: #171717;
+  color: #ffffff;
+  box-shadow: 0 1px 0 #000000, inset 0 2px 3px rgba(0, 0, 0, 0.4);
 }
 
 .register-form__field {
@@ -91,7 +163,7 @@
 
 /* Reference 3 Universal 3D Pill Button */
 .register-form__submit-btn,
-.register-form button:not(.register-form__password-toggle) {
+.register-form button:not(.register-form__password-toggle):not(.register-form__theme-toggle) {
   margin-top: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--btn-pill-radius, 9999px);
@@ -111,26 +183,26 @@
 }
 
 .register-form__submit-btn:hover:not(:disabled),
-.register-form button:not(.register-form__password-toggle):hover:not(:disabled) {
+.register-form button:not(.register-form__password-toggle):not(.register-form__theme-toggle):hover:not(:disabled) {
   transform: scale(0.98);
   box-shadow: var(--btn-pill-hover-shadow);
   background: var(--btn-pill-hover-bg);
 }
 
 .register-form__submit-btn:active:not(:disabled),
-.register-form button:not(.register-form__password-toggle):active:not(:disabled) {
+.register-form button:not(.register-form__password-toggle):not(.register-form__theme-toggle):active:not(:disabled) {
   transform: scale(0.95);
   box-shadow: var(--btn-pill-active-shadow);
 }
 
 .register-form__submit-btn:focus-visible,
-.register-form button:not(.register-form__password-toggle):focus-visible {
+.register-form button:not(.register-form__password-toggle):not(.register-form__theme-toggle):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
 .register-form__submit-btn:disabled,
-.register-form button:not(.register-form__password-toggle):disabled {
+.register-form button:not(.register-form__password-toggle):not(.register-form__theme-toggle):disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
@@ -312,6 +384,29 @@
   display: block;
   pointer-events: none;
   transition: opacity var(--transition-fast) ease-out;
+}
+
+@media (max-width: 480px) {
+  .register-form__header {
+    gap: var(--space-2);
+  }
+
+  .register-form__header h2 {
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .register-form__header {
+    gap: var(--space-2);
+  }
+
+  .register-form__header h2 {
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

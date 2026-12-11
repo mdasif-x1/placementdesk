@@ -17,6 +17,7 @@ import {
   ClipboardList,
   ShieldAlert,
   Award,
+  HelpCircle,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -172,6 +173,13 @@ const NAV_ITEMS = [
     roles: ['TPO'],
     group: 'Operations',
   },
+  {
+    label: 'How It Works',
+    path: '/about',
+    icon: HelpCircle,
+    roles: ['STUDENT', 'TPO'],
+    group: 'Platform',
+  },
 ];
 
 export default function AppShell({ children }) {
@@ -252,14 +260,33 @@ export default function AppShell({ children }) {
     ));
   }
 
-  // Public / Logged-out layout (Login, Register, Password Reset)
+  // Public / Logged-out layout (Login, Register, Password Reset, About)
   if (!user) {
+    const isAboutPage = location.pathname === '/about';
+
     return (
-      <div className="app-shell app-shell--public">
-        <header className="app-shell__public-header">
-          <BrandLogo variant="full" size="md" roleTag="Placement & Career Platform" />
-        </header>
-        <main className="app-shell__content app-shell__content--public">{children}</main>
+      <div className={`app-shell app-shell--public ${isAboutPage ? 'app-shell--public-about' : ''}`}>
+        {!isAboutPage && (
+          <header className="app-shell__public-header">
+            <div className="app-shell__public-brand-group">
+              <BrandLogo variant="full" size="md" roleTag="Placement & Career Platform" />
+            </div>
+          </header>
+        )}
+        <main className={`app-shell__content app-shell__content--public ${isAboutPage ? 'app-shell__content--about' : ''}`}>
+          {!isAboutPage && (
+            <nav className="app-shell__public-nav" aria-label="Public navigation">
+              <button
+                type="button"
+                className="app-shell__public-nav-link"
+                onClick={() => navigate('/about')}
+              >
+                How It Works
+              </button>
+            </nav>
+          )}
+          {children}
+        </main>
       </div>
     );
   }

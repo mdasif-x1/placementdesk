@@ -348,6 +348,119 @@
   background: var(--btn-pill-hover-bg);
 }
 
+/* Non-Intrusive Introduction Guide Banner */
+.student-dashboard__intro-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3-5) var(--space-5);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 2px 0 var(--color-border);
+  box-sizing: border-box;
+}
+
+[data-theme='dark'] .student-dashboard__intro-banner {
+  border-width: 1px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.student-dashboard__intro-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.student-dashboard__intro-icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.student-dashboard__intro-text strong {
+  display: block;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  line-height: 1.25;
+}
+
+.student-dashboard__intro-text p {
+  margin: 2px 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.student-dashboard__intro-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.student-dashboard__intro-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 6px 14px;
+  border-radius: var(--btn-pill-radius);
+  border: 1.5px solid var(--color-border);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 0 var(--color-border);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.student-dashboard__intro-btn:hover {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--color-border);
+}
+
+.student-dashboard__intro-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.student-dashboard__intro-dismiss:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 640px) {
+  .student-dashboard__intro-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .student-dashboard__intro-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .student-dashboard__intro-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
 /* 5. Metrics Overview Strip */
 .student-dashboard__metrics-strip {
   display: grid;
@@ -518,6 +631,12 @@
   background: var(--color-info-light);
   color: var(--color-info-text);
   border: 1px solid var(--color-info-border);
+}
+
+.student-dashboard__badge--submitted {
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
 }
 
 .student-dashboard__badge--neutral {

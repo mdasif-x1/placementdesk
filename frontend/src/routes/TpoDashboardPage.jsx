@@ -202,7 +202,7 @@ export default function TpoDashboardPage({ initialSummary = null, currentUser = 
                 <div className="tpo-dashboard__icon-badge">
                   <BriefcaseBusiness size={20} />
                 </div>
-                <span className="tpo-dashboard__badge tpo-dashboard__badge--neutral">
+                <span className={`tpo-dashboard__badge ${(summary.drives?.activePublishedCount || 0) > 0 ? 'tpo-dashboard__badge--success' : 'tpo-dashboard__badge--neutral'}`}>
                   {summary.drives?.activePublishedCount || 0} Active
                 </span>
               </div>
@@ -295,7 +295,7 @@ export default function TpoDashboardPage({ initialSummary = null, currentUser = 
                 <div className="tpo-dashboard__icon-badge">
                   <ClipboardList size={20} />
                 </div>
-                <span className="tpo-dashboard__badge tpo-dashboard__badge--neutral">
+                <span className={`tpo-dashboard__badge ${(summary.operations?.activeSessionsCount || 0) > 0 ? 'tpo-dashboard__badge--success' : 'tpo-dashboard__badge--neutral'}`}>
                   {summary.operations?.activeSessionsCount || 0} In Progress
                 </span>
               </div>

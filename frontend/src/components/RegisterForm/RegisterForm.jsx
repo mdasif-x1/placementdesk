@@ -13,7 +13,7 @@ const INITIAL_FORM = {
   batch: '',
 };
 
-export default function RegisterForm() {
+export default function RegisterForm({ themeToggle = null }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -83,7 +83,10 @@ export default function RegisterForm() {
 
   return (
     <form className="register-form" onSubmit={handleSubmit} noValidate>
-      <h2>Student Registration</h2>
+      <div className="register-form__header">
+        <h2>Student Registration</h2>
+        {themeToggle}
+      </div>
 
       {serverError && (
         <div className="register-form__server-error" role="alert" id="register-server-error">

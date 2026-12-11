@@ -101,6 +101,12 @@ describe('T49: Actionable Student and TPO Dashboards UI Verification', () => {
     // Placement offers card
     assert.ok(html.includes('Placement Offers'), 'Must render Placement Offers card');
     assert.ok(html.includes('href="/offers"'), 'Offers card must link to /offers');
+
+    // Data integrity and status styling verifications
+    assert.strictEqual(html.includes('TechCorp'), false, 'Fabricated TechCorp drive must not appear');
+    assert.strictEqual(html.includes('Up to 20 LPA'), false, 'Fabricated 20 LPA package must not appear');
+    assert.strictEqual(html.includes('student-dashboard__badge--info'), false, 'Inconsistent blue badge--info must not be used');
+    assert.ok(html.includes('student-dashboard__badge--submitted') || html.includes('student-dashboard__badge--neutral'), 'Applications badge must use submitted/neutral styling');
   });
 
   it('T49 Student Dashboard: Renders priority alert banner for urgent actions', async () => {
@@ -156,6 +162,10 @@ describe('T49: Actionable Student and TPO Dashboards UI Verification', () => {
     // 3. Campus drives & drafts card
     assert.ok(html.includes('Campus Drives') && html.includes('published drives'), 'Must render Campus Drives card');
     assert.ok(html.includes('href="/tpo/drive-drafts"'), 'Drives card must link to /tpo/drive-drafts');
+    assert.ok(
+      html.includes('tpo-dashboard__badge--success">') && html.includes('Active</span>'),
+      'Card 3 Active badge must use semantic --success styling when active count > 0'
+    );
 
     // 4. Reliability queue card
     assert.ok(html.includes('Operational Reliability Queue'), 'Must render Reliability Queue card');

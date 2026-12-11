@@ -1,0 +1,1000 @@
+/* ==========================================================================
+   AboutPage — How It Works & Placement Operating System Guide
+   Linear-Inspired SaaS Layout with Fixed/Stable Side Branding & Navigation
+   ========================================================================== */
+
+/* Two-Column Responsive Layout: Fixed/Stable Side Branding & Main Content */
+.about-layout {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Stable Side Branding & Navigation Panel (Desktop Sticky)
+   ========================================================================== */
+
+.about-sidebar {
+  position: sticky;
+  top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
+  max-height: calc(100vh - var(--space-12));
+  overflow-y: auto;
+}
+
+[data-theme='dark'] .about-sidebar {
+  border-width: 1px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.about-sidebar__brand {
+  display: flex;
+  align-items: center;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.about-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.about-sidebar__nav-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+  padding: 0 var(--space-2) var(--space-1);
+}
+
+.about-sidebar__nav-link {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+  line-height: 1.4;
+}
+
+.about-sidebar__nav-link:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+}
+
+.about-sidebar__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  padding-top: var(--space-2);
+}
+
+.about-sidebar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--btn-pill-radius, 9999px);
+  border: var(--btn-pill-border, 2px solid #000000);
+  background: var(--btn-pill-bg, #f5f5dc);
+  color: var(--btn-pill-color, #323232);
+  box-shadow: var(--btn-pill-shadow);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.about-sidebar-btn:hover {
+  background: var(--btn-pill-hover-bg, #f5f5dc);
+  box-shadow: var(--btn-pill-hover-shadow);
+  transform: translateY(1px);
+}
+
+.about-sidebar-btn:active {
+  box-shadow: var(--btn-pill-active-shadow);
+  transform: translateY(2px);
+}
+
+[data-theme='dark'] .about-sidebar-btn {
+  background: var(--btn-pill-bg, #252525);
+  color: var(--btn-pill-color, #ffffff);
+  border: var(--btn-pill-border, 2px solid #000000);
+  box-shadow: var(--btn-pill-shadow);
+}
+
+/* 3D Tactile Theme Switcher in Sidebar */
+.about-sidebar__theme-toggle.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--radius-full, 9999px);
+  border: 2px solid #000000;
+  background: var(--btn-pill-bg, #f5f5dc);
+  color: var(--btn-pill-color, #323232);
+  box-shadow: 0 2px 0 #000000, 0 3px 4px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  margin-top: var(--space-1);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.about-sidebar__theme-toggle.theme-switcher:hover {
+  transform: scale(0.96);
+  box-shadow: 0 1px 0 #000000;
+}
+
+[data-theme='dark'] .about-sidebar__theme-toggle.theme-switcher {
+  border: 2px solid #000000;
+  background: #252525;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #000000, 0 3px 5px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   Main Scrolling Content Area
+   ========================================================================== */
+
+.about-main-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+  max-width: 860px;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. Hero Section
+   ========================================================================== */
+
+.about-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: var(--space-4);
+  padding: 0 0 var(--space-4);
+  box-sizing: border-box;
+}
+
+.about-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 14px;
+  border-radius: var(--btn-pill-radius);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 2px 0 var(--color-border);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-primary);
+}
+
+.about-hero__title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3.5vw, 2.375rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  color: var(--color-text-primary);
+  max-width: 800px;
+}
+
+.about-hero__subtitle {
+  margin: 0;
+  font-size: clamp(0.9375rem, 1.8vw, 1.0625rem);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  max-width: 720px;
+}
+
+.about-hero__cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  width: 100%;
+}
+
+.about-hero__cta-group .about-btn,
+.about-cta-card__actions .about-btn {
+  width: 230px;
+  min-width: 230px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  text-align: center;
+  justify-content: center;
+}
+
+/* Universal Button Styles */
+.about-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: var(--btn-pill-radius);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.about-btn--primary {
+  border: var(--btn-pill-border);
+  background: var(--btn-pill-bg);
+  color: var(--btn-pill-color);
+  box-shadow: var(--btn-pill-shadow);
+}
+
+.about-btn--primary:hover {
+  box-shadow: var(--btn-pill-hover-shadow);
+  transform: translateY(1px);
+}
+
+.about-btn--primary:active {
+  box-shadow: var(--btn-pill-active-shadow);
+  transform: translateY(2px);
+}
+
+.about-btn--secondary {
+  border: 1.5px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.about-btn--secondary:hover {
+  background: var(--color-surface-hover);
+}
+
+/* ==========================================================================
+   2. Section Headers
+   ========================================================================== */
+
+.about-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  scroll-margin-top: var(--space-8);
+}
+
+.about-section__header {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+}
+
+.about-section__tag {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.about-section__title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+}
+
+.about-section__desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  max-width: 720px;
+}
+
+/* ==========================================================================
+   3. Role-Based Features
+   ========================================================================== */
+
+.about-role-tabs {
+  display: inline-flex;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: var(--btn-pill-radius);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  box-shadow: 0 2px 0 var(--color-border);
+  box-sizing: border-box;
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+.about-role-tab {
+  background: transparent;
+  border: none;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 8px 18px;
+  border-radius: var(--btn-pill-radius);
+  transition: all 0.15s ease;
+}
+
+.about-role-tab:hover {
+  color: var(--color-text-primary);
+}
+
+.about-role-tab--active {
+  background: var(--color-input-bg);
+  color: var(--color-text-primary);
+  font-weight: 700;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.about-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: var(--space-5);
+  box-sizing: border-box;
+}
+
+.about-role-card {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-shadow: 0 4px 0 var(--color-border);
+  box-sizing: border-box;
+}
+
+[data-theme='dark'] .about-role-card {
+  border-width: 1px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.about-role-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.about-role-card__icon-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-input-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-primary);
+  flex-shrink: 0;
+}
+
+.about-role-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.about-role-card__subtitle {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.about-feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  flex: 1;
+}
+
+.about-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.about-feature-check {
+  color: var(--color-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.about-feature-item strong {
+  color: var(--color-text-primary);
+}
+
+.about-role-card__footer {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.about-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: gap 0.15s ease;
+}
+
+.about-card-link:hover {
+  gap: var(--space-2);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   4. End-to-End Placement Journey
+   ========================================================================== */
+
+.about-pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-4);
+  box-sizing: border-box;
+}
+
+.about-pipeline-card {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-shadow: 0 3px 0 var(--color-border);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+[data-theme='dark'] .about-pipeline-card {
+  border-width: 1px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.about-pipeline-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.about-pipeline-card__num {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  letter-spacing: 0.05em;
+}
+
+.about-pipeline-card__badge {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: var(--btn-pill-radius);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.about-pipeline-card__icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-input-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-primary);
+  margin-top: var(--space-1);
+}
+
+.about-pipeline-card__title {
+  margin: var(--space-1) 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.about-pipeline-card__text {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+   5. Platform Architecture & Pillars
+   ========================================================================== */
+
+.about-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  box-sizing: border-box;
+}
+
+.about-pillar-card {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-shadow: 0 3px 0 var(--color-border);
+  box-sizing: border-box;
+}
+
+[data-theme='dark'] .about-pillar-card {
+  border-width: 1px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.about-pillar-card__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-input-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-1);
+}
+
+.about-pillar-card__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+
+.about-pillar-card__text {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+   6. FAQ Accordion
+   ========================================================================== */
+
+.about-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 3px 0 var(--color-border);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.about-faq-item {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  transition: background-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.about-faq-item:last-child {
+  border-bottom: none;
+}
+
+[data-theme='dark'] .about-faq-list {
+  border-width: 1px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='dark'] .about-faq-item {
+  border-bottom-color: var(--color-border-subtle);
+  box-shadow: none;
+}
+
+.about-faq-question {
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  background: transparent;
+  border: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  transition: background 0.15s ease;
+}
+
+.about-faq-question:hover {
+  background: var(--color-surface-hover);
+}
+
+.about-faq-question:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-primary), var(--focus-ring);
+  background: var(--color-surface-hover);
+}
+
+.about-faq-question-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.about-faq-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full, 9999px);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-primary);
+  margin-top: 1px;
+  transition: transform 0.2s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.about-faq-item--open .about-faq-icon {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .about-faq-item--open .about-faq-icon {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+.about-faq-answer {
+  padding: 0 var(--space-5) var(--space-4);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+  box-sizing: border-box;
+}
+
+.about-faq-answer p {
+  margin: 0;
+}
+
+/* ==========================================================================
+   7. Bottom CTA Card
+   ========================================================================== */
+
+.about-cta-card {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  box-shadow: 0 4px 0 var(--color-border);
+  box-sizing: border-box;
+  margin-top: var(--space-4);
+}
+
+[data-theme='dark'] .about-cta-card {
+  border-width: 1px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.about-cta-card__content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.about-cta-card__title {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.about-cta-card__text {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+  max-width: 580px;
+}
+
+.about-cta-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Responsive Adaptations
+   ========================================================================== */
+
+/* Tablet & Smaller Screens: Sidebar becomes compact top branding */
+@media (max-width: 959px) {
+  .about-layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    padding: var(--space-4) var(--space-3) var(--space-10);
+  }
+
+  .about-sidebar {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    gap: var(--space-3);
+  }
+
+  .about-sidebar__brand {
+    padding-bottom: var(--space-3);
+  }
+
+  .about-sidebar__nav {
+    display: none; /* Hide guide links on mobile to keep top bar compact */
+  }
+
+  .about-sidebar__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+  }
+
+  .about-sidebar-btn {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .about-sidebar__theme-toggle.theme-switcher {
+    margin-top: 0;
+  }
+
+  .about-main-content {
+    max-width: 100%;
+  }
+
+  .about-pipeline-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-role-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-pillars-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .about-cta-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .about-cta-card__actions {
+    width: 100%;
+  }
+
+  .about-cta-card__actions .about-btn {
+    flex: 1;
+    min-width: 140px;
+  }
+}
+
+@media (max-width: 580px) {
+  .about-pipeline-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-pillars-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .about-layout {
+    padding: var(--space-3) var(--space-2-5) var(--space-6);
+  }
+
+  .about-hero__cta-group {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .about-hero__cta-group .about-btn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Responsive wrapping segmented control on mobile */
+  .about-role-tabs {
+    display: flex;
+    width: 100%;
+    align-self: stretch;
+    box-sizing: border-box;
+    padding: 4px;
+    gap: 6px;
+    flex-wrap: wrap;
+    border-radius: var(--radius-lg);
+  }
+
+  .about-role-tab {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 12px;
+    font-size: 0.75rem;
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    min-height: 36px;
+  }
+
+  .about-role-card {
+    padding: var(--space-4);
+  }
+
+  .about-faq-question {
+    padding: 12px 14px;
+    gap: var(--space-3);
+  }
+
+  .about-faq-question-text {
+    font-size: 0.875rem;
+    line-height: 1.42;
+  }
+
+  .about-faq-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .about-faq-answer {
+    padding: 0 14px 12px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  .about-cta-card__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .about-cta-card__actions .about-btn {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .about-layout {
+    padding: 8px 6px 16px;
+  }
+
+  .about-hero__title {
+    font-size: 1.5rem;
+  }
+
+  .about-role-tab {
+    padding: 8px 10px;
+    font-size: 0.75rem;
+  }
+
+  .about-pipeline-card,
+  .about-role-card,
+  .about-pillar-card,
+  .about-cta-card {
+    padding: 12px;
+    border-radius: var(--radius-lg);
+  }
+
+  .about-faq-question {
+    padding: 10px 12px;
+    gap: var(--space-2);
+  }
+
+  .about-faq-question-text {
+    font-size: 0.8125rem;
+    line-height: 1.38;
+  }
+
+  .about-faq-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .about-faq-answer {
+    padding: 0 12px 10px;
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+}
